@@ -553,3 +553,8 @@ body{padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
   .full #skip{top:auto;right:auto;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%)}
   .full #flash{top:58px}
 }
+.mix{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding-top:12px;font-size:14px}
+.mix input{flex:1;min-width:0;height:40px;accent-color:var(--greenInk)}
+.mix output{width:4ch;text-align:right;font-variant-numeric:tabular-nums}
+#mute{padding:0 10px}
+#mute[aria-pressed=true]{color:var(--greenInk)}

@@ -47,6 +47,7 @@ function showResult(r){
   else flash(RESULT[r.kind],crossed?54:28)
 }
 function comment(msg,event,side){
+  courtSound.event(event)
   if(['goal','miss','wood','catch','parry','block'].includes(event)&&sim.result?.at===sim.elapsed)showResult(sim.result)
   if(event==='goal'){
     for(const s of [0,1])teams[s].slice(0,5).forEach(p=>moveMood(p,s===side?.14:-.1));reel=frames.slice();reel.push(snapshot());goals.push({name:sim.result.name,side,at:gameClock()})
@@ -76,6 +77,7 @@ function snapshot(){
 }
 const place=()=>({all:sim.all.map(p=>({x:p.x,z:p.z})),ball:{...sim.ball}})
 function start(){
+  courtSound.stop()
   // A new match means a new day. Reshuffling the squads before kick-off keeps today's condition.
   const newDay=k>0;P.forEach(p=>freshen(p,newDay||p.cond===undefined?drawCondition():p.cond));shoutAt=[-9999,-9999];said=['','']
   k=0;half=false;running=false;carry=0;replay=null;reel=[];frames=[];picked=lastSwap=null;aiStyle=0;bannerUntil=0;latest='';quietSince=0;goals=[];waiting=[];cancelPreview();disarm()
@@ -85,11 +87,12 @@ function start(){
 function run(){
   demo=null
   if(k>=TOTAL)return
+  courtSound.begin(!k||half)
   if(!k){cancelPreview();if(aiCoral)aiPick();log('전반 킥오프, 그린 FC 공. 전후반 각 '+halfMinutes+'분')}
   if(half){half=false;log('후반 킥오프, 레드 FC 공')}
   replay=null;running=true;clockAt=performance.now();render()
 }
-function pause(){running=false;render()}
+function pause(){courtSound.stop();running=false;render()}
 function toggle(){k===TOTAL?start():running?pause():run()}
 // Longer matches tire players more, but not in direct proportion.
 const fatigue=()=>Math.sqrt(10/halfMinutes)
@@ -132,7 +135,9 @@ function aiTurn(){
 function tick(){
   // The match clock stops for celebrations, as it does in futsal.
   const stopped=!!sim.party||sim.subbing
+  const prepared=sim.flight?.wind
   before=place();if(!stopped)k++;sim.step();steps++
+  if(prepared&&sim.flight&&!sim.flight.wind)courtSound.strike(sim.flight.kind==='shot')
   if((!!sim.party||sim.subbing)!==stopped)scoreboard()
   // The ball has crossed the touchline: anyone waiting may come on.
   if(waiting.length&&sim.touch&&!sim.subbing)bringOn()
@@ -151,6 +156,7 @@ function tick(){
   if(aiCoral&&k%400===0)aiTurn()
   if(k===HALF||k===TOTAL){
     half=k===HALF;running=false;bannerUntil=0;picked=null
+    courtSound.finish(half)
     if(half)P.forEach(p=>p.energy=Math.min(100,p.energy+15))
     flushSubs()
     if(half){
@@ -586,7 +592,7 @@ $('tabs').onclick=e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.t
 $('thumb').onclick=e=>{const act=e.target.closest('button')?.dataset.act;if(act==='play'||act==='again')toggle();else if(act==='card')openCard();else if(act==='advice')takeAdvice();else if(act==='subs')setTab('subs');else if(act==='shout')openShout()}
 $('sheetTeam').onclick=e=>{const b=e.target.closest('button');if(b)selectDesk(+b.dataset.team)}
 $('shoutWho').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=b.dataset.who;picked=i===''?null:+i;render();$('shoutWho').querySelector('[data-who="'+i+'"]').focus()}
-$('replay').onclick=()=>{running=false;replay=replay===null?0:null;clockAt=performance.now();render()}
+$('replay').onclick=()=>{courtSound.stop();running=false;replay=replay===null?0:null;clockAt=performance.now();render()}
 $('cele').onclick=()=>openParty($('party').hidden)
 $('partyPlayer').onchange=()=>{demo=null;renderParty()}
 $('styles').onclick=e=>{const b=e.target.closest('button');if(b)setStyle(+b.dataset.style)}
