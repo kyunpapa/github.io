@@ -626,7 +626,7 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
    return marks[s]={first,map,until:clock+.3,target}
  }
  // Team line where pressure starts, in the defending side's own direction.
- const pressLine=t=>[2,20,-2,4][t]
+ const pressLine=t=>[2,20,-6,4][t]
  function defend(p){
    const s=p.s,d=p.d,t=tactic(s),{first,map,target}=assignMarks(s),bx=ball.x*d,bz=ball.z
    const held4=owner?.i===-1,line=pressLine(t),engaged=!held4&&bx<line+3,x0=forward(p)
@@ -642,10 +642,10 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
      return [tx,tz,e>4.5||x0>cx+1?top(p):e>1.8?RUN:2.7]
    }
    const q=map.get(p)
-   if(!q)return [clamp(bx-7,-16,4),bz*.35,JOG]
+   if(!q)return [clamp(bx-(t===1?4.5:t===2?9:7),-16,t===1?9:4),bz*.35,JOG]
    const qx=forward(q)*-1,l=hyp(goalX-qx,q.z)||1,far=dist(q,flow)
    // Closest markers stay tight; the weak side drops and pinches towards the middle.
-   let gap=clamp(1.45+(far-5)*.19-(skill(p,'tackle')-11)*.05,1.1,4)+(engaged?0:1.3)-(t===1?.3:0)
+   let gap=clamp(1.45+(far-5)*.19-(skill(p,'tackle')-11)*.05,1.1,4)+(engaged?0:t===2?2.6:1.3)-(t===1?.55:0)
    if(held4)gap=t===1?1.35:3.2
    let x=qx+(goalX-qx)/l*gap,z=q.z-q.z/l*gap
    z+=(bz*.45-z)*clamp((far-6)*.036,0,.38)
@@ -818,7 +818,7 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
          const tired=slots(s)[p.i]!==p.info.pos?.96:1
          drive(p,clamp(x,-18.9,18.9)*p.d,clamp(z,-9.55,9.55),cap*tired,!(p.run||p===chaser||cap>=top(p)*.92&&p===owner))
          const v=hyp(p.vx,p.vz)
-         p.info.energy=Math.max(12,p.info.energy-dt*fatigue*(.055+.036*v+.0065*v*v)*(1.2-.018*skill(p,'stamina'))*(tactic(s)===1?1.22:tactic(s)===3?.9:1))
+         p.info.energy=Math.max(12,p.info.energy-dt*fatigue*(.055+.036*v+.0065*v*v)*(1.2-.018*skill(p,'stamina'))*(tactic(s)===1?1.32:tactic(s)===3?.88:1))
        }
        if(owner?.i===-1&&owner.s!==s&&p.i>=0){
          const g=dist(p,owner)
@@ -1053,7 +1053,7 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
  const q=free?null:group[1-p.s].find(q=>q.beat<=0&&dist(q,ball)<(q.i<0?1.1:1.02))
  // Defenders jockey first. A tackle is a separate, less frequent action.
  if(q&&(!p.back||(q.x-p.x)*p.d<.05)){
-   const press=tactic(q.s)===1?1.45:1
+   const press=tactic(q.s)===1?1.8:1
    const power=skill(q,'strength')-skill(p,'strength')
    const rate=(p.back?.22:trick?0:hyp(p.vx,p.vz)>4.4?.5:.62)*press*Math.max(.3,1+(skill(q,'tackle')-11)*.045+power*(p.back?.07:.035))
    if(q.i<0&&random()<dt*2.4){take(q,'steal');return}

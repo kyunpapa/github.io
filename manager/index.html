@@ -27,7 +27,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="할라피뇨 FC">
-<link rel="stylesheet" href="style.css?v=fm27">
+<link rel="stylesheet" href="style.css?v=fm28">
 </head>
 <body>
 <header class="bar">
@@ -40,12 +40,22 @@
 </header>
 
 <main id="match">
-  <section class="play" aria-label="경기">
+  <section class="top" aria-label="점수판과 경기 진행">
     <div class="score">
       <div class="side"><img src="green.svg" alt="" width="44" height="44"><b>그린 FC</b></div>
       <div class="mid"><output id="score">0 : 0</output><small id="time">경기 전</small></div>
       <div class="side right"><b>레드 FC</b><img src="red.svg" alt="" width="44" height="44"></div>
     </div>
+    <div class="next" id="next" hidden></div>
+    <div class="transport">
+      <button class="primary" id="play">킥오프</button>
+      <button id="resultCard" hidden>결과 이미지</button>
+      <button id="timeout">작전 시간</button>
+      <div class="seg" role="group" aria-label="진행 속도"><button data-speed="1" aria-pressed="true">1×</button><button data-speed="1.5" aria-pressed="false">1.5×</button><button data-speed="2" aria-pressed="false">2×</button><button data-speed="5" aria-pressed="false">5×</button></div>
+    </div>
+  </section>
+  <div class="floor">
+  <section class="play" aria-label="경기">
     <div class="scorers" id="scorers" hidden><ul></ul><ul></ul></div>
     <div id="field">
       <p id="loading">경기장을 준비하고 있습니다.</p>
@@ -73,22 +83,19 @@
       <div class="chips" id="styles" role="group" aria-label="세레머니"></div>
       <small id="partyNote"></small>
     </div>
-    <div class="transport">
-      <button class="primary" id="play">킥오프</button>
-      <button id="timeout">작전 시간</button>
-      <button id="replay">골 다시보기</button>
-      <div class="seg" role="group" aria-label="진행 속도"><button data-speed="1" aria-pressed="true">1×</button><button data-speed="1.5" aria-pressed="false">1.5×</button><button data-speed="2" aria-pressed="false">2×</button><button data-speed="5" aria-pressed="false">5×</button></div>
-      <span class="gap"></span>
-      <button class="quiet" id="assign">팀 편성</button>
-      <button class="quiet" id="shuffle">팀 섞기</button>
+    <div class="extra">
+      <button class="quiet" id="replay">골 다시보기</button>
       <button class="quiet" id="cele" aria-expanded="false" aria-controls="party">세레머니</button>
-      <button class="quiet" id="predict">10경기 예측</button>
       <button class="quiet" id="reset" hidden>재경기</button>
     </div>
-    <div class="length" id="length">
-      <div><span id="lLength">경기 시간</span><small id="real"></small></div>
-      <div class="stepper"><button data-step="-1" aria-label="1분 줄이기"><i class="ic minus"></i></button><output id="minutes" role="spinbutton" tabindex="0" aria-labelledby="lLength" aria-valuemin="3" aria-valuemax="30"></output><button data-step="1" aria-label="1분 늘리기"><i class="ic plus"></i></button></div>
-    </div>
+    <section class="prep" id="prep" aria-labelledby="lPrep">
+      <h2 id="lPrep">경기 준비</h2>
+      <div class="prepRow"><button id="assign">명단으로 팀 편성</button><button id="shuffle">팀 섞기</button><button id="predict">10경기 예측</button></div>
+      <div class="length" id="length">
+        <div><span id="lLength">경기 시간</span><small id="real"></small></div>
+        <div class="stepper"><button data-step="-1" aria-label="1분 줄이기"><i class="ic minus"></i></button><output id="minutes" role="spinbutton" tabindex="0" aria-labelledby="lLength" aria-valuemin="3" aria-valuemax="30"></output><button data-step="1" aria-label="1분 늘리기"><i class="ic plus"></i></button></div>
+      </div>
+    </section>
     <div id="preview" aria-live="polite" hidden></div>
   </section>
 
@@ -103,6 +110,7 @@
         <div class="plan"><span id="lStyle">전술</span><div class="seg" id="style" role="group" aria-labelledby="lStyle"></div></div>
         <div class="plan"><span id="lPattern">공격 전개</span><div class="seg" id="pattern" role="group" aria-labelledby="lPattern"></div></div>
         <p id="hint"></p>
+        <div id="effect" hidden></div>
         <div id="board"></div>
       </div>
       <div class="pick" id="pick" aria-live="polite"></div>
@@ -121,6 +129,7 @@
     <div><h2>경기 기록</h2><div id="stats"></div></div>
     <div><h2>경기 중계</h2><div id="shot" hidden></div><ol id="log"></ol></div>
   </section>
+  </div>
 </main>
 
 <main id="squad" hidden></main>
@@ -128,9 +137,21 @@
 
 <dialog id="picker" aria-labelledby="pickerTitle">
   <header><h2 id="pickerTitle" tabindex="-1" autofocus>팀 편성</h2><button class="quiet" data-close>닫기</button></header>
-  <p>참석자를 두 팀으로 나눕니다. 팀마다 필드 선수가 5명 이상 필요하고 골키퍼는 자동으로 들어갑니다.</p>
-  <div id="pool"></div>
+  <div class="pickerBody">
+    <label for="roll">단톡방 참석 명단</label>
+    <textarea id="roll" rows="5" placeholder="명단을 그대로 붙여넣으세요.&#10;예) 1. 임동균  2. 김선엽&#10;예) 그린: 임동균, 김선엽"></textarea>
+    <button id="findRoll">명단에서 찾아 넣기</button>
+    <div id="rollNote" aria-live="polite"></div>
+    <p>팀마다 필드 선수가 5명 이상 필요하고 골키퍼는 자동으로 들어갑니다.</p>
+    <div id="pool"></div>
+  </div>
   <footer><b id="count"></b><button id="clearPick">모두 불참</button><button class="primary" id="applyPick">편성 적용</button></footer>
+</dialog>
+
+<dialog id="card" aria-labelledby="cardTitle">
+  <header><h2 id="cardTitle" tabindex="-1" autofocus>결과 이미지</h2><button class="quiet" data-close>닫기</button></header>
+  <div id="cardView"></div>
+  <footer><button id="saveCard">이미지 저장</button><button class="primary" id="shareCard" hidden>공유하기</button></footer>
 </dialog>
 
 <dialog id="guide" aria-labelledby="guideTitle">
@@ -141,12 +162,16 @@
     <p>휴대폰을 가로로 돌리면 경기장이 전체화면으로 바뀝니다. '나가기'를 누르거나 세로로 돌리면 돌아옵니다.</p>
     <h3>선수 교체</h3>
     <p>감독석 위의 탭에서 팀을 고르고, 전술판의 선수와 교체 명단의 선수를 차례로 누르세요. 경기 중에는 교체 대기에 들어갔다가 공이 터치라인을 넘으면 교체합니다. 골이 들어가거나 전반이 끝나도 바로 바뀝니다. 전술판의 두 선수를 누르면 자리가 곧바로 바뀝니다.</p>
+    <h3>명단으로 팀 편성</h3>
+    <p>단톡방 참석 명단을 복사해 '명단으로 팀 편성'에 붙여넣으면 이름을 찾아 넣습니다. 팀이 적혀 있으면 그대로 나누고, 없으면 실력과 포지션이 비슷하게 나눕니다. 불참이라고 적힌 이름은 뺍니다.</p>
+    <h3>결과 이미지</h3>
+    <p>경기가 끝나면 점수, 득점자, MOM을 담은 그림을 저장하거나 공유할 수 있습니다. MOM은 평점이 가장 높은 선수이고, 이긴 팀에 조금 유리합니다.</p>
     <h3>컨디션</h3>
     <p>경기마다 선수의 컨디션이 새로 정해집니다. 화살표가 위를 향할수록 좋고 아래를 향할수록 나쁩니다. 컨디션은 모든 능력에 영향을 주므로, 실력이 좋아도 화살표가 아래라면 교체를 고민해 보세요.</p>
     <h3>터치라인 지시</h3>
     <p>경기 중에 칭찬, 격려, 질책으로 사기를 움직입니다. 칭찬은 평점이 높은 선수에게, 격려는 지고 있거나 컨디션과 사기가 나쁜 선수에게 잘 통합니다. 질책은 부진한 선수를 깨울 수 있지만 위축시킬 수도 있고, 잘하는 선수를 질책하면 사기가 떨어집니다. 전술판에서 선수를 먼저 고르면 그 선수에게만 말하고 효과가 더 큽니다. 한 번 지시하면 경기 시계로 1분을 기다려야 하고, 같은 말을 되풀이하면 효과가 줄어듭니다.</p>
     <h3>전술</h3>
-    <p>강한 압박은 상대 진영부터 따라붙고 사이드라인에서 두 명이 가둡니다. 체력이 빨리 줄어듭니다. 역습은 물러서서 기다리다 공을 빼앗으면 두 명이 바로 침투합니다. 점유는 짧은 패스를 늘리고 슛을 아낍니다.</p>
+    <p>강한 압박은 상대 진영부터 따라붙고 사이드라인에서 두 명이 가둡니다. 체력이 빨리 줄어듭니다. 역습은 물러서서 기다리다 공을 빼앗으면 두 명이 바로 침투합니다. 점유는 짧은 패스를 늘리고 슛을 아낍니다. 경기 중에 전술을 바꾸면 바꾸기 전과 후의 수치를 감독석에서 비교해 보여주고, 2분 뒤 중계에도 알려줍니다. 수치는 모두 그 경기에서 잰 값입니다.</p>
     <p>피보 중심은 전방 공격수가 등을 지고 받아 내주거나 돌아섭니다. 파라 중심은 측면에 준 선수가 수비 뒤로 뛰어 라인 패스를 받습니다.</p>
     <h3>골 세레머니</h3>
     <p>킥오프 전이나 일시정지 중에 세레머니를 누르면 20가지를 경기장에서 미리 볼 수 있습니다. 선수를 고르면 그 선수가 골을 넣을 때마다 정한 동작을 합니다. 세레머니 동안에는 경기 시계가 멈춥니다.</p>
@@ -167,14 +192,16 @@
   </div>
 </dialog>
 
-<script src="players.js?v=fm27"></script>
-<script src="engine.js?v=fm27"></script>
-<script src="celebrations.js?v=fm27"></script>
-<script src="coaching.js?v=fm27"></script>
-<script src="app.js?v=fm27"></script>
-<script src="views.js?v=fm27"></script>
+<script src="players.js?v=fm28"></script>
+<script src="engine.js?v=fm28"></script>
+<script src="celebrations.js?v=fm28"></script>
+<script src="coaching.js?v=fm28"></script>
+<script src="club.js?v=fm28"></script>
+<script src="tactics.js?v=fm28"></script>
+<script src="app.js?v=fm28"></script>
+<script src="views.js?v=fm28"></script>
 <script src="three.min.js"></script>
-<script src="arena.js?v=fm27"></script>
+<script src="arena.js?v=fm28"></script>
 <script>boot()</script>
 </body>
 </html>

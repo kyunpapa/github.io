@@ -4,9 +4,9 @@ const stars=ca=>'<span class="stars" role="img" aria-label="별 5개 중 '+ratin
 const grade=v=>v===null?'lo':v>=15?'hi':v>=12?'up':v<=8?'lo':''
 const cell=(p,key)=>{const s=shown(p,key);return '<span class="v '+(s.masked?'lo':grade(s.value))+'">'+s.text+'</span>'}
 const formText=p=>p.form===null||!p.n?['–','','최근 네 경기일 출전 없음']:p.form>.045?['상승','up1','시즌 평균보다 공격포인트가 많음']:p.form<-.045?['하락','dn1','시즌 평균보다 공격포인트가 적음']:['유지','','시즌 평균과 비슷함']
-let sortKey='ca',sortDir=-1,posFilter='전체',query='',selected=0
+let sortKey='name',sortDir=1,posFilter='전체',query='',selected=0
 const COLS=[
-  ['name','선수',p=>p.name],['ca','CA',p=>p.ca],['pos','포지션',p=>p.pos],['role','추천 역할',p=>p.role],
+  ['name','선수',p=>+p.no],['ca','CA',p=>p.ca],['pos','포지션',p=>p.pos],['role','추천 역할',p=>p.role],
   ...['fin','pas','dri','tck','vis','twk','sta'].map(key=>[key,NAME_OF[key],p=>p.at?.[key]??0,p=>cell(p,key)]),
   ['n','경기',p=>p.n],['g','골',p=>p.g],['a','도움',p=>p.a],['win','승률',p=>p.n?p.w/p.n:-1,p=>p.n?pct(p.w/p.n):'–'],['form','최근 폼',p=>p.form??-9,p=>{const [t,c]=formText(p);return '<span class="'+c+'">'+t+'</span>'}]]
 function squadPage(){
@@ -33,17 +33,17 @@ function radar(p){
 }
 function report(p){
   const known=ATTRIBUTES.filter(([key])=>key in p.at).map(a=>[a[1],p.at[a[0]]]).sort((a,b)=>b[1]-a[1])
-  const good=known.filter(x=>x[1]>=13).slice(0,4),weak=known.filter(x=>x[1]<=9).slice(-3).reverse()
+  const good=known.slice(0,4)
   const list=(title,items,none)=>'<h2>'+title+'</h2><ul class="report">'+(items.length?items.map(x=>'<li>'+x[0]+' '+x[1]+'</li>').join(''):'<li>'+none+'</li>')+'</ul>'
-  return list('장점',good,'팀 평균보다 크게 앞서는 항목은 없습니다.')+list('보완할 점',weak,'팀 평균보다 크게 낮은 항목은 없습니다.')+(!p.footL&&!p.footR?'':'<p class="note" style="margin:0">왼발 '+p.footL+', 오른발 '+p.footR+' (5점 만점, 본인 입력)</p>')
+  return list('강점',good,'')+(!p.footL&&!p.footR?'':'<p class="note" style="margin:0">왼발 '+p.footL+', 오른발 '+p.footR+' (5점 만점, 본인 입력)</p>')
 }
 function playerPage(id){
   selected=id
   const p=P[id],group=name=>'<div><h2>'+name+'</h2>'+ATTRIBUTES.filter(a=>a[2]===name).map(([key,title,,why])=>'<div class="attr"><span>'+title+'<small>'+(why||(p.at&&key in p.at?'직접 입력':'기록 없음, 추정 범위'))+'</small></span>'+cell(p,key)+'</div>').join('')+'</div>'
   const row=(a,b)=>'<div class="attr"><span>'+a+'</span><b>'+b+'</b></div>',[form,,formWhy]=formText(p)
   $('player').innerHTML='<div class="pager"><button class="quiet" data-go="squad"><i class="ic back"></i>선수단</button><span class="gap"></span><button class="quiet" data-go="player-'+(id+28)%29+'" aria-label="이전 선수"><i class="ic back"></i>이전</button><button class="quiet" data-go="player-'+(id+1)%29+'" aria-label="다음 선수">다음<i class="ic next"></i></button></div>'+
-  '<section class="card">'+photo(p)+'<div><h1>'+p.name+'<span>'+p.no+'</span></h1><p>'+p.pos+', '+p.role+'</p>'+(p.n?stars(p.ca):'')+'</div>'+
-  (p.n?'<dl><div><dt>현재 능력(CA)</dt><dd>'+p.ca+'<small> / 200</small></dd></div><div><dt>팀 내 순위</dt><dd>'+p.rank+'<small>위</small></dd></div></dl>':'')+'</section>'+
+  '<section class="card">'+photo(p)+'<div><h1>'+p.name+'<span>'+p.no+'</span></h1>'+(nick(p)?'<p class="nick">'+nick(p)+'<small>'+nameTags[p.name].why+'</small></p>':'')+'<p>'+p.pos+', '+p.role+'</p>'+(p.n?stars(p.ca):'')+'</div>'+
+  (p.n?'<dl><div><dt>현재 능력(CA)</dt><dd>'+p.ca+'<small> / 200</small></dd></div></dl>':'')+'</section>'+
   '<div class="photo"><button class="quiet" id="changePhoto">사진 바꾸기</button><button class="quiet" id="resetPhoto">기본 사진으로</button><small id="photoNote">'+photoNote(p)+'</small><input type="file" id="upload" accept="image/png,image/jpeg,image/webp" aria-label="선수 사진" hidden></div>'+
   (p.n?'<section class="cols">'+group('기술')+group('정신')+group('신체')+'</section><section class="pair"><div><h2>능력 분포</h2>'+radar(p)+'</div><div>'+report(p)+'<h2>역할 적합도</h2>'+p.roles.map(r=>'<div class="role"><span>'+r.name+'</span><b>'+r.score.toFixed(1)+'</b><i style="--w:'+r.score*5+'%"></i></div>').join('')+'</div><div><h2>2026 시즌 기록</h2><div class="rows">'+
     row('경기',p.n)+row('골',p.g)+row('도움',p.a)+row('경기당 공격포인트',((p.g+p.a)/p.n).toFixed(2))+row('승·무·패',p.w+'·'+p.d+'·'+p.l)+row('승률',pct(p.w/p.n))+row('출전 경기 평균 실점',(p.ga/p.n).toFixed(2))+row('공격포인트를 올린 날',p.scoring+'일')+row('MOM',p.mom+'회')+row('최근 폼',form)+'</div><p class="note">'+formWhy+'. 기준일 '+RECORD_DATE+'</p></div></section>'

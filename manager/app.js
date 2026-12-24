@@ -12,6 +12,7 @@ let goals=[],armed=0
 let waiting=[],shoutAt=[-9999,-9999],said=['','']
 const ARROW='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13.4V3M3.4 7.4 8 2.8l4.6 4.6"/></svg>'
 const arrow=(p,cls='')=>'<span class="cond '+cls+'" data-cond="'+p.cond+'" role="img" aria-label="컨디션 '+CONDITIONS[p.cond].name+'">'+ARROW+'</span>'
+let brokeAt=[-9999,-9999],told=[0,0]
 let demo=null,steps=0,choices={},lastStyle=-1
 let bannerUntil=0,flat=false,previewId=0,latest='',quietSince=0,view='match'
 const slots=s=>FORMATIONS[plans[s].shape].roles
@@ -51,6 +52,18 @@ function comment(msg,event,side){
     for(const s of [0,1])teams[s].slice(0,5).forEach(p=>moveMood(p,s===side?.14:-.1));reel=frames.slice();reel.push(snapshot());goals.push({name:sim.result.name,side,at:gameClock()})
     if(!calm.matches)$('score').animate([{transform:'scale(1)'},{transform:'scale(1.22)',offset:.3},{transform:'scale(1)'}],{duration:700,easing:'cubic-bezier(.16,1,.3,1)'})
   }
+  if(event==='turn'&&k){
+    // A ball won because of the plan is worth saying out loud.
+    const style=styleOf(side),up=sim.ball.x*(side?-1:1),who=msg.match(/· (\S+) /)?.[1]||''
+    brokeAt[side]=steps
+    if(style===1&&up>-1)msg=TEAM[side].slice(0,2)+' · 압박 성공! '+who+', '+(up>8?'상대 골문 앞':'높은 곳')+'에서 탈취'
+    else if(style===2)msg=TEAM[side].slice(0,2)+' · '+who+' 탈취, 역습 출발'
+  }
+  if(event==='shot'&&styleOf(side)===2&&steps-brokeAt[side]<240)msg+=' 뺏은 지 '+((steps-brokeAt[side])/40).toFixed(1)+'초 만에'
+  if(event==='goal'){
+    const p=teams[side].find(p=>p.name===sim.result.name),help=msg.match(/도움 (.+)$/)?.[1]
+    if(p)msg=TEAM[side].slice(0,2)+' · '+nick(p)+' '+p.name+', 골!'+(help?' 도움 '+help:'')
+  }
   const key=['goal','miss','wood','catch','parry','block','shot','turn','skill','pattern'].includes(event)
   if(key||k-quietSince>70){log(msg.replace(/⚽ /,''),event==='goal'?'goal':'',side);quietSince=k}
 }
@@ -66,7 +79,7 @@ function start(){
   const newDay=k>0;P.forEach(p=>freshen(p,newDay||p.cond===undefined?drawCondition():p.cond));shoutAt=[-9999,-9999];said=['','']
   k=0;half=false;running=false;carry=0;replay=null;reel=[];frames=[];picked=lastSwap=null;aiStyle=0;bannerUntil=0;latest='';quietSince=0;goals=[];waiting=[];cancelPreview();disarm()
   P.forEach(p=>p.energy=100);$('log').textContent='';$('shot').hidden=$('flash').hidden=true
-  sim=matchEngine(teams,slots,styleOf,comment,Math.random,patternOf,fatigue(),pickStyle);before=place();render()
+  sim=matchEngine(teams,slots,styleOf,comment,Math.random,patternOf,fatigue(),pickStyle);resetSpells([0,1].map(styleOf));told=[0,0];before=place();render()
 }
 function run(){
   demo=null
@@ -83,7 +96,7 @@ function setLength(minutes,save=true){
   if(k)return
   halfMinutes=Math.max(3,Math.min(30,minutes));HALF=halfMinutes*TICKS;TOTAL=2*HALF
   if(save)try{localStorage.setItem('jfc-half-minutes',halfMinutes)}catch{}
-  if(sim){cancelPreview();sim=matchEngine(teams,slots,styleOf,comment,Math.random,patternOf,fatigue(),pickStyle);before=place();render()}
+  if(sim){cancelPreview();sim=matchEngine(teams,slots,styleOf,comment,Math.random,patternOf,fatigue(),pickStyle);resetSpells([0,1].map(styleOf));before=place();render()}
 }
 function renderLength(){
   const el=$('minutes'),sec=Math.round(TOTAL*.025/speed),m=Math.floor(sec/60),s=sec%60
@@ -107,7 +120,7 @@ function aiPick(){
 }
 function aiTurn(){
   const [home,away]=sim.stats,next=away.goals<home.goals?1:away.goals>home.goals?2:k>HALF?3:0
-  if(aiStyle!==next){aiStyle=next;log('레드 FC, '+STYLES[next][0]+' 전술로 전환');render()}
+  if(aiStyle!==next){aiStyle=next;turnTactic(1);render()}
   const a=teams[1],team=a.slice(0,5),mean=team.reduce((t,p)=>t+(hasMark(p)?matchMark(p):6.5),0)/5
   if(k%1200===0)shout(1,away.goals<home.goals?'cheer':mean>6.9?'praise':'cheer')
   for(let i=0;i<5;i++){
@@ -131,6 +144,8 @@ function tick(){
   }
   if(stopped)return
   if(k===1)render()
+  if(k%8===0)measure(sim,teams)
+  if(k%80===0)for(const s of [0,1])reportTactic(s)
   if(k%40===0)settleMoods()
   if(aiCoral&&k%400===0)aiTurn()
   if(k===HALF||k===TOTAL){
@@ -166,8 +181,9 @@ function loop(now){
 function scoreboard(){
   const [a,b]=sim.stats,done=k===TOTAL,share=k?a.pos/(a.pos+b.pos||1):.5
   $('score').textContent=a.goals+' : '+b.goals
-  $('time').textContent=done?'경기 종료':half?'하프타임':!k?'경기 전':(k<HALF?'전반 ':'후반 ')+gameClock()+' / '+mmss(TOTAL)
+  $('time').textContent=done?'경기 종료':half?'하프타임':!k?'경기 전':(k<HALF?'전반 ':'후반 ')+mmss((k<HALF?HALF:TOTAL)-k)+' 남음'
   $('hudScore').textContent=$('score').textContent;$('hudTime').textContent=$('time').textContent
+  renderNext()
   $('shareBar').style.width=share*100+'%'
   $('flash').hidden=half||done||replay!==null||k>=bannerUntil||sim.party?.since>2.2
   const c=sim.play,phase=$('phase'),stopped=k&&!running&&!half&&!done&&replay===null
@@ -182,6 +198,14 @@ function scoreboard(){
   $('stats').innerHTML=rows.map(([name,x,y,f=v=>v])=>{const m=Math.max(x,y)||1;return '<div class="versus"><b>'+f(k?x:0)+'</b><span>'+name+'</span><b>'+f(k?y:0)+'</b><div><i style="--w:'+(k?x/m*100:0)+'%"></i><i style="--w:'+(k?y/m*100:0)+'%"></i></div></div>'}).join('')
 }
 
+// Who changes next. With nobody waiting, point at the most tired player of the team on the desk.
+function renderNext(){
+  const el=$('next'),live=k>0&&k<TOTAL
+  el.hidden=!live;if(!live)return
+  const w=waiting[0],low=[...teams[desk].slice(0,5)].sort((a,b)=>a.energy-b.energy)[0]
+  const html=sim.subbing?'<small>교체 중</small><b>'+sim.subs.map(v=>v.out.name+' → '+v.inn.name).join(', ')+'</b>':w?'<small>다음 교체'+(waiting.length>1?' '+waiting.length+'명':'')+'</small><b><i class="dot s'+w.s+'"></i>'+w.out.name+' → '+w.inn.name+'</b>':'<small>교체 대기 없음</small><b class="calm"><i class="dot s'+desk+'"></i>체력 최저 '+low.name+' '+Math.round(low.energy)+'%</b>'
+  if(el.dataset.now!==html){el.dataset.now=html;el.innerHTML=html}
+}
 /* ---------- coaching desk ---------- */
 const SPOTS={
   '2-2-1':[[30,74],[70,74],[20,45],[80,45],[50,17]],
@@ -191,10 +215,32 @@ const editable=()=>replay===null&&k<TOTAL&&!(desk&&aiCoral)
 function selectDesk(side,focus){desk=side;picked=null;render();if(focus)$('tab'+side).focus()}
 function setPlan(key,value){
   if(!editable())return
-  plans[desk][key]=value;cancelPreview()
+  const wasStyle=styleOf(desk);plans[desk][key]=value;cancelPreview()
   if(key==='shape'&&!k)teams[desk]=orderTeam(teams[desk],desk)
+  if(k&&key==='style'&&value!==wasStyle){turnTactic(desk);render();return}
+  if(!k)resetSpells([0,1].map(styleOf))
   const p=plans[desk];if(k)log(TEAM[desk]+' 전술 변경, '+FORMATIONS[p.shape].name+' '+STYLES[p.style][0]+(p.pattern==='auto'?'':' '+PATTERNS.find(x=>x[0]===p.pattern)[1]+' 중심'))
   render()
+}
+/* ---------- what the tactic is doing ---------- */
+function turnTactic(s){
+  const style=styleOf(s);turnSpell(s,k,style);told[s]=0
+  log(TEAM[s].slice(0,2)+' · '+STYLES[style][0]+' 전환. '+PROMISE[style],'plan',s);quietSince=k
+}
+// Two match minutes after a change, say what actually happened.
+function reportTactic(s){
+  const v=spells[s]
+  if(told[s]||!earlier[s]||v.ticks<960)return
+  told[s]=1
+  const say=effect(s).filter(x=>x.was&&x.way).slice(0,3)
+  log(TEAM[s].slice(0,2)+' · '+STYLES[v.style][0]+' 전환 2분. '+(say.length?say.map(x=>x.name+' '+x.was+' → '+x.now).join(', '):'아직 큰 변화가 없습니다'),'plan',s);quietSince=k
+}
+function renderEffect(){
+  const box=$('effect'),list=k?effect(desk):null,v=spells[desk]
+  box.hidden=!k
+  if(!k)return
+  const html='<p>'+(earlier[desk]?STYLES[v.style][0]+' 전환 효과<small>'+STYLES[earlier[desk].style][0]+' 때와 비교</small>':'지금 전술 기록<small>전술을 바꾸면 전후를 비교합니다</small>')+'</p>'+(list?'<dl>'+list.map(x=>'<div class="'+x.kind+'"><dt>'+x.name+'</dt><dd>'+x.now+(x.way?'<i class="ic '+(x.way>0?'rise':'fall')+'" role="img" aria-label="'+(x.way>0?'늘었습니다':'줄었습니다')+'"></i>':'')+'</dd>'+(x.was?'<small>전 '+x.was.replace('분당 ','')+'</small>':'')+'</div>').join('')+'</dl>':'<p class="wait">변화를 재는 중입니다.</p>')
+  if(box.dataset.now!==html){box.dataset.now=html;box.innerHTML=html}
 }
 function swap(i,j,silent){
   const a=teams[desk];[a[i],a[j]]=[a[j],a[i]];cancelPreview()
@@ -306,7 +352,7 @@ function energy(){
     el.children[2].textContent=r?r.word:waiting.some(w=>w.out===p)?'교체 대기':p.pos!==roles[i]?'원래 '+p.pos:roles[i]
     el.classList.toggle('glad',!!r?.good);el.classList.toggle('hurt',!!r&&!r.good)
   })
-  renderShout()
+  renderShout();renderEffect();renderNext()
   $('board').querySelectorAll('button i').forEach((el,i)=>{el.style.setProperty('--e',a[i].energy+'%');el.style.setProperty('--c',tokenColor(a[i].energy))})
   $('bench').querySelectorAll('u').forEach((el,i)=>{const e=a[i+5]?.energy??0;el.style.setProperty('--e',e+'%');el.style.setProperty('--c',energyColor(e))})
 }
@@ -317,9 +363,9 @@ function render(){
   $('hudPlay').textContent=$('play').textContent
   $('timeout').hidden=!k||done;$('timeout').disabled=!running
   $('replay').hidden=!reel.length;$('replay').textContent=replay!==null?'경기로 돌아가기':'골 다시보기'
-  for(const id of ['assign','shuffle','predict'])$(id).hidden=k>0
+  $('prep').hidden=k>0;$('resultCard').hidden=!done;document.querySelector('.transport .seg').hidden=done
   $('cele').hidden=running||replay!==null;if($('cele').hidden)openParty(false)
-  $('length').hidden=k>0;$('reset').hidden=!k||done;renderLength()
+  $('reset').hidden=!k||done;renderLength()
   scoreboard();renderDesk()
 }
 
@@ -345,6 +391,37 @@ function drawPool(){
   $('count').textContent='그린 '+n[0]+'명, 레드 '+n[1]+'명';$('applyPick').disabled=Math.min(...n)<5
   $('pool').innerHTML=P.filter(p=>p.n).map(p=>'<div class="choice"><span>'+p.name+'<small>'+p.pos+' '+p.ca+'</small></span><div class="seg" role="group" aria-label="'+p.name+'">'+[[0,'그린'],[1,'레드'],[-1,'불참']].map(([s,t])=>'<button data-id="'+p.id+'" data-side="'+s+'" aria-pressed="'+(assignment[p.id]===s)+'">'+t+'</button>').join('')+'</div></div>').join('')
 }
+function applyRoll(){
+  const r=readRoll($('roll').value),note=$('rollNote')
+  if(!r.players.length){note.textContent='명단에서 아는 이름을 찾지 못했습니다. 이름이 한 줄에 하나씩 있거나 쉼표로 나뉘어 있으면 됩니다.';return}
+  const fixed=[0,1].map(s=>r.players.filter(([,t])=>t===s).map(([p])=>p)),free=r.players.filter(([,t])=>t===null).length,split=balance(r.players.map(([p])=>p),fixed)
+  assignment=P.map(p=>p.n?split.findIndex(t=>t.includes(p)):null)
+  const lines=[r.players.length+'명을 찾았습니다. '+(!r.hasTeams?'팀 표시가 없어 실력과 포지션이 비슷하게 나눴습니다. 다시 누르면 다르게 나눕니다.':free?'적힌 팀대로 넣고, 팀이 없는 '+free+'명은 자동으로 나눴습니다.':'적힌 팀대로 넣었습니다.')]
+  if(r.benched.length)lines.push('능력치를 넣기 전이라 뺀 선수: '+r.benched.map(p=>p.name).join(', '))
+  if(r.absent.length)lines.push('불참: '+r.absent.map(p=>p.name).join(', '))
+  note.textContent='';lines.forEach(t=>{const p=document.createElement('p');p.textContent=t;note.append(p)})
+  for(const u of r.unknown){
+    const p=document.createElement('p');p.textContent=u.text+(u.guess?', 이름이 다릅니다. ':', 선수단에 없는 이름입니다.')
+    if(u.guess){
+      const b=document.createElement('button');b.textContent=u.guess.name+' 넣기';b.disabled=!u.guess.n
+      b.onclick=()=>{const n=[0,1].map(s=>assignment.filter(v=>v===s).length);assignment[u.guess.id]=u.side??(n[0]<=n[1]?0:1);p.textContent=u.guess.name+' 선수를 넣었습니다.';drawPool()};p.append(b)
+    }
+    note.append(p)
+  }
+  drawPool()
+}
+/* ---------- result picture ---------- */
+let cardBlob=null
+async function openCard(){
+  const box=$('cardView');cardBlob=null;box.textContent='이미지를 만들고 있습니다.';$('saveCard').disabled=true;$('shareCard').hidden=true;$('card').showModal()
+  try{
+    const c=await drawCard({teams,stats:sim.stats,goals,names:TEAM});cardBlob=await new Promise(r=>c.toBlob(r,'image/png'))
+    const i=new Image();i.alt='경기 결과 '+sim.stats.map(s=>s.goals).join(' 대 ');i.src=URL.createObjectURL(cardBlob);box.replaceChildren(i);$('saveCard').disabled=false
+    $('shareCard').hidden=!navigator.canShare?.({files:[new File([cardBlob],'jalapeno-fc.png',{type:'image/png'})]})
+  }catch(e){console.warn(e);box.textContent='이미지를 만들지 못했습니다. 닫고 다시 눌러 주세요.'}
+}
+function saveCard(){if(!cardBlob)return;const a=document.createElement('a');a.href=URL.createObjectURL(cardBlob);a.download='jalapeno-fc.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+async function shareCard(){try{await navigator.share({files:[new File([cardBlob],'jalapeno-fc.png',{type:'image/png'})]})}catch{}}
 function cancelPreview(){previewId++;$('preview').hidden=true;$('predict').disabled=false}
 async function predict(){
   const id=++previewId,box=$('preview'),setup=[0,1].map(s=>({roles:slots(s),style:styleOf(s),pattern:patternOf(s)})),lineup=teams.map(t=>t.slice(0,5))
@@ -449,7 +526,9 @@ $('partyPlayer').onchange=()=>{demo=null;renderParty()}
 $('styles').onclick=e=>{const b=e.target.closest('button');if(b)setStyle(+b.dataset.style)}
 $('skip').onclick=()=>sim.skip()
 $('reset').onclick=restart;$('shuffle').onclick=()=>draft(true);$('predict').onclick=predict
-$('assign').onclick=()=>{assignment=P.map(p=>p.n?teams.findIndex(t=>t.includes(p)):null);drawPool();$('picker').showModal()}
+$('findRoll').onclick=applyRoll
+$('resultCard').onclick=openCard;$('saveCard').onclick=saveCard;$('shareCard').onclick=shareCard
+$('assign').onclick=()=>{$('rollNote').textContent='';assignment=P.map(p=>p.n?teams.findIndex(t=>t.includes(p)):null);drawPool();$('picker').showModal()}
 $('pool').onclick=e=>{const b=e.target.closest('button');if(!b)return;const {id,side}=b.dataset;assignment[+id]=+side;drawPool();$('pool').querySelector('[data-id="'+id+'"][data-side="'+side+'"]').focus()}
 $('clearPick').onclick=()=>{assignment=P.map(p=>p.n?-1:null);drawPool()}
 $('applyPick').onclick=()=>{teams=[0,1].map(s=>orderTeam(P.filter(p=>p.n&&assignment[p.id]===s),s));$('picker').close();start()}
