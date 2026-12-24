@@ -239,7 +239,8 @@ function arena(field){
  player.idle=!p;if(!p){root.visible=false;continue}
  label.classList.toggle('on',carrier===p);const number=i<0?1:p.no??p.info?.no??''
  if(player.number!==number){player.number=number;const c=player.plate.getContext('2d');c.clearRect(0,0,96,96);c.fillStyle='#fff';c.font='800 70px system-ui,sans-serif';c.textAlign='center';c.fillText(number,48,74);player.print.needsUpdate=true}
- const text=carrier===p&&i<0?'GK · 확보':p.move?p.name+' · '+p.move:p.name;if(label.textContent!==text)label.textContent=text
+ const cond=i<0?undefined:p.cond??p.info?.cond,shown=cond===undefined||cond===2?'':String(cond);if(label.dataset.cond!==shown)label.dataset.cond=shown
+ const heard=p.info?.react&&heardNow(p.info),text=heard?p.name+' · '+heard:carrier===p&&i<0?'GK · 확보':p.move?p.name+' · '+p.move:p.name;if(label.textContent!==text)label.textContent=text
  const spot=at(p,j),step=Math.hypot(spot.x-player.px,spot.z-player.pz);player.px=spot.x;player.pz=spot.z
  root.position.set(spot.x,0,spot.z)
  const speed=Math.hypot(p.vx,p.vz),run=Math.min(1,speed/5.4),sin=Math.sin(p.heading),cos=Math.cos(p.heading)
@@ -375,7 +376,7 @@ function arena(field){
  const width=field.clientWidth,height=field.clientHeight,placed=[];for(let {root,label,i} of [...players].sort((a,b)=>a.root.position.distanceToSquared(v)-b.root.position.distanceToSquared(v))){
  if(!root.visible){label.hidden=true;continue}
  const pt=root.position.clone();pt.y=2.02;pt.project(camera)
- label.style.left=(pt.x+1)*50+'%';let ly=(1-pt.y)*height/2,lx=(pt.x+1)*width/2;const overlaps=()=>placed.some(([x,y])=>Math.abs(x-lx)<(width<510?32:47)&&Math.abs(y-ly)<17);if(overlaps())ly-=17;label.style.top=ly+"px"
+ label.style.left=(pt.x+1)*50+'%';let ly=(1-pt.y)*height/2,lx=(pt.x+1)*width/2;const overlaps=()=>placed.some(([x,y])=>Math.abs(x-lx)<(width<510?38:50)&&Math.abs(y-ly)<17);if(overlaps())ly-=17;label.style.top=ly+"px"
  label.hidden=overlaps()||ly<16||Math.abs(pt.x)>.95||Math.abs(pt.y)>.93||(width<510&&i<0&&label.textContent!=='GK · 확보');if(!label.hidden)placed.push([lx,ly])
  }
  }

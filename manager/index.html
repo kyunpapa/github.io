@@ -14,20 +14,20 @@
 <meta property="og:title" content="할라피뇨 FC 매니저">
 <meta property="og:description" content="우리 팀 선수들로 치르는 6대6 풋살. 두 팀의 선발과 전술을 직접 정하고 지휘하세요.">
 <meta property="og:url" content="https://kyunpapa.github.io/github.io/manager/">
-<meta property="og:image" content="https://kyunpapa.github.io/github.io/manager/og.png">
+<meta property="og:image" content="https://kyunpapa.github.io/github.io/manager/og-fm27.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="할라피뇨 FC 엠블럼">
+<meta property="og:image:alt" content="JALAPEÑO FC FM27. 초록 코트 위 빨간 센터서클 안에 놓인 엠블럼의 고추">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="green.svg" type="image/svg+xml">
-<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png?v=fm27" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=fm27">
+<link rel="manifest" href="manifest.webmanifest?v=fm27">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="할라피뇨 FC">
-<link rel="stylesheet" href="style.css?v=crest11">
+<link rel="stylesheet" href="style.css?v=fm27">
 </head>
 <body>
 <header class="bar">
@@ -106,6 +106,11 @@
         <div id="board"></div>
       </div>
       <div class="pick" id="pick" aria-live="polite"></div>
+      <section class="shout" aria-labelledby="lShout">
+        <div><h2 id="lShout">터치라인 지시</h2><small id="shoutTo"></small></div>
+        <div id="shouts"><button data-shout="praise">칭찬</button><button data-shout="cheer">격려</button><button data-shout="scold">질책</button></div>
+        <small id="shoutNote" aria-live="polite"></small>
+      </section>
       <h2>교체 명단</h2>
       <div id="bench"></div>
       <label class="switch" id="aiRow"><span><b>AI에게 맡기기</b><small>레드 FC의 전술과 교체를 AI가 정합니다.</small></span><input type="checkbox" role="switch" id="ai"></label>
@@ -136,6 +141,10 @@
     <p>휴대폰을 가로로 돌리면 경기장이 전체화면으로 바뀝니다. '나가기'를 누르거나 세로로 돌리면 돌아옵니다.</p>
     <h3>선수 교체</h3>
     <p>감독석 위의 탭에서 팀을 고르고, 전술판의 선수와 교체 명단의 선수를 차례로 누르세요. 경기 중에는 교체 대기에 들어갔다가 공이 터치라인을 넘으면 교체합니다. 골이 들어가거나 전반이 끝나도 바로 바뀝니다. 전술판의 두 선수를 누르면 자리가 곧바로 바뀝니다.</p>
+    <h3>컨디션</h3>
+    <p>경기마다 선수의 컨디션이 새로 정해집니다. 화살표가 위를 향할수록 좋고 아래를 향할수록 나쁩니다. 컨디션은 모든 능력에 영향을 주므로, 실력이 좋아도 화살표가 아래라면 교체를 고민해 보세요.</p>
+    <h3>터치라인 지시</h3>
+    <p>경기 중에 칭찬, 격려, 질책으로 사기를 움직입니다. 칭찬은 평점이 높은 선수에게, 격려는 지고 있거나 컨디션과 사기가 나쁜 선수에게 잘 통합니다. 질책은 부진한 선수를 깨울 수 있지만 위축시킬 수도 있고, 잘하는 선수를 질책하면 사기가 떨어집니다. 전술판에서 선수를 먼저 고르면 그 선수에게만 말하고 효과가 더 큽니다. 한 번 지시하면 경기 시계로 1분을 기다려야 하고, 같은 말을 되풀이하면 효과가 줄어듭니다.</p>
     <h3>전술</h3>
     <p>강한 압박은 상대 진영부터 따라붙고 사이드라인에서 두 명이 가둡니다. 체력이 빨리 줄어듭니다. 역습은 물러서서 기다리다 공을 빼앗으면 두 명이 바로 침투합니다. 점유는 짧은 패스를 늘리고 슛을 아낍니다.</p>
     <p>피보 중심은 전방 공격수가 등을 지고 받아 내주거나 돌아섭니다. 파라 중심은 측면에 준 선수가 수비 뒤로 뛰어 라인 패스를 받습니다.</p>
@@ -158,13 +167,14 @@
   </div>
 </dialog>
 
-<script src="players.js?v=crest11"></script>
-<script src="engine.js?v=crest11"></script>
-<script src="celebrations.js?v=crest11"></script>
-<script src="app.js?v=crest11"></script>
-<script src="views.js?v=crest11"></script>
+<script src="players.js?v=fm27"></script>
+<script src="engine.js?v=fm27"></script>
+<script src="celebrations.js?v=fm27"></script>
+<script src="coaching.js?v=fm27"></script>
+<script src="app.js?v=fm27"></script>
+<script src="views.js?v=fm27"></script>
 <script src="three.min.js"></script>
-<script src="arena.js?v=crest11"></script>
+<script src="arena.js?v=fm27"></script>
 <script>boot()</script>
 </body>
 </html>
