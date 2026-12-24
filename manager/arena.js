@@ -63,6 +63,16 @@ function arena(){
  const shadow=b(0x193f32,0,.06,0,.29,.02,.22,orb)
  const marker=new T.Mesh(new T.RingGeometry(.77,.89,40),new T.MeshBasicMaterial({color:0xffef79,side:T.DoubleSide}))
  marker.rotation.x=-Math.PI/2;scene.add(marker)
+ const arrows=[0xffde67,0x70e1ff].map(color=>{
+   const arrow=new T.ArrowHelper(new T.Vector3(1,0,0),new T.Vector3(),1,color)
+   arrow.visible=false;scene.add(arrow);return arrow
+ })
+ function drawRun(arrow,p,x,z){
+   const dir=new T.Vector3(x-p.x,0,z-p.z),len=dir.length()
+   if(len<1.5)return
+   arrow.position.set(p.x,.16,p.z);arrow.setDirection(dir.normalize())
+   arrow.setLength(len,.8,.68);arrow.visible=true
+ }
  let cam=0,enabled=true,frame,dirty=true,previous=0
  const follow=new T.Vector3()
  function resize(){if(!field.clientWidth)return;renderer.setSize(field.clientWidth,field.clientHeight,false);camera.aspect=field.clientWidth/field.clientHeight;camera.updateProjectionMatrix();dirty=true}
@@ -74,6 +84,13 @@ function arena(){
  dirty=false
  const dt=Math.min(.06,(now-previous)/1000);previous=now
  const live=state(),time=dt*(replay!==null?.7:+$('speed').value)
+ arrows.forEach(a=>a.visible=false)
+ const c=live.play
+ if(c&&$('routes').getAttribute('aria-pressed')==='true'){
+   if(c.stage!=='finish'&&c.stage!=='turn')drawRun(arrows[0],c.runner,c.runX*c.runner.d,c.runZ)
+   const bx=live.ball.x*c.far.d
+   drawRun(arrows[1],c.far,c.far.d*Math.min(17.7,Math.max(6,bx+10)),-c.wing*(bx>4?1.95:5.7))
+ }
  const carrier=live.owner
  marker.visible=!!carrier
  if(carrier)marker.position.set(carrier.x,.065,carrier.z)
@@ -89,6 +106,7 @@ function arena(){
  const kick=i<0?0:Math.sin(Math.PI*p.kick/.28)
  const release=throwing?p.kick/.28:0
  let yaw=speed>.7&&i>=0?Math.atan2(p.vx,p.vz):Math.atan2(v.x-p.x,v.z-p.z)
+ if(p.back)yaw=side?Math.PI/2:-Math.PI/2
  if(holding||throwing||kick>.25)yaw=side?-Math.PI/2:Math.PI/2
  let angle=yaw-root.rotation.y
  if(k)root.rotation.y+=Math.atan2(Math.sin(angle),Math.cos(angle))*(1-Math.exp(-9*time))
@@ -127,7 +145,7 @@ function arena(){
  label.hidden=overlaps()||ly<16||Math.abs(pt.x)>.95||Math.abs(pt.y)>.93||(width<510&&i<0&&label.textContent!=='GK · 확보');if(!label.hidden)placed.push([lx,ly])
  }
  }
- function display(){field.classList.toggle('live',enabled);renderer.domElement.hidden=!enabled;players.forEach(p=>p.label.hidden=!enabled);$('mode').textContent=enabled?'3D · '+['중계','볼 추적','탑뷰'][cam]:'2D 전술판';$('dim').textContent=enabled?'2D 전환':'3D 전환';$('cam').disabled=!enabled;resize();dirty=true}
+ function display(){$('routes').hidden=!enabled;field.classList.toggle('live',enabled);renderer.domElement.hidden=!enabled;players.forEach(p=>p.label.hidden=!enabled);$('mode').textContent=enabled?'3D · '+['중계','볼 추적','탑뷰'][cam]:'2D 전술판';$('dim').textContent=enabled?'2D 전환':'3D 전환';$('cam').disabled=!enabled;resize();dirty=true}
  $('cam').onclick=()=>{cam=(cam+1)%3;display()}
  $('dim').onclick=()=>{enabled=!enabled;display();paint2D()}
  new T.TextureLoader().load('green.svg',texture=>{
