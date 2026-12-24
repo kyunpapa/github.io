@@ -39,7 +39,7 @@ function report(p){
 }
 function playerPage(id){
   selected=id
-  const p=P[id],group=name=>'<div><h2>'+name+'</h2>'+ATTRIBUTES.filter(a=>a[2]===name).map(([key,title,,why])=>'<div class="attr"><span>'+title+'<small>'+(why||'기록 없음, 추정 범위')+'</small></span>'+cell(p,key)+'</div>').join('')+'</div>'
+  const p=P[id],group=name=>'<div><h2>'+name+'</h2>'+ATTRIBUTES.filter(a=>a[2]===name).map(([key,title,,why])=>'<div class="attr"><span>'+title+'<small>'+(why||(p.at&&key in p.at?'직접 입력':'기록 없음, 추정 범위'))+'</small></span>'+cell(p,key)+'</div>').join('')+'</div>'
   const row=(a,b)=>'<div class="attr"><span>'+a+'</span><b>'+b+'</b></div>',[form,,formWhy]=formText(p)
   $('player').innerHTML='<div class="pager"><button class="quiet" data-go="squad"><i class="ic back"></i>선수단</button><span class="gap"></span><button class="quiet" data-go="player-'+(id+28)%29+'" aria-label="이전 선수"><i class="ic back"></i>이전</button><button class="quiet" data-go="player-'+(id+1)%29+'" aria-label="다음 선수">다음<i class="ic next"></i></button></div>'+
   '<section class="card">'+photo(p)+'<div><h1>'+p.name+'<span>'+p.no+'</span></h1><p>'+p.pos+', '+p.role+'</p>'+(p.n?stars(p.ca):'')+'</div>'+

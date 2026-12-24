@@ -36,6 +36,12 @@ const RECORDS=[
 // 이전 버전에서 잘못 옮겨 적힌 이름. 저장해 둔 사진을 이어받는 데 씁니다.
 const OLD_NAMES={김지움:'김지웅',승현욱:'송현욱',유승헌:'유승현',최두헌:'최두현'}
 
+// 신체 능력은 팀 기록에 없습니다. 아는 값을 1~20으로 적으면 경기와 선수 페이지에 바로 반영됩니다.
+// 비워 두면 팀 평균인 11로 계산하고 화면에는 8–14로 표시합니다.
+// 예: '임동균':{spd:13,acc:14,agi:12,str:10}  (주력, 순간 속도, 민첩성, 몸싸움)
+const PHYSICAL={
+}
+
 // [키, 이름, 묶음, 근거]
 const ATTRIBUTES=[
 ['fin','골 결정력','기술','경기당 골'],['lng','중거리 슛','기술','경기당 골, 포지션'],['pas','패스','기술','경기당 도움'],['tch','퍼스트 터치','기술','골과 도움'],['dri','드리블','기술','골과 도움, 포지션'],['tck','태클','기술','출전 경기 실점, 포지션'],['mar','마크','기술','출전 경기 실점, 포지션'],
@@ -84,7 +90,9 @@ const PLAYERS=(()=>{
   p.ca=Math.round(Math.max(40,Math.min(195,108+(base*.7+p.roles[0].score*3-112)*1.3)))
   p.role=p.roles[0].name
   p.f=p.at.fin;p.p=Math.round(.6*p.at.pas+.4*p.at.vis)
-  p.engine={speed:11,touch:p.at.tch,tackle:(p.at.tck+p.at.mar)/2,dribble:p.at.dri,vision:p.at.vis,movement:p.at.mov,stamina:p.at.sta}
+  // 신체 능력 값이 있으면 능력치에 합칩니다.
+  for(const k of ['spd','acc','agi','str']){const v=PHYSICAL[p.name]?.[k];if(v>=1&&v<=20)p.at[k]=Math.round(v)}
+  p.engine={speed:p.at.spd??11,accel:p.at.acc??11,agility:p.at.agi??11,strength:p.at.str??11,touch:p.at.tch,tackle:(p.at.tck+p.at.mar)/2,dribble:p.at.dri,vision:p.at.vis,movement:p.at.mov,stamina:p.at.sta}
   // 최근 네 경기일의 공격포인트를 시즌 평균과 비교
   p.form=p.rn<5?null:(p.rg+p.ra+4*(p.g+p.a)/p.n)/(p.rn+4)-(p.g+p.a)/p.n
   p.energy=100
@@ -97,6 +105,6 @@ const PLAYERS=(()=>{
 function shown(p,key){
  if(!p.n)return {text:'–',value:null}
  if(!(key in p.at))return {text:'8–14',value:11,masked:true}
- const v=p.at[key],r=p.tier
+ const v=p.at[key],r=['spd','acc','agi','str'].includes(key)?0:p.tier
  return r?{text:Math.max(1,v-r)+'–'+Math.min(20,v+r),value:v,range:r}:{text:String(v),value:v}
 }

@@ -28,7 +28,7 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
  const stats=[0,1].map(()=>({shots:0,goals:0,saves:0,catches:0,parries:0,claims:0,throws:0,passes:0,hits:0,steals:0,pos:0,xg:0,moves:0,beaten:0,wood:0,misses:0,pivotTries:0,pivotReceptions:0,pivotLinks:0,paraTries:0,paraReceptions:0,paraLinks:0,turns:0,farPost:0}))
  let owner,flight,delay=0,restart=null,held=0,decision=0,chain=0,attack=0,turn=0,assist=null,clock=0,mode=''
  for(let s=0;s<2;s++)for(let i=-1;i<5;i++){
- const p={s,i,d:s?-1:1,x:0,z:0,vx:0,vz:0,kick:0,dive:0,beat:0,heading:0,foot:1,prep:0,power:0,back:false,move:"",lean:0,sweep:0,ax:0,az:0,goal:null,next:0,run:null,spot:i,still:false,rest:0,burst:-9,touch:0,
+ const p={s,i,d:s?-1:1,x:0,z:0,vx:0,vz:0,kick:0,dive:0,beat:0,heading:0,foot:1,prep:0,power:0,back:false,move:"",lean:0,sweep:0,ax:0,az:0,goal:null,next:0,run:null,spot:i,still:false,rest:0,burst:-9,solo:0,touch:0,
  get info(){return i<0?keepers[s]:teams[s][i]},
  get name(){return this.info.name}}
  group[s].push(p);all.push(p)
@@ -37,7 +37,7 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
  // Attributes are 1-20. Anything without a record falls back to the squad average.
  const skill=(p,k)=>p.info.engine?.[k]??11
  // Top speeds sit in the 20-22.6 km/h band measured in elite futsal matches.
- const top=p=>(p.i<0?5.1:5.45+.045*skill(p,'speed'))*(.86+.0014*p.info.energy)
+ const top=p=>(p.i<0?5.1:5.345+.055*skill(p,'speed'))*(.86+.0014*p.info.energy)
  const WALK=1.2,JOG=2.3,RUN=4
  // Local attack coordinates use +x towards goal for either side.
  let play=null,ready=0
@@ -209,14 +209,14 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
    if(trick){const p=trick.p;p.lean=p.sweep=0;p.move='';trick=null}
  }
  function tryMove(p){
-   if(play||p.back||alreadyTried||held<.22||clock<nextTrick||forward(p)<-10||forward(p)>16||p.info.energy<17)return
+   if(play||p.back||alreadyTried&&clock>p.solo||held<.22||clock<nextTrick||forward(p)<-10||forward(p)>16||p.info.energy<17)return
    const rivals=sidePlayers(1-p.s),q=nearest(rivals,p)
    const gap=dist(p,q),ahead=(q.x-p.x)*p.d
    if(gap>3.25||gap<.96||ahead<.35||q.beat>0)return
    alreadyTried=true
    const {f,p:pass,ca,energy}=p.info
-   const willingness=.38+(ca-110)*.003+(f-pass)*.014+(energy-70)*.002
-   if(random()>clamp(willingness,.19,.74))return
+   const willingness=clock<p.solo?.92:.24+(skill(p,'dribble')-11)*.045+(energy-70)*.002
+   if(random()>clamp(willingness,.05,.92))return
    const room=sign=>{
      const target={x:p.x+1.6*p.d,z:p.z+sign*1.95}
      return Math.min(9.6-Math.abs(target.z),...rivals.map(r=>dist(leadPoint(r,.25),target)))
@@ -240,10 +240,11 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
    p.sweep=kind===1?side*Math.sin(Math.PI*Math.min(1,t/.55)):kind===2?side*(cut-fake)*.7:0
    if(t>.32&&!trick.commit){
      trick.commit=true
-     const bite=.47+(skill(p,'dribble')-skill(q,'tackle'))*.022+(p.info.energy-q.info.energy)*.002
-     if(dist(p,q)<3&&random()<clamp(bite,.22,.74)){
-       q.vz-=side*1.1;q.beat=.38
-     }
+     // Touch and quick feet against timing and quick feet.
+     const edge=(skill(p,'dribble')-skill(q,'tackle'))*.034+(skill(p,'agility')-skill(q,'agility'))*.024+(p.info.energy-q.info.energy)*.002
+     if(dist(p,q)<3&&random()<clamp(.46+edge,.12,.9)){
+       q.vz-=side*1.1;q.beat=.55;trick.won=true
+     }else trick.lost=random()<clamp(.4-edge,.1,.7)
    }
    // Short steps while the defender is set, then a sharp change of speed.
    const drive=t<.4?(kind===3?-.7:.5):3.4
@@ -252,11 +253,15 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
  function skillTouch(p){
    const {at,duration,kind,side,q}=trick,t=(clock-at)/duration
    if(t>=1){
-     if(forward(p)>forward(q)+.1&&dist(p,q)>1){
+     if(trick.won&&dist(p,q)>.7){
        stats[p.s].beaten++;p.touch=.0;mode='돌파 성공';out(p,'· '+p.move+'로 수비를 따돌립니다','skill')
-     }else mode='볼 간수'
-     resetTrick();decision=held+.09;return
+       // Beaten: accelerate into the space before looking up again.
+       p.solo=clock+1.5;p.next=0;resetTrick();decision=held+.75;return
+     }
+     mode='볼 간수'
+     p.solo=0;resetTrick();decision=held+.09;return
    }
+   if(trick.lost&&t>.55&&dist(p,q)<1.7){p.solo=0;take(q,'steal');return}
    const cut=Math.sin(Math.PI*clamp((t-.31)/.69,0,1))
    const fake=Math.sin(Math.PI*Math.min(t/.42,1))
    const ahead=.42+.2*cut-(kind===3?.55*fake:kind===1?.18*fake:0),across=side*(cut*.5-fake*[.06,.09,.38,.22][kind])
@@ -399,6 +404,21 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
    mode=high?'GK 롱 스로':'GK 짧은 배급'
    out(p,'→ '+q.name+(high?' · 머리 위로 길게 던집니다':' · 옆으로 굴려 줍니다'),'distribution')
  }
+ // A dribbler backs himself when there is grass ahead or a single man to beat.
+ function goAlone(p,pressure,t){
+   if(free||p.i<0||p.info.energy<20)return false
+   if(clock<p.solo){decision=held+.22;return true}
+   const x=forward(p),foes=sidePlayers(1-p.s),room=9.8-Math.abs(p.z)
+   if(x<-13||x>16||held>4.2+skill(p,'dribble')*.12)return false
+   const front=foes.filter(q=>{const a=forward(q)*-1-x;return a>-.4&&a<8&&Math.abs(q.z-p.z)<3.2+a*.25})
+   const taste=(skill(p,'dribble')-p.info.p)*.022+(skill(p,'dribble')-11)*.04+(skill(p,'speed')-11)*.018
+   const chance=.13+taste+(front.length===0?.42:front.length===1?.16:front.length===2?-.02:-.12)+(x>3?.06:0)+(t===2?.08:t===3?-.14:0)-(pressure<1.1?.05:0)-(room<1.4?.06:0)-(x<-7?.12:0)
+   if(random()>clamp(chance,.02,.86))return false
+   p.solo=clock+1.1+random()*.7+skill(p,'dribble')*.03;p.next=0;alreadyTried=false
+   decision=held+.42;mode=front.length?'1대1 승부':'전진 드리블'
+   if(front.length===1)out(p,'직접 몰고 들어갑니다','carry')
+   return true
+ }
  function choose(p){
  const {s,d,info}=p,t=tactic(s),opp=group[1-s].slice(1),dx=20-d*p.x,r=Math.hypot(dx,p.z)
  const pressure=Math.min(...opp.map(q=>dist(p,q))),goal={x:d*20,z:0}
@@ -415,6 +435,7 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
  flight.rise=Math.pow(random(),2.45)*(1.87+.055*r+(pressure<1.3?.44:0)-.04*(info.f-11))
  mode='슈팅';out(p,r>10?'중거리 슛!':held<.55?'논스톱 슛!':'골문을 노립니다!','shot');return
  }
+ if(!afterTurn&&goAlone(p,pressure,t))return
  if(!afterTurn&&beginPlay(p))return
  let best=-100,target
  for(const q of group[s]){
@@ -464,10 +485,10 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
    let ax=(ux-p.vx)/dt,az=(uz-p.vz)/dt
    // Cruising changes pace gently; only urgent actions use full power.
    const urgent=cap>RUN+.2||p.i<0||hyp(p.vx,p.vz)>RUN+.7||p===owner&&held>.26&&trick
-   const keen=p.i<0?8.5:urgent?4.7+.05*skill(p,'speed'):p===owner?3:1.7,brake=urgent?5.3:p===owner?3.6:1.95
+   const keen=p.i<0?8.5:urgent?3.93+.12*skill(p,'accel'):p===owner?3:1.7,brake=urgent?5.3:p===owner?3.6:1.95
    if(v>.45){
      const tx=p.vx/v,tz=p.vz/v,along=ax*tx+az*tz,across=ax*-tz+az*tx
-     const a=clamp(along,-brake,Math.max(.25,keen*(1-v/(best+.5)))),c=clamp(across,-4.9,4.9)
+     const a=clamp(along,-brake,Math.max(.25,keen*(1-v/(best+.5)))),c=clamp(across,-3.91-.09*skill(p,'agility'),3.91+.09*skill(p,'agility'))
      ax=a*tx-c*tz;az=a*tz+c*tx
    }else{const m=hyp(ax,az);if(m>keen){ax*=keen/m;az*=keen/m}}
    const ease=p.i<0?.7:.34
@@ -490,7 +511,7 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
    else if(v>3.35)yaw=travel
    // Below a run the hips stay half open towards the ball.
    else if(v>1.2&&attack===p.s)yaw=travel+clamp(wrap(toBall-travel),-1.1,1.1)
-   const rate=owner===p?6.2:7.2
+   const rate=(owner===p?6.2:7.2)*(.8+.0182*skill(p,'agility'))
    p.heading=wrap(p.heading+clamp(wrap(yaw-p.heading),-dt*rate,dt*rate))
  }
  const pace=(p,e,urgent=1)=>e>9*urgent?top(p):e>5*urgent?RUN:e>2.2?JOG:WALK
@@ -629,6 +650,7 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
    if(play?.stage==='finish')return [17.4,p.z*.5,top(p)*.94]
    // Kill the ball, look up, then go.
    if(held<.26)return [x+p.vx*p.d*.2,p.z+p.vz*.2,WALK]
+   const solo=clock<p.solo
    let best=null
    for(let k=-4;k<=4;k++){
      const a=k*.42,ux=Math.cos(a),uz=Math.sin(a),ex=x+ux*3.4,ez=p.z+uz*3.4
@@ -638,13 +660,16 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
        const rx=forward(q)*-1-x,rz=q.z-p.z,on=clamp(rx*ux+rz*uz,0,4.2)
        room=Math.min(room,hyp(rx-ux*on,rz-uz*on))
      }
-     const v=ux*2+room*.6+(x>4?ux*.7:0)-Math.abs(ez)*.035-(x>8?Math.abs(ez)*.07:0)+(p.dir===k?.35:0)
+     const v=ux*(solo?2.7:2)+room*(solo?.42:.6)+(x>4?ux*.7:0)-Math.abs(ez)*.035-(x>8?Math.abs(ez)*.07:0)+(p.dir===k?.35:0)
      if(!best||v>best.v)best={v,k,ex,ez,room}
    }
    if(!best)return [Math.min(17,x+1),p.z*.7,JOG]
    p.dir=best.k
    const near=Math.min(...opp.map(q=>dist(p,q)))
-   return [best.ex,best.ez,best.room>3?top(p)*.93:near<2.6?2.35:3.6]
+   // Close control at speed separates a dribbler from a runner.
+   const pace=top(p)*(.8+.0105*skill(p,'dribble'))
+   const wall=opp.some(q=>q.beat<=0&&dist(p,q)<2.7&&forward(q)*-1>x)
+   return [best.ex,best.ez,solo?(wall?2.5:pace):best.room>3?pace:near<2.6?2.35:3.6]
  }
  function attackPlan(p){
    const d=p.d,t=tactic(p.s),bx=flow.x*d,bz=flow.z,i=p.i
@@ -718,7 +743,7 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
    drive(p,Math.max(x,-19.35)*d,clamp(z,-1.7,1.7),cap)
  }
  // A receiver standing between the marker and the ball keeps it with his body.
- const shielded=({p,m})=>flight.to&&dist(flight.to,m)<dist(p,m)-(flight.to.info.ca-p.info.ca)*-.004-.15
+ const shielded=({p,m})=>flight.to&&dist(flight.to,m)<dist(p,m)-(skill(p,'strength')-skill(flight.to,'strength'))*.05-.15
  // The scorer runs to open floor, then his celebration owns his body.
  function celebrate(p){
    const c=scene,s=c.style,t=clock-c.at
@@ -790,7 +815,10 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
    // Bodies cannot overlap.
    for(let a=0;a<all.length;a++)for(let b=a+1;b<all.length;b++){
      const p=all[a],q=all[b],dx=q.x-p.x,dz=q.z-p.z,g=hyp(dx,dz)
-     if(g<.52&&g>.001){const k=(.52-g)*.5/g;if(!(flight?.wind&&flight.by===p)){p.x-=dx*k;p.z-=dz*k}if(!(flight?.wind&&flight.by===q)){q.x+=dx*k;q.z+=dz*k}}
+     if(g<.52&&g>.001){
+       // The stronger player holds his ground.
+       const share=p.s===q.s?.5:clamp(.5+(skill(q,'strength')-skill(p,'strength'))*.035,.12,.88),k=(.52-g)/g
+       if(!(flight?.wind&&flight.by===p)){p.x-=dx*k*share;p.z-=dz*k*share}if(!(flight?.wind&&flight.by===q)){q.x+=dx*k*(1-share);q.z+=dz*k*(1-share)}}
    }
  }
  // The ball is pushed ahead and caught up with, rather than glued to the foot.
@@ -956,10 +984,11 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
  // Defenders jockey first. A tackle is a separate, less frequent action.
  if(q&&(!p.back||(q.x-p.x)*p.d<.05)){
    const press=tactic(q.s)===1?1.45:1
-   const rate=(p.back?.22:trick?.45:.62)*press*(1+(skill(q,'tackle')-11)*.045)
+   const power=skill(q,'strength')-skill(p,'strength')
+   const rate=(p.back?.22:trick?0:hyp(p.vx,p.vz)>4.4?.5:.62)*press*Math.max(.3,1+(skill(q,'tackle')-11)*.045+power*(p.back?.07:.035))
    if(q.i<0&&random()<dt*2.4){take(q,'steal');return}
    if(random()<dt*rate){
-     const win=clamp(.52+(skill(q,'tackle')-skill(p,'dribble'))*.045+(q.info.energy-p.info.energy)*.002,.24,.8)
+     const win=clamp(.52+(skill(q,'tackle')-skill(p,'dribble'))*.034+power*.022+(q.info.energy-p.info.energy)*.002,.24,.8)
      if(random()<win){take(q,'steal');return}
      q.beat=.7;out(p,'압박을 벗겨냅니다','dribble')
    }
