@@ -1,33 +1,47 @@
-function arena(){
- const T=THREE,field=$('field'),scene=new T.Scene(),camera=new T.PerspectiveCamera(40,1.57,.1,180),renderer=new T.WebGLRenderer({antialias:true})
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))
+// 3D stadium. Colours come from the club crest: deep green, deep red, gold and white.
+function arena(field){
+ const T=THREE,scene=new T.Scene(),camera=new T.PerspectiveCamera(34,1.57,.1,180),renderer=new T.WebGLRenderer({antialias:true})
+ const crisp=matchMedia('(pointer:fine)').matches
+ renderer.setPixelRatio(Math.min(devicePixelRatio,crisp?2:1.75))
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
  field.append(renderer.domElement)
- scene.background=new T.Color(0x111b29)
- scene.add(new T.HemisphereLight(0xffffff,0x859cbd,1.75))
- const sun=new T.DirectionalLight(0xfff4dc,2.05);sun.position.set(-12,28,14);scene.add(sun)
+ scene.background=new T.Color(0x1c3322)
+ scene.fog=new T.Fog(0x1c3322,46,92)
+ scene.add(new T.HemisphereLight(0xffffff,0xb99a72,1.75))
+ const sun=new T.DirectionalLight(0xfff6e6,2.1);sun.position.set(-9,30,13);scene.add(sun)
+ sun.castShadow=true;sun.shadow.mapSize.set(crisp?2048:1024,crisp?2048:1024);sun.shadow.radius=5;sun.shadow.bias=-.0006;sun.shadow.normalBias=.03
+ Object.assign(sun.shadow.camera,{left:-24,right:24,top:16,bottom:-16,near:5,far:60})
  const box=new T.BoxGeometry(),orb=new T.SphereGeometry(1,12,8),mats={}
  function part(parent,color,x,y,z,w,h,d,geo=box){
  const mat=mats[color]??=new T.MeshStandardMaterial({color,roughness:.82})
  const o=new T.Mesh(geo,mat);o.position.set(x,y,z);o.scale.set(w,h,d);parent.add(o);return o}
- const b=(...a)=>part(scene,...a),white=0xf5ffff,navy=0x142039
- b(0x203445,0,-.19,0,64,.28,44)
- for(let i=0;i<16;i++)b(i%2?0x218062:0x25785c,i*2.5-18.75,-.06,0,2.5,.12,20)
- function mark(x,z,w,d){b(white,x,.013,z,w,.024,d)}
- mark(0,0,.1,20)
- function ring(x,r){let o=new T.Mesh(new T.RingGeometry(r-.11,r,64),new T.MeshBasicMaterial({color:white,side:T.DoubleSide}));o.rotation.x=-Math.PI/2;o.position.set(x,.03,0);scene.add(o)}
- ring(0,3);ring(0,.18)
+ const b=(...a)=>part(scene,...a),white=0xffffff,navy=0x1b2c1f
+ // Maple court with a stained D, like an indoor futsal hall. 40 x 20 m, all markings to the laws.
+ b(0x26462c,0,-.19,0,70,.28,48)
+ const wood=document.createElement('canvas');wood.width=2048;wood.height=1024
+ {const c=wood.getContext('2d'),M=51.2;c.fillStyle='#dcb67f';c.fillRect(0,0,2048,1024)
+ let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647
+ for(let y=0;y<1024;y+=8)for(let x=-rnd()*140;x<2048;){const w=90+rnd()*130;c.fillStyle='rgba('+(rnd()<.5?'120,74,28,':'255,232,190,')+(.03+rnd()*.075)+')';c.fillRect(x,y,w-1,7);x+=w}
+ c.lineWidth=.08*M*1.15;c.strokeStyle='#fff'
+ const X=m=>(m+20)*M,Z=m=>(m+10)*M
+ const area=e=>{c.beginPath();c.moveTo(X(20*e),Z(-7.9));c.arc(X(20*e),Z(-1.9),6*M,-Math.PI/2,e>0?Math.PI:0,e>0);c.lineTo(X(14*e),Z(1.9));c.arc(X(20*e),Z(1.9),6*M,e>0?Math.PI:0,Math.PI/2,e>0);c.lineTo(X(20*e),Z(7.9))}
+ for(const e of [-1,1]){area(e);c.fillStyle='rgba(38,70,44,.26)';c.fill();area(e);c.stroke()
+  for(const d of [14,10]){c.beginPath();c.arc(X(d*e),Z(0),.13*M,0,7);c.fillStyle='#fff';c.fill()}
+  for(const w of [-1,1]){c.beginPath();c.arc(X(20*e),Z(10*w),.25*M,0,7);c.stroke();for(const m of [5,10]){c.beginPath();c.moveTo(X(m*e),Z(9.6));c.lineTo(X(m*e),Z(10));c.stroke()}}}
+ c.beginPath();c.moveTo(X(0),0);c.lineTo(X(0),1024);c.stroke();c.beginPath();c.arc(X(0),Z(0),3*M,0,7);c.stroke();c.lineWidth*=2;c.strokeRect(0,0,2048,1024)}
+ const floorMap=new T.CanvasTexture(wood);floorMap.colorSpace=T.SRGBColorSpace;floorMap.anisotropy=renderer.capabilities.getMaxAnisotropy()
+ const court=new T.Mesh(new T.PlaneGeometry(40,20),new T.MeshStandardMaterial({map:floorMap,roughness:.62}))
+ court.rotation.x=-Math.PI/2;court.position.y=.004;court.receiveShadow=true;scene.add(court)
  const nets=[]
  for(let s of [-1,1]){
- mark(0,s*10,40,.13);mark(20*s,0,.13,20);mark(14*s,0,.11,12);ring(15*s,.16)
  for(let j of [-1,1]){
- mark(17*s,j*6,6,.11)
- b(white,s*20,1.1,j*1.9,.14,2.2,.14)
+ for(let n=0;n<8;n++)b(n%2?0x910012:white,s*20,.1375+n*.275,j*1.9,.13,.275,.13)
  b(white,s*20.7,2.2,j*1.9,1.4,.1,.1)
  }
- b(white,s*20,2.2,0,.14,.14,3.9)
+ for(let n=0;n<13;n++)b(n%2?0x910012:white,s*20,2.2,-1.8+n*.3,.13,.13,.3)
  // Continuous mesh on back, sides and roof, anchored to the posts.
  const mesh=new T.Group();mesh.position.x=s*20;scene.add(mesh)
- const thread=new T.LineBasicMaterial({color:0xd9f3ff,transparent:true,opacity:.53})
+ const thread=new T.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.5})
  const points=[]
  function line(...v){points.push(...v)}
  for(let j=0;j<=14;j++){
@@ -47,19 +61,19 @@ function arena(){
  const geom=new T.BufferGeometry()
  geom.setAttribute('position',new T.Float32BufferAttribute(points,3))
  mesh.add(new T.LineSegments(geom,thread))
- const floor=b(0x142b3d,20.71*s,.008,0,1.35,.015,3.68)
- floor.material=new T.MeshBasicMaterial({color:0x142b3d})
+ const floor=b(0x1f3a25,20.71*s,.008,0,1.35,.015,3.68)
+ floor.material=new T.MeshBasicMaterial({color:0x1f3a25})
  nets.push({s,mesh,thread,floor})
- b(navy,23*s,.55,0,.3,1.2,26)
+ b(0x1f3a25,23.4*s,.5,0,.3,1,26)
  for(let j=0;j<5;j++){
- b(0x24364b,(24+j)*s,j*.4,0,1,1+j*.5,32)
- b(j%2?0x334869:0x263955,0,.35+j*.38,-13-j,56,1+j*.5,1)
+ b(0x2f5537,(24.6+j)*s,j*.4,0,1,1+j*.5,32)
+ if(s>0)b(j%2?0x355f3e:0x2b5033,0,.35+j*.42,-13.6-j*1.1,58,1+j*.5,1.1)
  }}
  const banner=document.createElement('canvas');banner.width=2048;banner.height=64
- let ctx=banner.getContext('2d');ctx.fillStyle='#111c30';ctx.fillRect(0,0,2048,64);ctx.font='bold 41px sans-serif';ctx.textAlign='center'
- for(let j=0;j<5;j++){ctx.fillStyle=j%2?'#ffffff':'#b6f963';ctx.fillText(j%2?'FUTSAL   /   6 × 6':'JALAPEÑO FC',205+409*j,48)}
+ let ctx=banner.getContext('2d');ctx.fillStyle='#910012';ctx.fillRect(0,0,2048,64);ctx.font='800 38px system-ui,sans-serif';ctx.textAlign='center'
+ for(let j=0;j<5;j++){ctx.fillStyle=j%2?'#f4d99f':'#ffffff';ctx.fillText(j%2?'할라피뇨 풋볼 클럽':'JALAPEÑO FC',205+409*j,46)}
  const map=new T.CanvasTexture(banner);map.colorSpace=T.SRGBColorSpace
- const board=new T.Mesh(new T.PlaneGeometry(46,1.45),new T.MeshBasicMaterial({map}));scene.add(board);board.position.set(0,.7,-11.7)
+ const board=new T.Mesh(new T.PlaneGeometry(46,1.1),new T.MeshBasicMaterial({map}));scene.add(board);board.position.set(0,.56,-12)
  // Elliptical cross-sections in joint-local space. Bake static pieces per joint.
  const kitMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.85})
  function joint(parent,x,y,z){
@@ -93,16 +107,16 @@ function arena(){
    }
    const g=new T.BufferGeometry()
    for(const [key,arr] of Object.entries({position:positions,normal:normals,color:colors}))g.setAttribute(key,new T.Float32BufferAttribute(arr,3))
-   g.setIndex(indices);parent.add(new T.Mesh(g,kitMaterial))
+   g.setIndex(indices);const body=new T.Mesh(g,kitMaterial);body.castShadow=true;parent.add(body)
  }
  const players=[]
  for(let j=0;j<12;j++){
  const root=joint(scene,0,0,0),side=+(j>=6),i=j%6-1,gk=i<0
- const shirt=gk?(side?0x39a8ff:0xffb721):side?0xe83933:0x94ee36
- const shorts=side?0x1a2236:0x103830,trim=side?0xffeee1:0x17322b
+ const shirt=gk?(side?0x24282c:0xe5b44c):side?0xa30016:0x2c6a3b
+ const shorts=gk?shirt:0xf3f1ea,trim=0xf4d99f
  const skin=[0xe0a37b,0xc98862,0xeeb993,0xd3956c][j%4]
  const hair=[0x201b1c,0x33251e,0x171719][j%3]
- const boot=[0xf6f1de,0x172232,0xff7239,0x8ddbef][j%4]
+ const boot=[0xffffff,0x1d1f21,0xd0402b,0xf0c95e][j%4]
  const limbs=[],body=joint(root,0,.93,0),torso=joint(body,0,0,0),head=joint(torso,0,.69,.025)
  const oval=(parent,color,x,y,z,w,h,d)=>part(parent,color,x,y,z,w,h,d,orb)
  // Pelvis, fitted jersey and shoulder line
@@ -140,7 +154,7 @@ function arena(){
    loft(leg,shorts,[[-.253,.101,.114],[-.161,.104,.132],[-.06,.106,.135],[.036,.086,.113]])
    loft(leg,shirt,[[-.244,.102,.116],[-.23,.103,.119]])
    oval(knee,skin,0,0,.009,.068,.082,.077)
-   loft(knee,side?0xf3f0e9:shirt,[[-.425,.046,.059],[-.29,.045,.058,-.009],[-.165,.069,.085,-.018],[-.108,.074,.082,-.014],[-.045,.063,.071]])
+   loft(knee,shirt,[[-.425,.046,.059],[-.29,.045,.058,-.009],[-.165,.069,.085,-.018],[-.108,.074,.082,-.014],[-.045,.063,.071]])
    loft(knee,shorts,[[-.097,.074,.082,-.01],[-.07,.071,.08,-.006]])
    oval(foot,boot,0,-.021,.068,.073,.061,.152)
    oval(foot,boot,0,.006,-.007,.068,.073,.079)
@@ -150,11 +164,14 @@ function arena(){
    limbs.push({arm,elbow,leg,knee,foot,sign})
  }
  for(const g of [head,body,torso])bake(g)
- oval(root,0x155641,.045,.031,-.05,.37,.015,.265)
- const label=document.createElement('button');field.append(label);label.className='tag '+(side?'red':'lime')
- label.onclick=()=>{if(i>=0)inspectPlayer(P.find(x=>x.name===state().all[j].name).id)}
+ // Squad number on the back, redrawn when a substitute comes on.
+ const plate=document.createElement('canvas');plate.width=plate.height=96
+ const print=new T.CanvasTexture(plate);print.colorSpace=T.SRGBColorSpace
+ const back=new T.Mesh(new T.PlaneGeometry(.27,.27),new T.MeshBasicMaterial({map:print,transparent:true,depthWrite:false}))
+ back.position.set(0,.36,-.163);back.rotation.y=Math.PI;torso.add(back)
+ const label=document.createElement('span');field.append(label);label.className='tag t'+side
  root.rotation.y=side?-1.2:1.2
- players.push({root,body,torso,head,phase:j*2.4,limbs,side,i,label})
+ players.push({root,body,torso,head,phase:j*2.4,limbs,side,i,label,plate,print,number:null,leanX:0,leanZ:0,px:0,pz:0})
  }
  const ball=b(white,0,.25,0,BALL_R,BALL_R,BALL_R,new T.IcosahedronGeometry(1,2))
  const panels=new T.IcosahedronGeometry(1,0).attributes.position
@@ -168,10 +185,11 @@ function arena(){
    panel.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),n)
    ball.add(panel)
  }
- const shadow=b(0x193f32,0,.06,0,.17,.013,.125,orb)
- const marker=new T.Mesh(new T.RingGeometry(.77,.89,40),new T.MeshBasicMaterial({color:0xffef79,side:T.DoubleSide}))
+ ball.castShadow=true
+ const shadow=b(0x7a5a30,0,.012,0,.15,.006,.13,orb)
+ const marker=new T.Mesh(new T.RingGeometry(.62,.72,48),new T.MeshBasicMaterial({color:white,side:T.DoubleSide,transparent:true,opacity:.95}))
  marker.rotation.x=-Math.PI/2;scene.add(marker)
- const arrows=[0xffde67,0x70e1ff].map(color=>{
+ const arrows=[0x910012,0x26462c].map(color=>{
    const arrow=new T.ArrowHelper(new T.Vector3(1,0,0),new T.Vector3(),1,color)
    arrow.visible=false;scene.add(arrow);return arrow
  })
@@ -181,20 +199,18 @@ function arena(){
    arrow.position.set(p.x,.16,p.z);arrow.setDirection(dir.normalize())
    arrow.setLength(len,.8,.68);arrow.visible=true
  }
- let cam=0,enabled=true,frame,dirty=true,previous=0
+ let cam=0,enabled=true,previous=0,routes=true
  const follow=new T.Vector3()
- function resize(){if(!field.clientWidth)return;renderer.setSize(field.clientWidth,field.clientHeight,false);camera.aspect=field.clientWidth/field.clientHeight;camera.updateProjectionMatrix();dirty=true}
- new ResizeObserver(resize).observe(field)
- function sync(){dirty=true}
- function draw(now){
- frame=requestAnimationFrame(draw)
- if(!enabled||$('game').hidden||!field.clientWidth||!dirty)return
- dirty=false
+ function resize(){if(!field.clientWidth)return;renderer.setSize(field.clientWidth,field.clientHeight,false);camera.aspect=field.clientWidth/field.clientHeight;camera.updateProjectionMatrix()}
+ const watcher=new ResizeObserver(resize);watcher.observe(field)
+ const mix=(a,b,t)=>a+(b-a)*t
+ function draw(now,{live,before,alpha,started,scale}){
+ if(!enabled||!field.clientWidth)return
  const dt=Math.min(.06,(now-previous)/1000);previous=now
- const live=state(),time=dt*(replay!==null?.7:+$('speed').value)
+ const time=dt*scale
  arrows.forEach(a=>a.visible=false)
  const c=live.play
- if(c&&$('routes').getAttribute('aria-pressed')==='true'){
+ if(c&&routes){
    if(c.stage!=='finish'&&c.stage!=='turn')drawRun(arrows[0],c.runner,c.runX*c.runner.d,c.runZ)
    const bx=live.ball.x*c.far.d
    drawRun(arrows[1],c.far,c.far.d*Math.min(17.7,Math.max(6,bx+10)),-c.wing*(bx>4?1.95:5.7))
@@ -204,21 +220,32 @@ function arena(){
    const hit=outcome?.kind==='goal'&&outcome.d===s
    const age=hit?live.elapsed-outcome.at:0
    mesh.scale.x=hit?1+.28*Math.sin(Math.min(1,age/.5)*Math.PI)*Math.exp(-age*2):1
-   thread.color.setHex(hit?0x72ffae:0xd9f3ff);thread.opacity=hit?.95:.53
-   floor.material.color.setHex(hit?0x16bd76:0x142b3d)
+   thread.color.setHex(hit?0xf4d99f:0xffffff);thread.opacity=hit?.95:.53
+   floor.material.color.setHex(hit?0x910012:0x1f3a25)
  }
  const carrier=live.owner
  marker.visible=!!carrier
- if(carrier)marker.position.set(carrier.x,.065,carrier.z)
+ const at=(p,j)=>before?.all[j]&&Math.hypot(p.x-before.all[j].x,p.z-before.all[j].z)<1?{x:mix(before.all[j].x,p.x,alpha),z:mix(before.all[j].z,p.z,alpha)}:p
+ const near=before&&Math.hypot(live.ball.x-before.ball.x,live.ball.z-before.ball.z)<2?before.ball:live.ball
+ const bx=mix(near.x,live.ball.x,alpha),by=mix(near.y,live.ball.y,alpha),bz=mix(near.z,live.ball.z,alpha)
+ if(carrier){const c=at(carrier,live.all.indexOf(carrier));marker.position.set(c.x,.03,c.z)}
  const v=ball.position
- ball.rotation.z-=(live.ball.x-v.x)/BALL_R
- ball.rotation.x+=(live.ball.z-v.z)/BALL_R
- v.set(live.ball.x,live.ball.y,live.ball.z)
+ ball.rotation.z-=(bx-v.x)/BALL_R
+ ball.rotation.x+=(bz-v.z)/BALL_R
+ v.set(bx,by,bz)
  for(let j=0;j<12;j++){
  const player=players[j],{root,body,torso,head,limbs,side,i,label}=player,p=live.all[j]
- label.style.color=carrier===p?"#ffed7b":"";const text=carrier===p&&i<0?'GK · 확보':p.move?p.name+' · '+p.move:p.name;if(label.textContent!==text)label.textContent=text
- root.position.set(p.x,0,p.z)
- const pos=root.position,velocity=p,speed=Math.hypot(p.vx,p.vz),run=Math.min(1,speed/5)
+ label.classList.toggle('on',carrier===p);const number=i<0?1:p.no??p.info?.no??''
+ if(player.number!==number){player.number=number;const c=player.plate.getContext('2d');c.clearRect(0,0,96,96);c.fillStyle='#fff';c.font='800 70px system-ui,sans-serif';c.textAlign='center';c.fillText(number,48,74);player.print.needsUpdate=true}
+ const text=carrier===p&&i<0?'GK · 확보':p.move?p.name+' · '+p.move:p.name;if(label.textContent!==text)label.textContent=text
+ const spot=at(p,j),step=Math.hypot(spot.x-player.px,spot.z-player.pz);player.px=spot.x;player.pz=spot.z
+ root.position.set(spot.x,0,spot.z)
+ const speed=Math.hypot(p.vx,p.vz),run=Math.min(1,speed/5.4),sin=Math.sin(p.heading),cos=Math.cos(p.heading)
+ // Split the velocity and acceleration into the body's own directions.
+ const ahead=(p.vx*sin+p.vz*cos)/(speed||1),aside=(p.vx*cos-p.vz*sin)/(speed||1)
+ const settle=1-Math.exp(-9*dt),push=(p.ax||0)*sin+(p.az||0)*cos,bank=(p.ax||0)*cos-(p.az||0)*sin
+ player.leanX+=(T.MathUtils.clamp(push*.032,-.17,.2)-player.leanX)*settle
+ player.leanZ+=(T.MathUtils.clamp(-bank*.036,-.2,.2)-player.leanZ)*settle
  const holding=i<0&&carrier===p
  const throwing=i<0&&p.kick>0
  const release=throwing?p.kick/.28:0
@@ -226,15 +253,18 @@ function arena(){
  const plant=p.prep?Math.min(1,p.prep*3):i>=0&&p.kick>0?Math.min(1,p.kick/.13):0
  const kick=plant*p.power
  root.rotation.y=p.heading
- player.phase+=Math.min(19*dt,(5+speed*1.65)*time)*Math.min(1,speed*2)
- const phase=player.phase
- const crouch=i<0&&!holding?.075:.017
+// Stride length grows with speed, so the feet match the ground covered.
+ if(step<.9)player.phase+=(ahead<-.35?-1:1)*2*Math.PI*step/(.72+.42*speed)
+ const phase=player.phase,moving=Math.min(1,speed/.7),reach=moving*Math.min(.66,.2+.095*speed)*Math.max(.35,Math.abs(ahead)),shuffle=moving*Math.abs(aside)*.3
+ const guarding=i>=0&&live.attack!==undefined&&live.attack!==side&&speed<3.4&&Math.hypot(p.x-live.ball.x,p.z-live.ball.z)<5
+ const crouch=i<0&&!holding?.075:guarding?.06:.014
  const breath=Math.sin(live.elapsed*3+j)*.006
  body.position.y=.93-crouch+.042*run*Math.sin(phase)**2+breath
- body.rotation.z=.031*run*Math.sin(phase)+p.dive*.51
+ body.rotation.z=.031*run*Math.sin(phase)+p.dive*.51+player.leanZ
+ body.rotation.x=player.leanX
  body.rotation.y=.105*run*Math.sin(phase)
  torso.rotation.z=(p.lean||0)*.82+p.dive*.22
- torso.rotation.x=.07+.21*run+.62*crouch+kick*.09
+ torso.rotation.x=.05+.13*run+.62*crouch+kick*.09
  torso.rotation.y=(p.lean||0)*.78-.23*run*Math.sin(phase)-.16*kick*p.foot
  const look=Math.atan2(v.x-p.x,v.z-p.z)-root.rotation.y
  head.rotation.y=T.MathUtils.clamp(Math.atan2(Math.sin(look),Math.cos(look)),-.81,.81)*.74
@@ -243,9 +273,9 @@ function arena(){
    const swing=sign*Math.sin(phase),strike=sign===p.foot?kick:0
    const sweep=(p.sweep||0)*(side?-1:1)
    const sidestep=Math.max(0,sign*sweep)
-   const bend=.21+crouch*3.4+run*(.2+.85*Math.max(0,sign*Math.cos(phase)))
-   leg.rotation.z=sign*(.053+crouch*1.85+sidestep*.63)
-   leg.rotation.x=.61*run*swing-.38*bend-strike*.94-sidestep*.63
+   const bend=.14+crouch*3.4+moving*.1+(.12*moving+run*1.05)*Math.max(0,sign*Math.cos(phase))
+   leg.rotation.z=sign*(.045+crouch*1.85+sidestep*.63)+shuffle*Math.sin(phase+(sign>0?0:.9))*Math.sign(aside)*.6
+   leg.rotation.x=reach*swing-.38*bend-strike*.94-sidestep*.63
    knee.rotation.x=bend*(1-strike)+sidestep*.47
    foot.rotation.x=-.72*(leg.rotation.x+knee.rotation.x)+.22*run*Math.max(0,swing)
    if(plant){
@@ -259,9 +289,9 @@ function arena(){
      knee.rotation.x+=plant*(flex-knee.rotation.x)
      foot.rotation.x=-hip-flex+.05
    }
-   arm.rotation.x=.19-.57*run*swing+sign*kick*.47
+   arm.rotation.x=.12-(.12*moving+.55*run)*swing+sign*kick*.47
    arm.rotation.z=sign*(.155+.1*run+kick*.41+Math.abs(p.dive)*1.39+Math.abs(p.lean||0)*.73)
-   elbow.rotation.x=-.38-.66*run-.23*swing*run
+   elbow.rotation.x=-.22-.95*run-.2*swing*run
    arm.rotation.y=0
    if(holding){
      arm.rotation.x=-.57;arm.rotation.z=0;arm.rotation.y=-sign*.22;elbow.rotation.x=-1.28
@@ -270,20 +300,19 @@ function arena(){
    }else if(i<0){arm.rotation.x=-.25;arm.rotation.z+=sign*.22}
  }
  }
- follow.lerp(v,1-Math.exp(-6*dt))
-  shadow.position.set(v.x,.06,v.z)
- const broadcast=cam===0&&k>0,offset=broadcast?follow.x*.35:0
- if(cam===0)camera.position.set(offset,34-Math.abs(offset)*.97,30-Math.abs(offset)*.72)
- else if(cam===1)camera.position.set(follow.x*.68,14,19+follow.z*.55)
- else camera.position.set(0,41,.1)
- camera.lookAt(cam===1?follow.x*.75:offset,0,cam===1?follow.z*.72:broadcast?follow.z*.17:.8)
+ follow.lerp(v,1-Math.exp(-3.2*dt))
+ shadow.position.set(v.x,.012,v.z);shadow.scale.setScalar(1);shadow.scale.set(.15,.006,.13)
+ // Broadcast camera: high on the halfway side, panning with play.
+ const narrow=camera.aspect<1.25,x=T.MathUtils.clamp(follow.x,-15,15)
+ if(cam===0){if(started){camera.position.set(x*.7,narrow?20:17,narrow?27:24);camera.lookAt(x*.8,0,follow.z*.16+(narrow?1.2:.8))}else{camera.position.set(0,narrow?40:25,narrow?46:29);camera.lookAt(0,0,1.2)}}
+ else if(cam===1){camera.position.set(x*.9,8.6,follow.z*.5+13.5);camera.lookAt(x,.4,follow.z*.72)}
+ else if(cam===2){camera.position.set(0,narrow?50:37,.1);camera.lookAt(0,0,0)}
  if(cam===3){
-   const x=T.MathUtils.clamp(follow.x,-17,17)
-   camera.position.set(x-3,4.65,follow.z+7.9)
-   camera.lookAt(x,.87,follow.z)
+   camera.position.set(x-2.4,3.1,follow.z+7.2)
+   camera.lookAt(x,.9,follow.z)
  }
  if(cam!==2&&outcome&&['goal','high','wide'].includes(outcome.kind)&&live.elapsed-outcome.at<1.39){
-   camera.position.set(outcome.d*10.8,5.1,outcome.z>0?-6.5:6.5)
+   camera.position.set(outcome.d*11.2,3.9,outcome.z>0?-5.6:5.6)
    camera.lookAt(outcome.d*20,.7,0)
  }
  renderer.render(scene,camera)
@@ -293,14 +322,7 @@ function arena(){
  label.hidden=overlaps()||ly<16||Math.abs(pt.x)>.95||Math.abs(pt.y)>.93||(width<510&&i<0&&label.textContent!=='GK · 확보');if(!label.hidden)placed.push([lx,ly])
  }
  }
- function display(){$('routes').hidden=!enabled;field.classList.toggle('live',enabled);renderer.domElement.hidden=!enabled;players.forEach(p=>p.label.hidden=!enabled);$('mode').textContent=enabled?'3D · '+['중계','볼 추적','탑뷰','선수 근접'][cam]:'2D 전술판';$('dim').textContent=enabled?'2D 전환':'3D 전환';$('cam').disabled=!enabled;resize();dirty=true}
- $('cam').onclick=()=>{cam=(cam+1)%4;display()}
- $('dim').onclick=()=>{enabled=!enabled;display();paint2D()}
- new T.TextureLoader().load('green.svg',texture=>{
- texture.colorSpace=T.SRGBColorSpace
- const logo=new T.Mesh(new T.PlaneGeometry(5.55,5.55),new T.MeshBasicMaterial({map:texture,transparent:true,opacity:.52,depthWrite:false}))
- logo.rotation.x=-Math.PI/2;logo.position.y=.041;scene.add(logo);dirty=true
- })
- display();sync();frame=requestAnimationFrame(draw);return {sync}
+ resize()
+ return {draw,set cam(v){cam=v;previous=0},get cam(){return cam},set routes(v){routes=v},
+  set enabled(v){enabled=v;renderer.domElement.hidden=!v;players.forEach(p=>p.label.hidden=true);if(v)resize()}}
 }
-try{stadium=arena()}catch(e){console.warn(e);$('mode').textContent='2D 전술판 · 3D는 WebGL 필요';$('dim').hidden=$('cam').hidden=true}
