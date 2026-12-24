@@ -81,12 +81,15 @@ function arena(){
  v.set(live.ball.x,live.ball.y,live.ball.z)
  for(let j=0;j<12;j++){
  const player=players[j],{root,body,limbs,side,i,label}=player,p=live.all[j]
- label.style.color=carrier===p?"#ffed7b":"";if(label.textContent!==p.name)label.textContent=p.name
+ label.style.color=carrier===p?"#ffed7b":"";const text=carrier===p&&i<0?'GK · 확보':p.name;if(label.textContent!==text)label.textContent=text
  root.position.set(p.x,0,p.z)
  const pos=root.position,velocity=p,speed=Math.hypot(p.vx,p.vz),run=Math.min(1,speed/5)
- const kick=Math.sin(Math.PI*p.kick/.28)
+ const holding=i<0&&carrier===p
+ const throwing=i<0&&p.kick>0
+ const kick=i<0?0:Math.sin(Math.PI*p.kick/.28)
+ const release=throwing?p.kick/.28:0
  let yaw=speed>.7&&i>=0?Math.atan2(p.vx,p.vz):Math.atan2(v.x-p.x,v.z-p.z)
- if(kick>.25)yaw=side?-Math.PI/2:Math.PI/2
+ if(holding||throwing||kick>.25)yaw=side?-Math.PI/2:Math.PI/2
  let angle=yaw-root.rotation.y
  if(k)root.rotation.y+=Math.atan2(Math.sin(angle),Math.cos(angle))*(1-Math.exp(-9*time))
  player.phase+=Math.min(19*dt,(5+speed*1.65)*time)*Math.min(1,speed*2)
@@ -100,6 +103,14 @@ function arena(){
  knee.rotation.x=.05+.82*run*Math.max(0,sign*Math.cos(phase))*(1-strike)
  arm.rotation.x=-.63*run*swing-.14+sign*kick*.51
  arm.rotation.z=sign*(.1+.13*run+kick*.29+Math.abs(p.dive)*1.3)
+ if(holding){
+   arm.rotation.x=-1.25
+   arm.rotation.y=-sign*.41
+   arm.rotation.z=0
+ }else{
+   arm.rotation.y=0
+   if(throwing)arm.rotation.x=-release*(sign===1?1.96:.97)
+ }
  }
  }
  follow.lerp(v,1-Math.exp(-6*dt))
@@ -113,7 +124,7 @@ function arena(){
  const width=field.clientWidth,height=field.clientHeight,placed=[];for(let {root,label,i} of [...players].sort((a,b)=>a.root.position.distanceToSquared(v)-b.root.position.distanceToSquared(v))){
  const pt=root.position.clone();pt.y=2.13;pt.project(camera)
  label.style.left=(pt.x+1)*50+'%';let ly=(1-pt.y)*height/2,lx=(pt.x+1)*width/2;const overlaps=()=>placed.some(([x,y])=>Math.abs(x-lx)<(width<510?32:47)&&Math.abs(y-ly)<17);if(overlaps())ly-=17;label.style.top=ly+"px"
- label.hidden=overlaps()||ly<16||Math.abs(pt.x)>.95||Math.abs(pt.y)>.93||(width<510&&i<0);if(!label.hidden)placed.push([lx,ly])
+ label.hidden=overlaps()||ly<16||Math.abs(pt.x)>.95||Math.abs(pt.y)>.93||(width<510&&i<0&&label.textContent!=='GK · 확보');if(!label.hidden)placed.push([lx,ly])
  }
  }
  function display(){field.classList.toggle('live',enabled);renderer.domElement.hidden=!enabled;players.forEach(p=>p.label.hidden=!enabled);$('mode').textContent=enabled?'3D · '+['중계','볼 추적','탑뷰'][cam]:'2D 전술판';$('dim').textContent=enabled?'2D 전환':'3D 전환';$('cam').disabled=!enabled;resize();dirty=true}
