@@ -2,16 +2,29 @@
 <style>
 *{box-sizing:border-box}body{background:#0d1518;color:#eef5f3;margin:0;font:15px/1.55 system-ui,sans-serif}main{max-width:1190px;margin:auto;padding:18px}header,.row,nav,.controls{display:flex;align-items:center;gap:9px;flex-wrap:wrap}header,.row{justify-content:space-between}h1,h2,p{margin:5px 0}h1{font-size:23px;letter-spacing:-1px}h2{font-size:17px}small,.sub,summary{color:#a9bdbd;font-size:13px}strong,.lime{color:#bcfa67}button,select,input{background:#253439;color:white;border:1px solid #3a4b50;border-radius:8px;padding:10px;font:inherit;cursor:pointer}button:hover,select:hover,.sel{border-color:#bcfa67}button:disabled{opacity:.45;cursor:default}.hot{background:#bcfa67;color:#132216;font-weight:800}section,article,details{background:#162226;border:1px solid #2a3b3f;border-radius:15px;padding:16px;margin-top:14px}.grid{display:grid;grid-template-columns:1.9fr 1fr;gap:14px}.score{display:flex;justify-content:space-evenly;align-items:center;text-align:center;font-weight:800;font-size:18px}.score b{font:800 36px monospace;letter-spacing:3px}.red{color:#ff977d}#field{aspect-ratio:1.63;position:relative;background:repeating-linear-gradient(90deg,#186051 0 10%,#1b6756 10% 20%);border:2px solid #93c8ad;margin:18px 4px 14px;border-radius:5px}#field:before,#field:after,.box{content:"";position:absolute;border:1px solid #acdcca99}#field:before{left:50%;height:100%}#field:after{left:40%;width:20%;aspect-ratio:1;top:50%;transform:translateY(-50%);border-radius:50%}.box{top:25%;height:50%;width:16%;border-radius:0 50% 50% 0}.right{right:0;transform:rotate(180deg)}.dot,#ball{position:absolute;transform:translate(-50%,-50%);transition:left .5s,top .5s;z-index:2}.dot{background:#bcfa67;color:#0b2219;font-weight:900;border:2px solid #ecffd1;border-radius:50%;width:clamp(19px,3vw,32px);aspect-ratio:1;display:grid;place-items:center;font-size:12px;box-shadow:0 4px 6px #0004}.away{background:#ff896e;border-color:#ffd9cb}.dot span{position:absolute;top:105%;background:#0b1e20d9;color:white;font-size:clamp(10px,1.5vw,13px);white-space:nowrap;padding:0 4px;border-radius:4px}#ball{width:13px;height:13px;background:white;border-radius:50%;border:2px solid #182221;z-index:3}.list button{display:flex;width:100%;align-items:center;gap:10px;margin:5px 0;padding:6px 10px;text-align:left}.list b{flex:1}.list small{width:36px}.list i{width:22%;background:#10181c;height:5px}.list em{display:block;background:#75dfbc;height:100%}#log{height:132px;overflow:auto;font-size:14px}#log div{padding:4px;border-bottom:1px solid #2b393e}.scroll{overflow:auto}table{border-collapse:collapse;white-space:nowrap;width:100%;text-align:center;font-variant-numeric:tabular-nums}td,th{padding:10px 8px;border-bottom:1px solid #304046}th{cursor:pointer;color:#a5babd;font-size:13px}td:nth-child(2),th:nth-child(2){position:sticky;left:0;background:#162226}tr:hover td{background:#253439}td:last-child{text-align:left}.stars{color:#ffd77e}summary{cursor:pointer}#status{margin:12px 0;color:#bcfa67}#report{padding:12px 0} [hidden]{display:none!important}@media(max-width:830px){.grid{display:block}main{padding:9px}article,section{padding:10px}.score{font-size:15px}.score b{font-size:27px}button,select{font-size:14px;padding:8px}#field{margin:16px 1px 19px}.controls{gap:5px}}
 body{background:#0b0d14;color:#eff2ff}article,section,details,td:nth-child(2),th:nth-child(2){background:#151924;border-color:#303544}button,select,input{background:#202637;border-color:#353e51}main{max-width:1420px}.grid{grid-template-columns:minmax(0,2.15fr) minmax(315px,1fr)}.grid article{min-width:0}#field.live{background:#101725;border:0;aspect-ratio:1.57;overflow:hidden;margin:12px 0;border-radius:10px}#field.live:before,#field.live:after,.live .box,.live .dot,.live #ball{display:none}.live canvas{display:block;width:100%;height:100%}.tag{position:absolute;transform:translate(-50%,-100%);padding:0 4px;font-size:clamp(9px,1vw,12px);border:0;border-radius:4px;background:#09121cde;white-space:nowrap}.panel{display:grid;grid-template-columns:1.15fr 1fr 1fr 1fr;gap:12px}.hero{display:flex;align-items:center;gap:24px;flex-wrap:wrap;background:linear-gradient(105deg,#182034,#233040 55%,#163e39);padding:25px}.hero h1{font-size:32px}.ov{font:bold 52px monospace;color:#c1ff72}.hero .sub{letter-spacing:2px}.metric{display:flex;justify-content:space-between;padding:8px 10px;border-bottom:1px solid #303748;gap:6px}.metric:nth-child(even){background:#ffffff05}.metric b{color:#ffd989}.metric.top{background:#123a34;border-left:3px solid #6adcaa}.metric.top b{color:#9dfbb1}#profile h2{margin-bottom:13px}.hero svg{width:105px}.mini{width:100%;max-width:320px;display:block;margin:15px auto}.profileLink{padding:4px 8px;font-size:13px;color:#bbf868}.person{display:flex;gap:5px;align-items:center}.person button+button{width:auto;justify-content:center}#profile nav{margin-top:15px}.hero>div:last-child{margin-left:auto}#profile article{padding:14px}#profile p{margin:10px 0}.list button{margin:3px 0}.person button:first-child{min-width:0;gap:5px;padding:7px;white-space:nowrap}.person button:first-child small{width:auto;min-width:27px}.person button:first-child i{width:auto;flex:1;max-width:30%}.person button:first-child b{flex:none}.list .profileLink{min-height:36px;white-space:nowrap;flex-shrink:0}#profile small{line-height:1.8}@media(max-width:990px){.panel{grid-template-columns:1fr 1fr}.grid{display:block}}@media(max-width:600px){.panel{display:block}.hero{gap:12px;padding:12px}.hero svg{width:62px}.hero h1{font-size:22px}.ov{font-size:37px}.hero>div:last-child{margin-left:0}.tag{padding:0 2px;font-size:9px}.hero .sub{letter-spacing:0}.list button{gap:6px}.list i{width:15%}}.brand,.score span{display:flex;align-items:center;gap:12px}.brand img{width:68px}.score img{width:44px}.clubBadge{width:60px}.brand h1{margin:0}@media(max-width:600px){.score span{gap:4px;flex-direction:column}.score img{width:32px}.brand img{width:52px}.clubBadge{width:42px}}#flash{position:absolute;bottom:8%;left:50%;transform:translateX(-50%);z-index:6;font:bold clamp(18px,3vw,36px) monospace;background:#bcfa67;color:#142623;white-space:nowrap;border-radius:8px;padding:8px 20px;pointer-events:none}#marks{white-space:pre-line;color:#ffd885;font-size:14px;margin:10px 0}#status{min-height:24px}#field .tag{pointer-events:auto}.tag[hidden]{display:none}#shotCard{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#0c1320;border:1px solid #344356;border-radius:10px;margin:10px 0;padding:6px 12px}#shotCard b{font-size:17px}#shotCard svg{width:114px;height:61px;flex:none}#flash{font:800 clamp(14px,2vw,23px) system-ui;bottom:5%;pointer-events:none;max-width:98%;padding:6px 13px}#field .tag{z-index:3}#field:not(.live) .goal2{position:absolute;top:41.54%;width:3.22%;height:16.92%;border:2px solid white;background:repeating-linear-gradient(45deg,#eef9ff4a 0 1px,transparent 1px 4px)}
-.goal2.leftEnd{left:.78%}.goal2.rightEnd{right:.78%}#field:not(.live) .goal2.scored{background:#16bd76}#field:not(.live) .box{left:4%}#field:not(.live) .box.right{left:auto;right:4%}#field:not(.live){overflow:hidden}#field:not(.live) #ball,#field:not(.live) .dot{transition:none}#field:not(.live) #ball{width:10px;height:10px}#setup{padding:12px 16px}#turnbar{border-top:1px solid #364256;margin-top:12px;padding-top:10px}#turnbar small{display:block}#desk{border-top:3px solid #bcfa67;scroll-margin-top:10px}#desk.coralDesk{border-color:#ff9279}#handoff{position:sticky;bottom:0;background:#151924;padding:9px 0;z-index:4}#hand{flex:1}#picker{color:#edf5fa;background:#171d29;border:1px solid #425061;border-radius:15px;max-width:min(96vw,570px);max-height:95dvh;padding:15px}#picker::backdrop{background:#050916bc}#pool{max-height:51dvh;overflow:auto;margin:10px 0}.choice{display:grid;align-items:center;grid-template-columns:1fr 1fr repeat(3,.8fr);gap:5px;padding:4px 0;border-bottom:1px solid #303747}.choice button{padding:5px;font-size:13px}.choice button[aria-pressed=true]{background:#596174}.choice [data-team="0"][aria-pressed=true]{background:#bcfa67;color:#132216}.choice [data-team="1"][aria-pressed=true]{background:#ff9279;color:#27120a}#preview{padding:12px;background:#0a1220;margin-top:12px;border-radius:8px}.results{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.results span{padding:3px 8px;background:#233047;border-radius:5px}#desk .person button:disabled{opacity:1}#setup button,#setup select,#jump,#tabs button{font-size:14px;padding:7px 9px}@media(max-width:540px){#setup{padding:9px}#setup .controls{width:100%}#setup select,#setup button{font-size:12px;padding:8px 5px;flex:1}#jump{display:none}#picker{padding:9px}.choice b,.choice small{font-size:12px;white-space:nowrap}#turnbar{font-size:14px}.choice{gap:3px}#handoff{padding-bottom:max(9px,env(safe-area-inset-bottom))}}</style><main>
+.goal2.leftEnd{left:.78%}.goal2.rightEnd{right:.78%}#field:not(.live) .goal2.scored{background:#16bd76}#field:not(.live) .box{left:4%}#field:not(.live) .box.right{left:auto;right:4%}#field:not(.live){overflow:hidden}#field:not(.live) #ball,#field:not(.live) .dot{transition:none}#field:not(.live) #ball{width:10px;height:10px}#setup{padding:12px 16px}#turnbar{border-top:1px solid #364256;margin-top:12px;padding-top:10px}#turnbar small{display:block}#desk{border-top:3px solid #bcfa67;scroll-margin-top:10px}#desk.coralDesk{border-color:#ff9279}#handoff{position:sticky;bottom:0;background:#151924;padding:9px 0;z-index:4}#hand{flex:1}#picker{color:#edf5fa;background:#171d29;border:1px solid #425061;border-radius:15px;max-width:min(96vw,570px);max-height:95dvh;padding:15px}#picker::backdrop{background:#050916bc}#pool{max-height:51dvh;overflow:auto;margin:10px 0}.choice{display:grid;align-items:center;grid-template-columns:1fr 1fr repeat(3,.8fr);gap:5px;padding:4px 0;border-bottom:1px solid #303747}.choice button{padding:5px;font-size:13px}.choice button[aria-pressed=true]{background:#596174}.choice [data-team="0"][aria-pressed=true]{background:#bcfa67;color:#132216}.choice [data-team="1"][aria-pressed=true]{background:#ff9279;color:#27120a}#preview{padding:12px;background:#0a1220;margin-top:12px;border-radius:8px}.results{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.results span{padding:3px 8px;background:#233047;border-radius:5px}#desk .person button:disabled{opacity:1}#setup button,#setup select,#jump,#tabs button{font-size:14px;padding:7px 9px}@media(max-width:540px){#setup{padding:9px}#setup .controls{width:100%}#setup select,#setup button{font-size:12px;padding:8px 5px;flex:1}#jump{display:none}#picker{padding:9px}.choice b,.choice small{font-size:12px;white-space:nowrap}#turnbar{font-size:14px}.choice{gap:3px}#handoff{padding-bottom:max(9px,env(safe-area-inset-bottom))}}
+#desk1{border-top:3px solid #ff9279;scroll-margin-top:10px}
+#desk1 .person button:disabled{opacity:1}
+#desk1 .sel{border-color:#ff9279;background:#512e31}
+#handoff1{position:sticky;bottom:0;background:#151924;padding:9px 0;z-index:4}
+#hand1{flex:1;background:#ff9a83}
+.grid.dual{grid-template-columns:320px minmax(0,1fr) 320px}
+.dual #desk{order:-1}
+.dual article{padding:10px}
+@media(max-width:1199px) and (min-width:680px){
+ .grid.dual{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .dual #matchBoard{grid-column:1/-1;order:-2}
+}
+</style><main>
 <header><div class="brand"><img src="green.svg" alt="할라피뇨 FC 엠블럼"><div><small class=lime>JALAPEÑO FC　 /　 MANAGER 27</small><h1>할라피뇨 FC <small>6 × 6 풋살</small></h1></div></div><nav><button id=match class=hot>경기 지휘</button><button id=scout>선수단 29</button><button id="profiles">선수 프로필</button></nav></header><div id="profile" hidden></div>
 <div id=game><section id=setup>
 <div class=row>
-<div class=controls><select id=coaching aria-label="감독 모드"><option value=pair>두 팀 번갈아 지휘</option><option value=solo>혼자 지휘 · 코랄 AI</option></select>
-<select id=interval aria-label="감독 교대 간격"><option value=2>2분마다 작전 시간</option><option value=5>5분마다 작전 시간</option><option value=10>전후반 시작 전</option></select></div>
+<div class=controls><select id=coaching aria-label="감독 모드"><option value=pair>그린 · 코랄 동시 지휘</option><option value=solo>혼자 지휘 · 코랄 AI</option></select>
+</div>
 <div class=controls><button id=assign>참석자 · 팀 편성</button><button id=predict>시합 전 10경기 시뮬레이션</button></div>
 </div>
 <div id=preview hidden aria-live=polite></div>
-<div id=turnbar class=row><div><b id=who></b><small id=when></small></div><button id=jump>감독석 보기 ↓</button></div>
+<div id=turnbar class=row><div><b id=who></b><small id=when></small></div><div class=controls><button id=jump class=lime>그린 감독석</button><button id=jump1 class=red>코랄 감독석</button></div></div>
 </section>
 <dialog id=picker>
 <div class=row><h2>참석자 · 팀 편성</h2><button id=closePick>닫기</button></div>
@@ -27,7 +40,6 @@ body{background:#0b0d14;color:#eff2ff}article,section,details,td:nth-child(2),th
 <div class=controls><button class=hot id=play>킥오프</button><button id=timeout>작전 시간</button><button id=step>한 장면</button><button id=replay>골 다시보기</button><select id=speed aria-label="진행 속도"><option value=1>1배속</option><option value=2>2배속</option><option value=5>5배속</option></select><button id=reset>재경기</button><button id=shuffle>팀 다시 섞기</button></div>
 <div id=shotCard hidden></div><h2 style="margin-top:15px">경기 중계</h2><div id=marks></div><div id=log aria-live=polite></div></article>
 <article id=desk><div class=row><h2 id=deskName>그린 FC · 감독석</h2><small>필드 5 + GK</small></div>
-<div class=controls id=tabs hidden><button id=tab0>그린 명단</button><button id=tab1>코랄 명단</button></div>
 <div class=controls style="margin:10px 0"><select id=shape aria-label="대형"><option>2-2-1</option><option>2-1-2</option><option>1-2-2</option></select><select id=stylePick aria-label="전술"><option>균형</option><option>강한 압박</option><option>역습</option><option>점유</option></select></div>
 <div class=sub id=hint></div>
 <div class=row style="margin:12px 0 6px"><b>공격 전개</b><select id=pattern aria-label="공격 전개"><option value=auto>상황에 따라</option><option value=pivot>피보 중심</option><option value=para>파라 중심</option></select></div>
@@ -36,8 +48,8 @@ body{background:#0b0d14;color:#eff2ff}article,section,details,td:nth-child(2),th
 <div class=row><strong id=linksName>그린 FC · 연계</strong><small>시도 / 수신 / 리턴 성공</small></div>
 <div class=row><span>피보</span><b id=pivotData></b></div>
 <div class=row><span>파라</span><b id=paraData></b></div>
-<div class=sub id=turnData></div></div><p id=pick class=lime>선발을 누른 뒤 교체할 선수를 선택하세요.</p><div class=row><h2>선발</h2><small>체력　/　CA</small></div><div class=list id=starters></div><h2>교체 명단</h2><div class=list id=bench></div><div class=controls id=handoff><button id=undo>그린 수정</button><button id=hand class=hot>지시 확정</button></div></article></div>
-<details><summary>경기 방법과 전술</summary><p>한 기기에서 그린과 코랄을 차례로 지휘합니다. 두 팀 모두 확정하면 경기가 진행됩니다. 정해진 간격마다 자동으로 멈추며, 작전 시간 버튼으로 즉시 양 팀을 재설정할 수 있습니다. 경기를 잠시 멈추거나 골을 다시 볼 때는 기존 지시가 유지됩니다. 재경기는 현재 선수단으로 시작하고, 팀 다시 섞기는 전체 24명을 다시 배정합니다.</p><p>3D에서 노란 화살표는 침투할 방향, 하늘색 화살표는 반대편 지원 방향입니다. 전개 선택은 현재 지휘하는 팀에 적용됩니다. 수비가 길을 막으면 다른 선택을 합니다. 시도는 첫 패스, 수신은 지정한 동료가 받은 횟수, 리턴 성공은 침투자가 두 번째 패스를 받은 횟수입니다. 피보 턴은 별도로 집계합니다.</p><p>전후반 각 10분입니다. 1배속에서 실제 1초가 경기 시계 5초에 해당합니다. 한 장면은 경기 시계로 20초 진행합니다. 전반 종료 후 전술을 바꾸고 후반 시작을 누르세요. 골 다시보기는 경기를 멈추고 마지막 득점 직전 약 4초를 느리게 보여줍니다.</p><p>강한 압박은 근처의 두 번째 수비수가 가담하면서 체력이 빨리 소모됩니다. 역습은 공을 뺏은 직후의 침투에, 점유는 가까운 패스에 집중합니다. 같은 포지션의 선수로 교체하면 이동 속도 손실을 피할 수 있습니다.</p><p>기대 득점은 거리, 슈팅 각도, 압박, 득점력을 이용한 게임 내 추정치입니다. 패스 성공은 연결 횟수입니다. 골키퍼는 양 팀 동일한 가상 선수입니다. ‘GK 확보’ 중에는 상대가 공을 빼앗을 수 없습니다. 수비가 양쪽으로 벌어지면 키퍼가 짧게 굴려 주거나 길게 던집니다. 선방 중 캐치는 슛을 잡은 횟수이고, 쳐내기는 코너킥과 세컨드 볼을 포함합니다. 개인기 유형은 득점력과 도움력, 시도 빈도는 오버롤과 체력에 따라 달라집니다. 골문 그림은 슈터가 바라본 방향입니다. 파울과 카드 판정은 생략했습니다.</p><p>전술 참고 자료 · <a style="color:#bdfa75" href="https://pubmed.ncbi.nlm.nih.gov/24533523/">패스 방향 연구</a> · <a style="color:#bdfa75" href="https://shura.shu.ac.uk/7744/">가로채기 연구</a> · <a style="color:#bdfa75" href="https://www.fifatrainingcentre.com/media/native/community-area-document/resources/futsal/FIFA_GFD_Futsal_Coaching_Manual_EN.pdf#page=66">FIFA 피보</a> · <a style="color:#bdfa75" href="https://www.uefa.com/multimediafiles/download/uefaorg/coachingcoachedu/02/50/17/35/2501735_download.pdf#page=48">UEFA 파라렐라</a>. 6대6에 맞춘 배치와 수치는 게임용 설정입니다.</p></details></div>
+<div class=sub id=turnData></div></div><p id=pick class=lime>선발을 누른 뒤 교체할 선수를 선택하세요.</p><div class=row><h2>선발</h2><small>체력　/　CA</small></div><div class=list id=starters></div><h2>교체 명단</h2><div class=list id=bench></div><div class=controls id=handoff><button id=hand class=hot>킥오프</button></div></article></div>
+<details><summary>경기 방법과 전술</summary><p>그린과 코랄 감독석에서 각 팀의 전술과 선수를 바로 바꿀 수 있습니다. 하프타임에 자동으로 멈추며, 필요하면 작전 시간을 눌러 경기를 멈추세요. 경기를 잠시 멈추거나 골을 다시 볼 때는 기존 지시가 유지됩니다. 재경기는 현재 선수단으로 시작하고, 팀 다시 섞기는 전체 24명을 다시 배정합니다.</p><p>3D에서 노란 화살표는 침투할 방향, 하늘색 화살표는 반대편 지원 방향입니다. 전개 선택은 현재 지휘하는 팀에 적용됩니다. 수비가 길을 막으면 다른 선택을 합니다. 시도는 첫 패스, 수신은 지정한 동료가 받은 횟수, 리턴 성공은 침투자가 두 번째 패스를 받은 횟수입니다. 피보 턴은 별도로 집계합니다.</p><p>전후반 각 10분입니다. 1배속에서 실제 1초가 경기 시계 5초에 해당합니다. 한 장면은 경기 시계로 20초 진행합니다. 전반 종료 후 전술을 바꾸고 후반 시작을 누르세요. 골 다시보기는 경기를 멈추고 마지막 득점 직전 약 4초를 느리게 보여줍니다.</p><p>강한 압박은 근처의 두 번째 수비수가 가담하면서 체력이 빨리 소모됩니다. 역습은 공을 뺏은 직후의 침투에, 점유는 가까운 패스에 집중합니다. 같은 포지션의 선수로 교체하면 이동 속도 손실을 피할 수 있습니다.</p><p>기대 득점은 거리, 슈팅 각도, 압박, 득점력을 이용한 게임 내 추정치입니다. 패스 성공은 연결 횟수입니다. 골키퍼는 양 팀 동일한 가상 선수입니다. ‘GK 확보’ 중에는 상대가 공을 빼앗을 수 없습니다. 수비가 양쪽으로 벌어지면 키퍼가 짧게 굴려 주거나 길게 던집니다. 선방 중 캐치는 슛을 잡은 횟수이고, 쳐내기는 코너킥과 세컨드 볼을 포함합니다. 개인기 유형은 득점력과 도움력, 시도 빈도는 오버롤과 체력에 따라 달라집니다. 골문 그림은 슈터가 바라본 방향입니다. 파울과 카드 판정은 생략했습니다.</p><p>전술 참고 자료 · <a style="color:#bdfa75" href="https://pubmed.ncbi.nlm.nih.gov/24533523/">패스 방향 연구</a> · <a style="color:#bdfa75" href="https://shura.shu.ac.uk/7744/">가로채기 연구</a> · <a style="color:#bdfa75" href="https://www.fifatrainingcentre.com/media/native/community-area-document/resources/futsal/FIFA_GFD_Futsal_Coaching_Manual_EN.pdf#page=66">FIFA 피보</a> · <a style="color:#bdfa75" href="https://www.uefa.com/multimediafiles/download/uefaorg/coachingcoachedu/02/50/17/35/2501735_download.pdf#page=48">UEFA 파라렐라</a>. 6대6에 맞춘 배치와 수치는 게임용 설정입니다.</p></details></div>
 <div id=roster hidden><section><div class=row><h2>스카우팅 리포트</h2><div class=controls><input id=query placeholder="이름 검색" size=10><select id=filter aria-label="포지션"><option>전체</option><option>공격</option><option>미드</option><option>수비</option></select></div></div>
 <div id=report>선수를 누르면 기록을 분석합니다. 열 제목으로 정렬할 수 있습니다.</div>
 <div class=scroll><table><thead id=head></thead><tbody id=bodyRows></tbody></table></div>
@@ -57,79 +69,77 @@ function oldReport(i){let x=P[i];$('report').innerHTML='<strong>'+x.name+' · '+
 $('filter').onchange=$('query').oninput=table
 function view(s){pause();$('profile').hidden=true;$('profiles').className='';$('game').hidden=s;$('roster').hidden=!s;$('match').className=s?'':'hot';$('scout').className=s?'hot':'';if(s)table()}
 $('match').onclick=()=>location.hash='match';$('scout').onclick=()=>location.hash='squad'
-let teams,timer=null,k,pick,ai,half
+let teams,timer=null,k,ai,half
 const formations=['수비 수비 미드 미드 공격','수비 수비 미드 공격 공격','수비 미드 미드 공격 공격'].map(x=>x.split(' ')),styles=['균형','강한 압박','역습','점유'],tips=['체력과 공격 기회를 고르게 관리합니다.','점유율과 슛 기회가 늘지만 체력이 빨리 줄어듭니다.','공을 탈취하면 3초 동안 전방 침투 속도를 높입니다.','가까운 동료와 짧게 연결하고 체력을 아낍니다.']
 const names=['그린 FC','코랄 FC']
 const paired=()=>$('coaching').value==='pair'
-const period=()=>Number($('interval').value)*480
+
 const plans=[0,1].map(()=>({shape:0,style:0,pattern:'auto'}))
-let coach=0,confirmed=false,previewId=0,assignment=[]
-const shape=s=>plans[s].shape,tactic=s=>s&&!paired()?ai:plans[s].style,slots=s=>formations[shape(s)],rand=Math.random
-const mayEdit=()=>k<total&&replay===null&&(!paired()||!confirmed)
-function openRound(){
- coach=0;confirmed=false;pick=-1
+let previewId=0,assignment=[]
+const picks=[-1,-1]
+const panel=(side,id)=>$(side?id+'1':id)
+const coral=$('desk').cloneNode(true)
+coral.id='desk1'
+for(const el of coral.querySelectorAll('[id]'))el.id+='1'
+$('desk').after(coral)
+for(const side of [0,1]){
+ const ui=id=>panel(side,id)
+ for(const id of ['shape','stylePick','pattern']){
+   const el=ui(id)
+   el.setAttribute('aria-label',names[side]+' '+el.getAttribute('aria-label'))
+   el.onchange=()=>savePlan(side)
+ }
+ for(const id of ['deskName','linksName','pick'])ui(id).className=side?'red':'lime'
+ ui('deskName').textContent=names[side]+' · 감독석'
+ ui('linksName').textContent=names[side]+' · 연계'
+ ui('hand').onclick=toggleGame
+ ui('jump').onclick=()=>toDesk(side)
 }
+const shape=s=>plans[s].shape,tactic=s=>s&&!paired()?ai:plans[s].style,slots=s=>formations[shape(s)],rand=Math.random
+const mayEdit=()=>k<total&&replay===null
 function cancelPreview(){
  previewId++;$('preview').hidden=true;$('predict').textContent='시합 전 10경기 시뮬레이션'
 }
-function nextStop(){
- return Math.min(20,(Math.floor(k/period())+1)*Number($('interval').value))
-}
 function updateControls(){
- const done=k===total,duo=paired(),inPlay=!!timer,planning=duo&&!confirmed&&!done
- const label=done?'경기 종료':inPlay?'일시정지':planning?(coach?('코랄 확정 · '+(!k?'킥오프':half?'후반 시작':'경기 재개')):'그린 확정 → 코랄 지휘'):half?'후반 시작':k?'계속하기':'킥오프'
- const team=names[coach]
- $('play').textContent=label;$('play').disabled=done
- $('hand').textContent=label;$('hand').hidden=done||!duo
- $('hand').style.background=planning&&coach?'#ff9a83':''
- $('step').disabled=done||planning
- $('coaching').disabled=$('interval').disabled=k>0||inPlay||duo&&coach===1
- $('interval').hidden=!duo
- $('assign').disabled=k>0||inPlay||duo&&coach===1
- $('predict').disabled=k>0||inPlay
- $('undo').hidden=!(planning&&coach)
- $('timeout').hidden=!duo||planning||done
- $('who').textContent=done?'경기 종료':planning?team+' 지휘 차례 · '+(coach+1)+'/2':duo?(inPlay?'두 팀 전술 적용 중':'두 팀 지시 완료'):'그린 FC 지휘 · 코랄 AI'
- $('who').className=planning&&coach?'red':'lime'
- $('when').textContent=done?'두 팀의 기록을 확인하세요.':duo?(planning?(coach?'코랄의 전술과 선발을 정하고 확정하세요.':'그린의 전술과 선발을 정한 뒤 코랄에 넘겨주세요.'):'다음 정지 '+String(nextStop()).padStart(2,'0')+':00'):'경기 중에도 전술을 변경할 수 있습니다.'
- $('deskName').textContent=team+' · 감독석'
- $('deskName').className=coach?'red':'lime'
- $('linksName').textContent=team+' · 연계'
- $('linksName').className=coach?'red':'lime'
- $('desk').classList.toggle('coralDesk',!!coach)
- $('tabs').hidden=!duo||planning
- for(let side=0;side<2;side++)$('tab'+side).className=side===coach?'sel':''
- for(const id of ['shape','stylePick','pattern'])$(id).disabled=!mayEdit()
- $('pick').textContent=!mayEdit()?(done?'경기가 끝났습니다.':duo?'작전 시간을 열면 선수와 전술을 바꿀 수 있습니다.':'다시보기를 종료하면 변경할 수 있습니다.'):pick<0?'선발을 누른 뒤 교체할 선수를 선택하세요.':teams[coach][pick].name+' 선택 · 같은 선수를 누르면 취소'
-}
-function toDesk(){ $('desk').scrollIntoView({block:'start',behavior:'smooth'}) }
-function toPitch(){ $('matchBoard').scrollIntoView({block:'start',behavior:'smooth'}) }
-function confirmPlan(){
- if(k>=total)return
- if(timer){pause();return}
- replay=null
- if(paired()&&!confirmed){
-   pick=-1
-   if(coach===0){
-     coach=1;log('그린 FC 지시 완료 · 코랄 FC 차례');render();toDesk();return
-   }
-   confirmed=true;coach=0;log('두 팀 지시 완료')
+ const done=k===total,duo=paired(),inPlay=!!timer
+ const label=done?'경기 종료':inPlay?'일시정지':half?'후반 시작':k?'계속하기':'킥오프'
+ $('play').textContent=label
+ $('play').disabled=$('step').disabled=done
+ $('coaching').disabled=$('assign').disabled=$('predict').disabled=k>0||inPlay
+ $('timeout').disabled=!inPlay
+ $('jump1').hidden=coral.hidden=!duo
+ $('matchBoard').parentNode.classList.toggle('dual',duo)
+ $('who').textContent=done?'경기 종료':duo?'그린 FC · 코랄 FC 동시 지휘':'그린 FC 지휘 · 코랄 AI'
+ $('when').textContent=done?'두 팀의 기록을 확인하세요.':'경기 중에도 전술과 선수 교체가 바로 적용됩니다.'
+ for(const side of [0,1]){
+   const ui=id=>panel(side,id),pick=picks[side]
+   ui('hand').textContent=label
+   ui('hand').hidden=done
+   for(const id of ['shape','stylePick','pattern'])ui(id).disabled=!mayEdit()
+   ui('pick').textContent=done?'경기가 끝났습니다.':!mayEdit()?'다시보기를 종료하면 변경할 수 있습니다.':pick<0?'선발을 누른 뒤 교체할 선수를 선택하세요.':teams[side][pick].name+' 선택 · 같은 선수를 누르면 취소'
  }
+}
+function toDesk(side){panel(side,'desk').scrollIntoView({block:'start',behavior:'smooth'})}
+function toPitch(){ $('matchBoard').scrollIntoView({block:'start',behavior:'smooth'}) }
+function toggleGame(){
+ if(timer){pause();return}
  run();toPitch()
 }
 function timeout(){
- pause();replay=null;openRound();log('작전 시간 · 그린 FC부터 지휘합니다.');render();toDesk()
+ pause();log('작전 시간');render();toDesk(0)
 }
-function loadPlan(){
+function loadPlan(coach){
+ const ui=id=>panel(coach,id)
  const p=plans[coach]
- $('shape').selectedIndex=p.shape;$('stylePick').selectedIndex=p.style;$('pattern').value=p.pattern
- planHelp()
+ ui('shape').selectedIndex=p.shape;ui('stylePick').selectedIndex=p.style;ui('pattern').value=p.pattern
+ planHelp(coach)
 }
-function savePlan(){
+function savePlan(coach){
+ const ui=id=>panel(coach,id)
  if(!mayEdit())return
- plans[coach]={shape:$('shape').selectedIndex,style:$('stylePick').selectedIndex,pattern:$('pattern').value}
+ plans[coach]={shape:ui('shape').selectedIndex,style:ui('stylePick').selectedIndex,pattern:ui('pattern').value}
  cancelPreview()
- log(names[coach]+' · '+$('shape').value+' · '+$('stylePick').value+' · '+$('pattern').selectedOptions[0].text)
+ log(names[coach]+' · '+ui('shape').value+' · '+ui('stylePick').value+' · '+ui('pattern').selectedOptions[0].text)
  render()
 }
 function drawPool(){
@@ -198,7 +208,7 @@ start()
 let sim,stadium,frames=[],reel=[],replay=null,stopAt=0,elapsed=0,prevTime=0,bannerUntil=0,marks=[],latest='',counter=0
 const total=9600
 function start(){
- $('shotCard').hidden=true;k=0;half=false;cancelPreview();openRound();pause();elapsed=0;pick=-1;ai=0;frames=[];reel=[];replay=null;marks=[];latest='';bannerUntil=0;counter=0
+ $('shotCard').hidden=true;k=0;half=false;cancelPreview();picks.fill(-1);pause();elapsed=0;ai=0;frames=[];reel=[];replay=null;marks=[];latest='';bannerUntil=0;counter=0
  P.forEach(x=>x.energy=100);$('log').innerHTML=''
  sim=matchEngine(teams,slots,tactic,comment,Math.random,s=>s&&!paired()?'auto':plans[s].pattern)
  log('전술과 선발을 정한 뒤 킥오프하세요.');render()
@@ -228,11 +238,11 @@ function comment(msg,event,s){
 }
 function pause(){timer=null;stopAt=0;updateControls()}
 function run(single=false){
- if(k>=total||paired()&&!confirmed)return
+ if(k>=total)return
  if(!k){cancelPreview()}
  if(!k)log("그린 FC · 전반 킥오프")
  if(half){sim.kickoff(1);frames=[];half=false;log('후반전 · 코랄 FC 킥오프')}
- replay=null;pick=-1;stopAt=single?k+160:0;timer=true;prevTime=performance.now();$('play').textContent='일시정지';render()
+ replay=null;picks.fill(-1);stopAt=single?k+160:0;timer=true;prevTime=performance.now();$('play').textContent='일시정지';render()
 }
 function snapshot(){let snap={result:sim.result,elapsed:sim.elapsed,ball:{...sim.ball},all:sim.all.map(({x,z,vx,vz,kick,dive,name,back,lean,sweep,move,heading,foot,prep,power})=>({x,z,vx,vz,kick,dive,name,back,lean,sweep,move,heading,foot,prep,power}))};snap.owner=snap.all[sim.all.indexOf(sim.owner)];return snap}
 function state(){return replay===null?sim:reel[Math.min(reel.length-1,Math.floor(replay))]}
@@ -249,11 +259,9 @@ function tick(){
  }
  if(k===4800||k===total){
  bannerUntil=0;
- half=k===4800;openRound();pause()
+ half=k===4800;picks.fill(-1);pause()
  if(half)P.forEach(x=>x.energy=Math.min(100,x.energy+15))
  log(half?'하프타임 · 체력 15 회복':'경기 종료 · '+sim.stats.map(v=>v.goals).join(' : '));render()
-  }else if(paired()&&k%period()===0){
- openRound();pause();log('작전 시간 · 그린 FC → 코랄 FC');render()
  }else if(stopAt&&k>=stopAt){pause();render()}
 }
 function update(now){
@@ -275,7 +283,7 @@ function update(now){
  requestAnimationFrame(update)
 }
 function energy(){
- document.querySelectorAll('.person').forEach((row,i)=>{const e=teams[coach][i].energy;row.querySelector('em').style.width=e+'%';row.querySelector('em').style.background=e<40?'#ff8465':e<65?'#ffd679':'#75dfbc';row.querySelectorAll('small')[2].textContent=Math.round(e)+'%'})
+ for(const coach of [0,1])panel(coach,'desk').querySelectorAll('.person').forEach((row,i)=>{const e=teams[coach][i].energy;row.querySelector('em').style.width=e+'%';row.querySelector('em').style.background=e<40?'#ff8465':e<65?'#ffd679':'#75dfbc';row.querySelectorAll('small')[2].textContent=Math.round(e)+'%'})
 }
 function scoreboard(){
  const [a,b]=sim.stats,goals=[a.goals,b.goals],poss=a.pos/(a.pos+b.pos||1)
@@ -288,10 +296,12 @@ function scoreboard(){
  $('share').textContent='점유율 '+pct(k?poss:.5)+' : '+pct(k?1-poss:.5)+(paired()?'　그린 '+styles[tactic(0)]+' / 코랄 '+styles[tactic(1)]:'　코랄 AI '+styles[ai])
  $('flash').hidden=half||k===total||replay!==null||k>=bannerUntil
  $('replay').disabled=!reel.length;$('replay').textContent=replay!==null?'돌아가기':'골 다시보기'
- const current=sim.stats[coach]
- $('pivotData').textContent=[current.pivotTries,current.pivotReceptions,current.pivotLinks].join(' / ')
- $('paraData').textContent=[current.paraTries,current.paraReceptions,current.paraLinks].join(' / ')
- $('turnData').textContent='피보 턴 '+current.turns+'회  ·  반대편 포스트 연결 '+current.farPost+'회'
+ for(const coach of [0,1]){
+ const ui=id=>panel(coach,id),current=sim.stats[coach]
+ ui('pivotData').textContent=[current.pivotTries,current.pivotReceptions,current.pivotLinks].join(' / ')
+ ui('paraData').textContent=[current.paraTries,current.paraReceptions,current.paraLinks].join(' / ')
+ ui('turnData').textContent='피보 턴 '+current.turns+'회  ·  반대편 포스트 연결 '+current.farPost+'회'
+ }
  const c=sim.play
  $('patternLabel').textContent=replay!==null?'':c?(c.kind==='para'?'파라':'피보')+'  ·  '+c.runner.name+' 침투  /  '+c.far.name+' 반대편  /  '+c.cover.name+' 후방 커버':''
  $('marks').textContent=marks.join('\n')
@@ -308,40 +318,51 @@ function pitch(){
  sim.all.forEach(p=>$('field').insertAdjacentHTML('beforeend','<div class="dot '+(p.s?'away':'')+'">'+(p.i<0?'GK':slots(p.s)[p.i][0])+'<span></span></div>'))
  paint2D();stadium?.sync()
 }
-function change(i){
-if(!mayEdit())return
-pause()
-if(pick<0){if(i<5)pick=i}
-else{let a=teams[coach];if(i!=pick){cancelPreview();log(names[coach]+' · '+(i<5?'위치 변경 ':'교체 ')+a[pick].name+' ↔ '+a[i].name);[a[i],a[pick]]=[a[pick],a[i]];replay=null}pick=-1}
-render()
+function change(coach,i){
+ if(!mayEdit()||coach&&!paired())return
+ const pick=picks[coach],a=teams[coach]
+ if(pick<0){if(i<5)picks[coach]=i}
+ else{
+   if(i!==pick){
+     cancelPreview()
+     log(names[coach]+' · '+(i<5?'위치 변경 ':'교체 ')+a[pick].name+' ↔ '+a[i].name)
+     ;[a[i],a[pick]]=[a[pick],a[i]]
+   }
+   picks[coach]=-1
+ }
+ render()
 }
-function render(){loadPlan();scoreboard();
-$('hint').textContent=tips[tactic(coach)];updateControls()
-let rows=teams[coach].map((x,i)=>'<div class=person><button '+(mayEdit()?'':'disabled')+' onclick="change('+i+')" class="'+(pick==i?'sel':'')+'"><small class="'+(i<5&&x.pos!=slots(coach)[i]?'red':'')+'">'+(slots(coach)[i]||'후보')+'</small><b>'+x.name+'</b><small>'+x.pos+'</small><i><em style="width:'+x.energy+'%"></em></i><small>'+Math.round(x.energy)+'%</small><strong>'+x.ca+'</strong></button><button class=profileLink aria-label="'+x.name+' 프로필" onclick="inspectPlayer('+x.id+')">상세</button></div>')
-$('starters').innerHTML=rows.slice(0,5).join('');$('bench').innerHTML=rows.slice(5).join('')
+function render(){
+ scoreboard();updateControls()
+ for(const coach of [0,1]){
+ const ui=id=>panel(coach,id),pick=picks[coach]
+ loadPlan(coach)
+ ui('hint').textContent=tips[tactic(coach)]
+let rows=teams[coach].map((x,i)=>'<div class=person><button '+(mayEdit()?'':'disabled')+' onclick="change('+coach+','+i+')" class="'+(pick==i?'sel':'')+'"><small class="'+(i<5&&x.pos!=slots(coach)[i]?'red':'')+'">'+(slots(coach)[i]||'후보')+'</small><b>'+x.name+'</b><small>'+x.pos+'</small><i><em style="width:'+x.energy+'%"></em></i><small>'+Math.round(x.energy)+'%</small><strong>'+x.ca+'</strong></button><button class=profileLink aria-label="'+x.name+' 프로필" onclick="inspectPlayer('+x.id+')">상세</button></div>')
+ui('starters').innerHTML=rows.slice(0,5).join('');ui('bench').innerHTML=rows.slice(5).join('')
+}
 energy();pitch()
 }
-$('play').onclick=$('hand').onclick=confirmPlan
+$('play').onclick=toggleGame
 $('timeout').onclick=timeout
-$('jump').onclick=toDesk
-$('undo').onclick=()=>{openRound();render();toDesk()}
-$('coaching').onchange=()=>{openRound();cancelPreview();render()}
-$('interval').onchange=updateControls
+
+
+$('coaching').onchange=()=>{picks.fill(-1);cancelPreview();render()}
+
 $('predict').onclick=previewGames
-for(let s=0;s<2;s++)$('tab'+s).onclick=()=>{coach=s;pick=-1;render()}
+
 $('step').onclick=()=>{pause();run(true)}
 $('replay').onclick=()=>{pause();replay=replay===null?0:null;prevTime=performance.now();render()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
-function planHelp(){
- $('planHelp').textContent=({auto:'수비 간격과 패스 각도에 따라 전개를 고릅니다.',pivot:'피보가 등을 지고 받아 침투하는 동료에게 내주거나 직접 돌아섭니다.',para:'측면으로 패스한 선수가 수비 뒤로 뛰고, 동료가 터치라인을 따라 공을 돌려줍니다.'})[$('pattern').value]
+function planHelp(coach){
+ const ui=id=>panel(coach,id)
+ ui('planHelp').textContent=({auto:'수비 간격과 패스 각도에 따라 전개를 고릅니다.',pivot:'피보가 등을 지고 받아 침투하는 동료에게 내주거나 직접 돌아섭니다.',para:'측면으로 패스한 선수가 수비 뒤로 뛰고, 동료가 터치라인을 따라 공을 돌려줍니다.'})[ui('pattern').value]
 }
-planHelp()
-$('pattern').onchange=savePlan
 $('routes').onclick=()=>{
  const btn=$('routes'),on=btn.getAttribute('aria-pressed')!=='true'
  btn.setAttribute('aria-pressed',String(on));btn.textContent=on?'동선 켜짐':'동선 꺼짐';stadium?.sync()
 }
 requestAnimationFrame(update)
-$('shape').onchange=$('stylePick').onchange=savePlan
+
 $('reset').onclick=start;$('shuffle').onclick=()=>draft(true);draft(false)
 </script><script src="profiles.js?v=duo5"></script><script src="three.min.js"></script><script src="arena.js?v=duo5"></script></html>
