@@ -1,4 +1,5 @@
 let selected=0
+const temporaryPhotos=new Map()
 function inspectPlayer(i){location.hash='player/'+i}
 $('profiles').onclick=()=>inspectPlayer(selected)
 function route(){
@@ -27,7 +28,8 @@ route()
 function photoMarkup(i){
  let x=[130,360,582,802,1028][i%5],y=[145,370,597,817,1033,1250][Math.floor(i/5)],custom
  try{custom=localStorage.getItem('jfc-photo-'+P[i].name)}catch{}
- return '<div><div id="face" style="width:126px;height:126px;border-radius:12px;background:#12252a url('+(custom||'faces.png')+') '+(custom?'center/cover':(100*(x-98)/(1145-196))+'% '+(100*(y-98)/(1374-196))+'% / 584.18% auto')+'"></div><small>'+(custom?'내 기기 사진':'AI 가상 사진')+'</small></div>'
+ if(temporaryPhotos.has(i))custom=temporaryPhotos.get(i)
+ return '<div><div id="face" style="width:126px;height:126px;border-radius:12px;background:#12252a url('+(custom||'faces.png')+') '+(custom?'center/cover':(100*(x-98)/(1145-196))+'% '+(100*(y-98)/(1374-196))+'% / 584.18% auto')+'"></div><small>'+(custom?(temporaryPhotos.has(i)?'임시 사진 · 탭 종료 시 삭제':'내 기기 사진'):'AI 가상 사진')+'</small></div>'
 }
 async function changePhoto(file,id){
  if(!file)return
@@ -36,8 +38,9 @@ async function changePhoto(file,id){
  canvas.width=canvas.height=320
  canvas.getContext('2d').drawImage(image,(image.width-s)/2,(image.height-s)/2,s,s,0,0,320,320)
  image.close()
- localStorage.setItem('jfc-photo-'+P[id].name,canvas.toDataURL('image/jpeg',.86))
+ const photo=canvas.toDataURL('image/jpeg',.86)
+ try{localStorage.setItem('jfc-photo-'+P[id].name,photo);temporaryPhotos.delete(id)}catch{temporaryPhotos.set(id,photo)}
  if(selected===id)route()
  }catch{alert('사진을 저장할 수 없습니다. 이미지 형식과 브라우저 저장 공간을 확인하세요.')}
 }
-function resetPhoto(){localStorage.removeItem('jfc-photo-'+P[selected].name);route()}
+function resetPhoto(){try{localStorage.removeItem('jfc-photo-'+P[selected].name);temporaryPhotos.delete(selected)}catch{temporaryPhotos.set(selected,null)}route()}
