@@ -7,7 +7,7 @@ body{background:#0b0d14;color:#eff2ff}article,section,details,td:nth-child(2),th
 <div class=score><span class=lime>그린 FC</span><div><b id=score>0 : 0</b><div id=time class=sub></div></div><span class=red>코랄 FC</span></div>
 <div class=row><small id=mode>전술판</small><div class=controls><button class=profileLink id=cam>시점 변경</button><button class=profileLink id=dim>2D 전환</button></div></div><div id=field><div class=box></div><div class="box right"></div><div id=ball></div></div>
 <div class=row id=stats></div><p id=status></p>
-<div class=controls><button class=hot id=play>킥오프</button><button id=step>한 장면</button><select id=speed aria-label="진행 속도"><option value=1300>1배속</option><option value=650>2배속</option><option value=250>5배속</option></select><button id=reset>재경기</button><button id=shuffle>팀 다시 섞기</button></div>
+<div class=controls><button class=hot id=play>킥오프</button><button id=step>한 장면</button><select id=speed aria-label="진행 속도"><option value=3200>1배속</option><option value=1600>2배속</option><option value=640>5배속</option></select><button id=reset>재경기</button><button id=shuffle>팀 다시 섞기</button></div>
 <h2 style="margin-top:15px">경기 중계</h2><div id=log aria-live=polite></div></article>
 <article><div class=row><h2>그린 FC · 감독석</h2><small>필드 5 + GK</small></div>
 <div class=controls style="margin:10px 0"><select id=shape aria-label="대형"><option>2-2-1</option><option>2-1-2</option><option>1-2-2</option></select><select id=stylePick aria-label="전술"><option>균형</option><option>강한 압박</option><option>역습</option><option>점유</option></select></div>
@@ -49,7 +49,7 @@ function start(){action=null;pause();k=0;goals=[0,0];shots=[0,0];poss=[0,0];pick
 function clock(){return String(Math.floor(k/3)).padStart(2,'0')+':'+String(k%3*20).padStart(2,'0')}
 function log(msg){$('log').insertAdjacentHTML('afterbegin','<div><small>'+clock()+'</small>　'+msg+'</div>')}
 function pause(){clearInterval(timer);timer=null;$('play').textContent=k?'계속하기':'킥오프'}
-function run(){if(k>=60)return;half=false;timer=setInterval(tick,+$('speed').value);$('play').textContent='일시정지';render()}
+function run(){if(k>=60)return;let kickoff=k===0||half;half=false;timer=setInterval(tick,+$('speed').value);if(kickoff)tick();$('play').textContent='일시정지';render()}
 function change(i){
 if(k>=60)return
 pause()
