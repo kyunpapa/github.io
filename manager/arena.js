@@ -56,101 +56,69 @@ function arena(){
  }
  part(root,0x14533f,0,.035,0,.57,.018,.42,orb)
  const label=document.createElement('button');field.append(label);label.className='tag '+(side?'red':'lime')
- label.onclick=()=>{if(i>=0)inspectPlayer(teams[side][i].id)}
+ label.onclick=()=>{if(i>=0)inspectPlayer(P.find(x=>x.name===label.textContent).id)}
  root.rotation.y=side?-1.2:1.2;players.push({root,body,phase:j*2.4,velocity:new T.Vector3(),limbs,side,i,label,to:new T.Vector3(),from:new T.Vector3()})
  }
  const ball=b(white,0,.25,0,.255,.255,.255,new T.IcosahedronGeometry(1,1))
  const shadow=b(0x193f32,0,.06,0,.29,.02,.22,orb)
- let cam=0,enabled=true,last=-1,begin=0,duration=1,frame,dirty=true
- let previous=0
- const origin=new T.Vector3(),follow=new T.Vector3(),target=new T.Vector3(),delta=new T.Vector3()
- const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
+ const marker=new T.Mesh(new T.RingGeometry(.77,.89,40),new T.MeshBasicMaterial({color:0xffef79,side:T.DoubleSide}))
+ marker.rotation.x=-Math.PI/2;scene.add(marker)
+ let cam=0,enabled=true,frame,dirty=true,previous=0
+ const follow=new T.Vector3()
  function resize(){if(!field.clientWidth)return;renderer.setSize(field.clientWidth,field.clientHeight,false);camera.aspect=field.clientWidth/field.clientHeight;camera.updateProjectionMatrix();dirty=true}
  new ResizeObserver(resize).observe(field)
- function sync(){
- if(k!==last){origin.copy(ball.position);last=k;begin=performance.now();duration=timer?+$('speed').value:3100}
- players.forEach(({root,side:s,i,label,to,from})=>{
- let list=slots(s),role=list[i],sign=s?-1:1
- let x=({수비:-12,미드:-6,공격:-2.5})[role],z=list.filter(v=>v==role).length==1?0:list.indexOf(role)==i?-5:5
- if(k){x+=active===s?6:-2;z+=Math.sin(k*1.7+i+s)*1.4}
- if(action&&s===active&&action.to===i){x=action.shot?11:6;z*=.69}
- if(i<0){x=-18.6;z=k?Math.sin(k+s)*.93:0}
- to.set(x*sign,0,z);if(!k){root.position.copy(to);players[s*6+i+1].velocity.set(0,0,0)}from.copy(root.position)
- label.textContent=i<0?'GK':teams[s][i].name
- })
- dirty=true
- }
+ function sync(){dirty=true}
  function draw(now){
  frame=requestAnimationFrame(draw)
- if(!enabled||$('game').hidden||!field.clientWidth)return
- let u=Math.min(1,Math.max(0,(now-begin)/duration))
- const dt=Math.min(.055,(now-previous)/1000);previous=now
- if(!dirty&&u>=1)return
- dirty=u<1||now-begin<duration+850
- const rate=Math.min(3.5,3200/duration),time=dt*rate
- const at=(s,i)=>players[s*6+i+1].root.position
- for(let player of players){
- const {root,body,velocity,to,limbs,side,i}=player
- const pos=root.position
- // Bounded acceleration and braking keep momentum across successive plays.
- delta.subVectors(to,pos)
- const distance=delta.length(),cap=i<0?3.5:7.7
- delta.setLength(Math.min(cap,distance*2.4)).sub(velocity).clampLength(0,17*time)
- velocity.add(delta)
- const speed=velocity.length(),run=Math.min(1,speed/5)
- pos.addScaledVector(velocity,time)
- const kick=action&&side===action.side&&i>=0?
-   (i===action.from?.78*Math.exp(-(((u-.25)/.042)**2)):i===action.to&&action.shot?Math.exp(-(((u-.69)/.052)**2)):0):0
- let yaw=speed>.7?Math.atan2(velocity.x,velocity.z):Math.atan2(ball.position.x-pos.x,ball.position.z-pos.z)
+ if(!enabled||$('game').hidden||!field.clientWidth||!dirty)return
+ dirty=false
+ const dt=Math.min(.06,(now-previous)/1000);previous=now
+ const live=state(),time=dt*(replay!==null?.7:+$('speed').value)
+ const carrier=live.owner
+ marker.visible=!!carrier
+ if(carrier)marker.position.set(carrier.x,.065,carrier.z)
+ const v=ball.position
+ v.set(live.ball.x,live.ball.y,live.ball.z)
+ for(let j=0;j<12;j++){
+ const player=players[j],{root,body,limbs,side,i,label}=player,p=live.all[j]
+ label.style.color=carrier===p?"#ffed7b":"";if(label.textContent!==p.name)label.textContent=p.name
+ root.position.set(p.x,0,p.z)
+ const pos=root.position,velocity=p,speed=Math.hypot(p.vx,p.vz),run=Math.min(1,speed/5)
+ const kick=Math.sin(Math.PI*p.kick/.28)
+ let yaw=speed>.7&&i>=0?Math.atan2(p.vx,p.vz):Math.atan2(v.x-p.x,v.z-p.z)
  if(kick>.25)yaw=side?-Math.PI/2:Math.PI/2
  let angle=yaw-root.rotation.y
  if(k)root.rotation.y+=Math.atan2(Math.sin(angle),Math.cos(angle))*(1-Math.exp(-9*time))
  player.phase+=Math.min(19*dt,(5+speed*1.65)*time)*Math.min(1,speed*2)
  const phase=player.phase
  body.position.y=.072*run*Math.pow(Math.sin(phase),2)
- body.rotation.z=.032*run*Math.sin(phase)
+ body.rotation.z=.032*run*Math.sin(phase)+p.dive*.66
  body.rotation.x=run*.085
  for(let {leg,knee,arm,sign} of limbs){
  const swing=sign*Math.sin(phase),strike=sign===1?kick:0
  leg.rotation.x=.66*run*swing-strike*1.04
  knee.rotation.x=.05+.82*run*Math.max(0,sign*Math.cos(phase))*(1-strike)
  arm.rotation.x=-.63*run*swing-.14+sign*kick*.51
- arm.rotation.z=sign*(.1+.13*run+kick*.29)
- }
- }
- const v=ball.position
- v.set(0,.26,0)
- if(action&&k){
- const {side:s,from,to,shot,goal}=action,sign=s?-1:1
- const foot=i=>target.copy(at(s,i)).add(delta.set(sign*.62,.26,0))
- if(u<.25){v.copy(origin).lerp(foot(from),ease(u/.25))}
- else if(u<.69){
- const q=ease((u-.25)/.40)
- v.copy(foot(from)).lerp(foot(to),q);v.y+=.34*Math.sin(q*Math.PI)
- }else{
- v.copy(foot(to))
- if(shot){
- const q=Math.min(1,(u-.69)/.285)
- v.lerp(target.set(sign*(goal?20.65:19.8),goal?.5:.27,goal?1.17:3.2),q*(1.4-.4*q));v.y+=4*q*(1-q)*1.26
- }
+ arm.rotation.z=sign*(.1+.13*run+kick*.29+Math.abs(p.dive)*1.3)
  }
  }
  follow.lerp(v,1-Math.exp(-6*dt))
   shadow.position.set(v.x,.06,v.z)
- if(cam===0)camera.position.set(0,34,30)
+ const broadcast=cam===0&&k>0,offset=broadcast?follow.x*.35:0
+ if(cam===0)camera.position.set(offset,34-Math.abs(offset)*.97,30-Math.abs(offset)*.72)
  else if(cam===1)camera.position.set(follow.x*.68,14,19+follow.z*.55)
  else camera.position.set(0,41,.1)
- camera.lookAt(cam===1?follow.x*.75:0,0,cam===1?follow.z*.72:0.8)
+ camera.lookAt(cam===1?follow.x*.75:offset,0,cam===1?follow.z*.72:broadcast?follow.z*.17:.8)
  renderer.render(scene,camera)
- const width=field.clientWidth,height=field.clientHeight,placed=[];for(let {root,label,i} of players){
+ const width=field.clientWidth,height=field.clientHeight,placed=[];for(let {root,label,i} of [...players].sort((a,b)=>a.root.position.distanceToSquared(v)-b.root.position.distanceToSquared(v))){
  const pt=root.position.clone();pt.y=2.13;pt.project(camera)
- label.style.left=(pt.x+1)*50+'%';let ly=(1-pt.y)*height/2,lx=(pt.x+1)*width/2;while(placed.some(([x,y])=>Math.abs(x-lx)<(width<510?32:47)&&Math.abs(y-ly)<17))ly-=17;placed.push([lx,ly]);label.style.top=ly+"px"
- label.hidden=Math.abs(pt.x)>.95||Math.abs(pt.y)>.93||(width<510&&i<0)
+ label.style.left=(pt.x+1)*50+'%';let ly=(1-pt.y)*height/2,lx=(pt.x+1)*width/2;const overlaps=()=>placed.some(([x,y])=>Math.abs(x-lx)<(width<510?32:47)&&Math.abs(y-ly)<17);if(overlaps())ly-=17;label.style.top=ly+"px"
+ label.hidden=overlaps()||ly<16||Math.abs(pt.x)>.95||Math.abs(pt.y)>.93||(width<510&&i<0);if(!label.hidden)placed.push([lx,ly])
  }
  }
  function display(){field.classList.toggle('live',enabled);renderer.domElement.hidden=!enabled;players.forEach(p=>p.label.hidden=!enabled);$('mode').textContent=enabled?'3D · '+['중계','볼 추적','탑뷰'][cam]:'2D 전술판';$('dim').textContent=enabled?'2D 전환':'3D 전환';$('cam').disabled=!enabled;resize();dirty=true}
  $('cam').onclick=()=>{cam=(cam+1)%3;display()}
- $('dim').onclick=()=>{enabled=!enabled;display()}
+ $('dim').onclick=()=>{enabled=!enabled;display();paint2D()}
  new T.TextureLoader().load('green.svg',texture=>{
  texture.colorSpace=T.SRGBColorSpace
  const logo=new T.Mesh(new T.PlaneGeometry(5.55,5.55),new T.MeshBasicMaterial({map:texture,transparent:true,opacity:.52,depthWrite:false}))
