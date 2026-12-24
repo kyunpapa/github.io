@@ -10,7 +10,7 @@ function goalPlane(z,y){
 }
 function shotHeight(f,time){
  const u=Math.min(1,time/f.total)
- return GROUND+u*f.rise+4*f.loft*u*(1-u)
+ return GROUND+u*f.rise+4.905*f.total*f.total*u*(1-u)
 }
 function skillChoice(f,p,gap,width,roll){
  if(width>6.5||gap<1.5)return roll<.64?3:2
@@ -28,7 +28,7 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
  const stats=[0,1].map(()=>({shots:0,goals:0,saves:0,catches:0,parries:0,claims:0,throws:0,passes:0,hits:0,steals:0,pos:0,xg:0,moves:0,beaten:0,wood:0,misses:0,pivotTries:0,pivotReceptions:0,pivotLinks:0,paraTries:0,paraReceptions:0,paraLinks:0,turns:0,farPost:0}))
  let owner,flight,delay=0,restart=null,held=0,decision=0,chain=0,attack=0,turn=0,assist=null,clock=0,mode=''
  for(let s=0;s<2;s++)for(let i=-1;i<5;i++){
- const p={s,i,d:s?-1:1,x:0,z:0,vx:0,vz:0,kick:0,dive:0,beat:0,back:false,move:"",lean:0,sweep:0,
+ const p={s,i,d:s?-1:1,x:0,z:0,vx:0,vz:0,kick:0,dive:0,beat:0,heading:0,foot:1,prep:0,power:0,back:false,move:"",lean:0,sweep:0,
  get info(){return i<0?{name:sideName[s]+' GK',energy:100,f:4,p:10,ca:105}:teams[s][i]},
  get name(){return this.info.name}}
  group[s].push(p);all.push(p)
@@ -237,6 +237,7 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
  }
  function take(p,why){
  resetTrick();alreadyTried=false
+ p.kick=p.prep=0
  if(attack!==p.s||why==='start'){turn=clock;chain=0;assist=null}
  if(p.i<0){
    clearPlay()
@@ -263,7 +264,7 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
  all.forEach(p=>{
  const i=p.i
  p.x=p.d*[-18.65,-12,-12,-6,-6,p.s===s?-.52:-3.4][i+1]
- p.z=[0,-5,5,-6,6,0][i+1];p.vx=p.vz=p.kick=p.beat=p.dive=0
+ p.z=[0,-5,5,-6,6,0][i+1];p.heading=p.d*Math.PI/2;p.vx=p.vz=p.kick=p.prep=p.beat=p.dive=0
  })
  delay=0;restart=null;take(group[s][5],'start');Object.assign(ball,{x:0,z:0,y:GROUND})
  }
@@ -272,10 +273,47 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
  const x=b.x-a.x,z=b.z-a.z,t=clamp(((p.x-a.x)*x+(p.z-a.z)*z)/(x*x+z*z+.01),0,1)
  return Math.hypot(p.x-a.x-t*x,p.z-a.z-t*z)
  }
+ // +Z is the local forward axis. The striking foot is offset along local X.
+ const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
+ function aim(f){
+   const dx=f.x-ball.x,dz=f.z-ball.z,length=Math.hypot(dx,dz)||.001
+   f.vx=dx*f.speed/length;f.vz=dz*f.speed/length
+   f.total=length/f.speed
+ }
  function kick(p,x,z,speed,kind,to=null,loft=.2){
- const l=Math.hypot(x-ball.x,z-ball.z)||1
- flight={by:p,name:p.name,x,z,vx:(x-ball.x)*speed/l,vz:(z-ball.z)*speed/l,age:0,kind,to,loft,total:l/speed}
- p.kick=.28;owner=null
+   const f=flight={by:p,name:p.name,x,z,speed,age:0,kind,to,loft}
+   aim(f)
+   if(kind==='loose'||p.i<0){
+     if(p.i<0&&kind==='pass'){
+       p.heading=Math.atan2(f.vx,f.vz);p.kick=.28
+     }
+     owner=null;return
+   }
+   const dx=x-p.x,dz=z-p.z
+   const desired=Math.atan2(dx,dz)
+   const side=Math.sign((ball.x-p.x)*Math.cos(desired)-(ball.z-p.z)*Math.sin(desired))||1
+   const offset=.14*side
+   const yaw=desired-Math.asin(offset/Math.max(.6,Math.hypot(dx,dz)))
+   const turn=wrap(yaw-p.heading)
+   const initial=Math.atan2(ball.x-p.x,ball.z-p.z)
+   const ticks=Math.ceil(((kind==='shot'?.16:.10)+Math.abs(turn)/15)/dt)
+   f.wind={start:p.heading,turn,ticks,step:0,initial,radius:dist(p,ball),
+     arc:wrap(yaw+Math.atan2(offset,.51)-initial)}
+   p.foot=side;p.prep=.001;p.kick=0;p.power=kind==='shot'?1:.62
+   p.vx=p.vz=0
+ }
+ function prepare(f){
+   const p=f.by,w=f.wind,t=++w.step/w.ticks
+   const u=t*t*(3-2*t),a=w.initial+w.arc*u
+   const radius=w.radius+(Math.hypot(.51,.14)-w.radius)*u
+   p.prep=t;p.heading=w.start+w.turn*u
+   ball.x=p.x+radius*Math.sin(a);ball.z=p.z+radius*Math.cos(a)
+   if(w.step<w.ticks)return
+   // Compute release velocity from the actual foot contact, not the player's centre.
+   aim(f)
+   p.heading=Math.atan2(f.vx,f.vz)
+   p.kick=.28;p.prep=0
+   f.wind=null;owner=null
  }
  function carry(p){
    ball.x=p.x+p.d*.44;ball.z=p.z;ball.y=1.27
@@ -352,6 +390,7 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
  const d=s?-1:1,t=tactic(s),off=attack===s,layout=slots(s),bx=ball.x*d,bz=ball.z
  const chasers=group[s].slice(1).sort((a,b)=>dist(a,ball)-dist(b,ball))
  for(const p of group[s]){
+ if(flight?.wind&&flight.by===p)continue
  const i=p.i,role=layout[i],pressure=t===1,transition=clock-turn<3.3
  let x,z,cap=5.8
  if(i<0){
@@ -419,6 +458,12 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
  }
  if(i>=0)p.info.energy=Math.max(12,p.info.energy-dt*(.095+.047*Math.hypot(p.vx,p.vz))*(pressure?1.42:t===3?.85:1))
  p.kick=Math.max(0,p.kick-dt);p.beat-=dt;p.dive*=.94
+ if(p.kick<.12){
+   let yaw=Math.hypot(p.vx,p.vz)>.7&&i>=0?Math.atan2(p.vx,p.vz):Math.atan2(ball.x-p.x,ball.z-p.z)
+   if(p.back)yaw=-d*Math.PI/2
+   if(i<0&&owner===p)yaw=d*Math.PI/2
+   p.heading+=clamp(wrap(yaw-p.heading),-dt*10,dt*10)
+ }
  }
  teams[s].slice(5).forEach(q=>q.energy=Math.min(100,q.energy+dt*.43))
  }
@@ -495,6 +540,10 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
    ball.y=f.delivery==='throw'?GROUND+(1.27-GROUND)*(1-u)+4*f.loft*u*(1-u):GROUND+(1.27-GROUND)*Math.max(0,1-u*3)**2
  }
  if(f.kind==='loose'){f.vx*=.975;f.vz*=.975}
+ if(f.kind==='pass'&&ball.y<GROUND+.14){
+   const friction=Math.max(0,1-1.8*dt/Math.max(.001,Math.hypot(f.vx,f.vz)))
+   f.vx*=friction;f.vz*=friction
+ }
  if(f.kind==='shot'){
    if(finishShot(f)||f.line)return
  }else if(Math.abs(ball.x)>=20){deadBall(1-s,ball.x*d<0,false);return}
@@ -534,6 +583,7 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
  if(verdict&&clock-verdict.at>2.2)verdict=null
  stats[attack].pos++
  movement()
+ if(flight?.wind){prepare(flight);return}
  if(flight){travel();return}
  const p=owner
  held+=dt
@@ -554,5 +604,5 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
  if(!trick&&held>=decision)choose(p)
  }
  kickoff(0)
- return {step,kickoff,all,ball,stats,get result(){return verdict},get play(){return play},get mode(){return mode},get attack(){return attack},get owner(){return owner},get elapsed(){return clock}}
+ return {step,kickoff,all,ball,stats,get flight(){return flight},get result(){return verdict},get play(){return play},get mode(){return mode},get attack(){return attack},get owner(){return owner},get elapsed(){return clock}}
 }

@@ -221,13 +221,11 @@ function arena(){
  const pos=root.position,velocity=p,speed=Math.hypot(p.vx,p.vz),run=Math.min(1,speed/5)
  const holding=i<0&&carrier===p
  const throwing=i<0&&p.kick>0
- const kick=i<0?0:Math.sin(Math.PI*p.kick/.28)
  const release=throwing?p.kick/.28:0
- let yaw=speed>.7&&i>=0?Math.atan2(p.vx,p.vz):Math.atan2(v.x-p.x,v.z-p.z)
- if(p.back)yaw=side?Math.PI/2:-Math.PI/2
- if(holding||throwing||kick>.25)yaw=side?-Math.PI/2:Math.PI/2
- let angle=yaw-root.rotation.y
- if(k)root.rotation.y+=Math.atan2(Math.sin(angle),Math.cos(angle))*(1-Math.exp(-9*time))
+ const followThrough=i>=0&&p.kick>0?1-p.kick/.28:0
+ const plant=p.prep?Math.min(1,p.prep*3):i>=0&&p.kick>0?Math.min(1,p.kick/.13):0
+ const kick=plant*p.power
+ root.rotation.y=p.heading
  player.phase+=Math.min(19*dt,(5+speed*1.65)*time)*Math.min(1,speed*2)
  const phase=player.phase
  const crouch=i<0&&!holding?.075:.017
@@ -237,12 +235,12 @@ function arena(){
  body.rotation.y=.105*run*Math.sin(phase)
  torso.rotation.z=(p.lean||0)*.82+p.dive*.22
  torso.rotation.x=.07+.21*run+.62*crouch+kick*.09
- torso.rotation.y=(p.lean||0)*.78-.23*run*Math.sin(phase)-.25*kick
+ torso.rotation.y=(p.lean||0)*.78-.23*run*Math.sin(phase)-.16*kick*p.foot
  const look=Math.atan2(v.x-p.x,v.z-p.z)-root.rotation.y
  head.rotation.y=T.MathUtils.clamp(Math.atan2(Math.sin(look),Math.cos(look)),-.81,.81)*.74
  head.rotation.x=(carrier===p?.28:.06)-torso.rotation.x*.58
  for(let {leg,knee,foot,arm,elbow,sign} of limbs){
-   const swing=sign*Math.sin(phase),strike=sign===1?kick:0
+   const swing=sign*Math.sin(phase),strike=sign===p.foot?kick:0
    const sweep=(p.sweep||0)*(side?-1:1)
    const sidestep=Math.max(0,sign*sweep)
    const bend=.21+crouch*3.4+run*(.2+.85*Math.max(0,sign*Math.cos(phase)))
@@ -250,6 +248,17 @@ function arena(){
    leg.rotation.x=.61*run*swing-.38*bend-strike*.94-sidestep*.63
    knee.rotation.x=bend*(1-strike)+sidestep*.47
    foot.rotation.x=-.72*(leg.rotation.x+knee.rotation.x)+.22*run*Math.max(0,swing)
+   if(plant){
+     const kicking=sign===p.foot
+     // Flex the knee on the backswing, extend through the ball, then recover.
+     const wind=Math.sin(Math.PI*p.prep),through=Math.sin(Math.PI*followThrough)
+     const hip=kicking?-.38+p.power*(.83*wind-.54*through):-.105
+     const flex=kicking?.38+p.power*(.78*wind-.25*through):.21
+     leg.rotation.x+=plant*(hip-leg.rotation.x)
+     leg.rotation.z=sign*.045
+     knee.rotation.x+=plant*(flex-knee.rotation.x)
+     foot.rotation.x=-hip-flex+.05
+   }
    arm.rotation.x=.19-.57*run*swing+sign*kick*.47
    arm.rotation.z=sign*(.155+.1*run+kick*.41+Math.abs(p.dive)*1.39+Math.abs(p.lean||0)*.73)
    elbow.rotation.x=-.38-.66*run-.23*swing*run
