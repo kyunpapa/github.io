@@ -84,7 +84,7 @@ const PLAYERS=(()=>{
   p.ca=Math.round(Math.max(40,Math.min(195,108+(base*.7+p.roles[0].score*3-112)*1.3)))
   p.role=p.roles[0].name
   p.f=p.at.fin;p.p=Math.round(.6*p.at.pas+.4*p.at.vis)
-  p.engine={speed:11,tackle:(p.at.tck+p.at.mar)/2,dribble:p.at.dri,vision:p.at.vis,movement:p.at.mov,stamina:p.at.sta}
+  p.engine={speed:11,touch:p.at.tch,tackle:(p.at.tck+p.at.mar)/2,dribble:p.at.dri,vision:p.at.vis,movement:p.at.mov,stamina:p.at.sta}
   // 최근 네 경기일의 공격포인트를 시즌 평균과 비교
   p.form=p.rn<5?null:(p.rg+p.ra+4*(p.g+p.a)/p.n)/(p.rn+4)-(p.g+p.a)/p.n
   p.energy=100

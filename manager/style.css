@@ -109,6 +109,15 @@ button:disabled{opacity:.4;cursor:default}
 .stepper button:disabled{box-shadow:none}
 .stepper output{min-width:132px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums;border-radius:6px}
 .scores{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:4px 16px;margin-bottom:6px;font:600 14px var(--num);font-variant-numeric:tabular-nums}
+.party{margin:12px 0 4px;padding:14px 16px;border-radius:14px;background:var(--soft)}
+.partyHead{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.partyHead h2{flex:1}
+.partyHead label{font-size:14px;color:var(--ink2)}
+select{min-height:40px;padding:0 34px 0 12px;border:0;border-radius:10px;font-weight:550;font-size:16px;-webkit-appearance:none;appearance:none;background:var(--thumb) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%238a968d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") right 10px center/16px no-repeat}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chips button{background:var(--thumb);min-height:40px;padding:0 13px;font-size:14px}
+.chips [aria-pressed=true]{background:var(--act)!important;color:var(--onAct)}
+#skip{position:absolute;top:12px;right:12px;z-index:5;min-height:40px;font-size:14px}
 .gap{flex:1}
 #preview{margin-top:14px;padding:16px;border-radius:14px;background:var(--soft)}
 .odds{display:flex;height:40px;border-radius:10px;overflow:hidden;margin:10px 0;gap:2px}
@@ -319,6 +328,7 @@ dialog>footer b{flex:1;font-size:14px}
   .card dl{grid-column:1/-1;gap:24px}.card dd{font-size:30px}
   .cols,.pair,.pair .rows{grid-template-columns:1fr;gap:24px}.pair .rows{gap:0}
   td .stars{display:none}
+  .chips{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding:0 16px 4px;scrollbar-width:none}.chips button{flex:none;min-height:44px}
   .length{justify-content:space-between}
   .now{white-space:normal;flex-wrap:wrap;gap:0 10px;min-height:46px;align-content:start}
   dialog>footer{flex-wrap:wrap}dialog>footer b{flex-basis:100%}dialog>footer button{flex:1}

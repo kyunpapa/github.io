@@ -27,7 +27,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="할라피뇨 FC">
-<link rel="stylesheet" href="style.css?v=crest6">
+<link rel="stylesheet" href="style.css?v=crest8">
 </head>
 <body>
 <header class="bar">
@@ -51,6 +51,7 @@
       <p id="loading">경기장을 준비하고 있습니다.</p>
       <canvas id="flat" hidden></canvas>
       <p id="flash" role="status" hidden></p>
+      <button class="glass" id="skip" hidden>넘기기</button>
       <div class="lens">
         <div class="seg glass" role="group" aria-label="시점">
           <button data-cam="0" aria-pressed="true">중계</button><button data-cam="1" aria-pressed="false">추적</button><button data-cam="3" aria-pressed="false">근접</button><button data-cam="2" aria-pressed="false">탑뷰</button><button data-cam="flat" aria-pressed="false">2D</button>
@@ -60,6 +61,11 @@
     </div>
     <div class="share" aria-hidden="true"><i id="shareBar"></i></div>
     <p class="now"><b id="phase">킥오프 전</b><span id="nowText"></span></p>
+    <div class="party" id="party" hidden>
+      <div class="partyHead"><h2>골 세레머니</h2><label for="partyPlayer">선수</label><select id="partyPlayer"></select></div>
+      <div class="chips" id="styles" role="group" aria-label="세레머니"></div>
+      <small id="partyNote"></small>
+    </div>
     <div class="transport">
       <button class="primary" id="play">킥오프</button>
       <button id="timeout">작전 시간</button>
@@ -68,6 +74,7 @@
       <span class="gap"></span>
       <button class="quiet" id="assign">팀 편성</button>
       <button class="quiet" id="shuffle">팀 섞기</button>
+      <button class="quiet" id="cele" aria-expanded="false" aria-controls="party">세레머니</button>
       <button class="quiet" id="predict">10경기 예측</button>
       <button class="quiet" id="reset" hidden>재경기</button>
     </div>
@@ -124,6 +131,8 @@
     <h3>전술</h3>
     <p>강한 압박은 상대 진영부터 따라붙고 사이드라인에서 두 명이 가둡니다. 체력이 빨리 줄어듭니다. 역습은 물러서서 기다리다 공을 빼앗으면 두 명이 바로 침투합니다. 점유는 짧은 패스를 늘리고 슛을 아낍니다.</p>
     <p>피보 중심은 전방 공격수가 등을 지고 받아 내주거나 돌아섭니다. 파라 중심은 측면에 준 선수가 수비 뒤로 뛰어 라인 패스를 받습니다.</p>
+    <h3>골 세레머니</h3>
+    <p>킥오프 전이나 일시정지 중에 세레머니를 누르면 20가지를 경기장에서 미리 볼 수 있습니다. 선수를 고르면 그 선수가 골을 넣을 때마다 정한 동작을 합니다. 세레머니 동안에는 경기 시계가 멈춥니다.</p>
     <h3>움직임에 참고한 자료</h3>
     <ul>
       <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7393767/">엘리트 풋살 경기의 활동량</a>: 속도 구간과 가속 횟수</li>
@@ -141,12 +150,13 @@
   </div>
 </dialog>
 
-<script src="players.js?v=crest6"></script>
-<script src="engine.js?v=crest6"></script>
-<script src="app.js?v=crest6"></script>
-<script src="views.js?v=crest6"></script>
+<script src="players.js?v=crest8"></script>
+<script src="engine.js?v=crest8"></script>
+<script src="celebrations.js?v=crest8"></script>
+<script src="app.js?v=crest8"></script>
+<script src="views.js?v=crest8"></script>
 <script src="three.min.js"></script>
-<script src="arena.js?v=crest6"></script>
+<script src="arena.js?v=crest8"></script>
 <script>boot()</script>
 </body>
 </html>

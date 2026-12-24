@@ -9,6 +9,7 @@ const plans=[0,1].map(()=>({shape:0,style:0,pattern:'auto'}))
 let teams=[[],[]],sim,stage=null,desk=0,picked=null,lastSwap=null,aiCoral=false,aiStyle=0
 let k=0,half=false,running=false,speed=1,carry=0,clockAt=0,replay=null,reel=[],frames=[],before=null
 let goals=[],armed=0
+let demo=null,steps=0,choices={},lastStyle=-1
 let bannerUntil=0,flat=false,previewId=0,latest='',quietSince=0,view='match'
 const slots=s=>FORMATIONS[plans[s].shape].roles
 const styleOf=s=>s&&aiCoral?aiStyle:plans[s].style
@@ -38,7 +39,7 @@ function showResult(r){
   const crossed=!['block','save'].includes(r.kind),x=Math.max(6,Math.min(120,63+r.z*r.d*16)),y=Math.max(6,55-r.y*16)
   const card=$('shot');card.hidden=false;card.innerHTML='<div><small></small><b></b></div>'+(crossed?'<svg viewBox="0 0 126 62" role="img" aria-label="슈터가 본 골문과 공의 위치"><path fill="none" stroke="currentColor" stroke-width="2.4" d="M32.6 56V19.8H93.4V56"/><path stroke="currentColor" opacity=".35" d="M0 56H126"/><circle cx="'+x+'" cy="'+y+'" r="4.2" fill="'+(r.kind==='goal'?'#910012':'#8d988f')+'" stroke="#fff"/></svg>':'')
   card.querySelector('small').textContent=gameClock()+' '+r.name;card.querySelector('b').textContent=RESULT[r.kind]
-  if(r.kind==='goal')flash(r.name+' 골 '+sim.stats.map(s=>s.goals).join(' : '),88,true)
+  if(r.kind==='goal')flash(r.name+' 골 '+sim.stats.map(s=>s.goals).join(' : '),22,true)
   else flash(RESULT[r.kind],crossed?54:28)
 }
 function comment(msg,event,side){
@@ -60,9 +61,10 @@ const place=()=>({all:sim.all.map(p=>({x:p.x,z:p.z})),ball:{...sim.ball}})
 function start(){
   k=0;half=false;running=false;carry=0;replay=null;reel=[];frames=[];picked=lastSwap=null;aiStyle=0;bannerUntil=0;latest='';quietSince=0;goals=[];cancelPreview();disarm()
   P.forEach(p=>p.energy=100);$('log').textContent='';$('shot').hidden=$('flash').hidden=true
-  sim=matchEngine(teams,slots,styleOf,comment,Math.random,patternOf,fatigue());before=place();render()
+  sim=matchEngine(teams,slots,styleOf,comment,Math.random,patternOf,fatigue(),pickStyle);before=place();render()
 }
 function run(){
+  demo=null
   if(k>=TOTAL)return
   if(!k){cancelPreview();log('전반 킥오프, 그린 FC 공. 전후반 각 '+halfMinutes+'분')}
   if(half){sim.kickoff(1);before=place();frames=[];half=false;log('후반 킥오프, 레드 FC 공')}
@@ -76,7 +78,7 @@ function setLength(minutes,save=true){
   if(k)return
   halfMinutes=Math.max(3,Math.min(30,minutes));HALF=halfMinutes*TICKS;TOTAL=2*HALF
   if(save)try{localStorage.setItem('jfc-half-minutes',halfMinutes)}catch{}
-  if(sim){cancelPreview();sim=matchEngine(teams,slots,styleOf,comment,Math.random,patternOf,fatigue());before=place();render()}
+  if(sim){cancelPreview();sim=matchEngine(teams,slots,styleOf,comment,Math.random,patternOf,fatigue(),pickStyle);before=place();render()}
 }
 function renderLength(){
   const el=$('minutes'),sec=Math.round(TOTAL*.025/speed),m=Math.floor(sec/60),s=sec%60
@@ -100,12 +102,16 @@ function aiTurn(){
   }
 }
 function tick(){
-  before=place();k++;sim.step()
-  if(k%2===0){
+  // The match clock stops for celebrations, as it does in futsal.
+  const stopped=!!sim.party
+  before=place();if(!stopped)k++;sim.step();steps++
+  if(!!sim.party!==stopped)scoreboard()
+  if(steps%2===0){
     const s=snapshot()
     if(sim.result?.kind==='goal'&&sim.elapsed-sim.result.at<1.4)reel.push(s)
     frames.push(s);if(frames.length>96)frames.shift()
   }
+  if(stopped)return
   if(k===1)render()
   if(aiCoral&&k%400===0)aiTurn()
   if(k===HALF||k===TOTAL){
@@ -127,10 +133,11 @@ function loop(now){
     if(running){
       const was=k;carry+=dt*speed
       while(carry>=.025&&running){carry-=.025;tick()}
-      if(Math.floor(k/8)!==Math.floor(was/8))scoreboard()
+      if(Math.floor(k/8)!==Math.floor(was/8)||sim.party&&steps%20===0)scoreboard()
       if(Math.floor(k/40)!==Math.floor(was/40))energy()
     }
-    shot={live:sim,before,alpha:running?Math.min(1,carry/.025):1,started:k>0,scale:speed,quiet:k===TOTAL||half}
+    if(demo&&(now-demo.at)/1000>4.3)demo=null
+    shot=demo?demoShot(now):{live:sim,before,alpha:running?Math.min(1,carry/.025):1,started:k>0,scale:speed,quiet:k===TOTAL||half}
   }
   flat?drawFlat(shot):stage?.draw(now,shot)
 }
@@ -144,8 +151,9 @@ function scoreboard(){
   $('flash').hidden=half||done||replay!==null||k>=bannerUntil
   const c=sim.play,phase=$('phase'),stopped=k&&!running&&!half&&!done&&replay===null
   phase.className=running?'t'+sim.attack:''
-  phase.textContent=replay!==null?'골 다시보기':done?(a.goals===b.goals?'무승부':TEAM[a.goals>b.goals?0:1]+' 승리'):half?'전반 종료':!k?'킥오프 전':stopped?'일시정지':TEAM[sim.attack]+' '+sim.mode
-  $('nowText').textContent=replay!==null?'느린 화면으로 보여줍니다.':!k?'감독석에서 선발과 전술을 정하고 킥오프하세요.':half?'전술을 바꾸고 후반을 시작하세요.':done?'슈팅 '+a.shots+' 대 '+b.shots+', 점유율 '+pct(share)+' 대 '+pct(1-share):stopped?'전술과 선수를 바꾼 뒤 계속하세요.':c?c.runner.name+' 침투, '+c.far.name+' 반대편 지원':latest
+  phase.textContent=replay!==null?'골 다시보기':sim.party?sim.party.p.name+' 골':done?(a.goals===b.goals?'무승부':TEAM[a.goals>b.goals?0:1]+' 승리'):half?'전반 종료':!k?'킥오프 전':stopped?'일시정지':TEAM[sim.attack]+' '+sim.mode
+  $('nowText').textContent=replay!==null?'느린 화면으로 보여줍니다.':sim.party?'세레머니, '+sim.party.style.name:!k?'감독석에서 선발과 전술을 정하고 킥오프하세요.':half?'전술을 바꾸고 후반을 시작하세요.':done?'슈팅 '+a.shots+' 대 '+b.shots+', 점유율 '+pct(share)+' 대 '+pct(1-share):stopped?'전술과 선수를 바꾼 뒤 계속하세요.':c?c.runner.name+' 침투, '+c.far.name+' 반대편 지원':latest
+  $('skip').hidden=!sim.party||!running
   $('scorers').hidden=!goals.length
   $('scorers').querySelectorAll('ul').forEach((ul,s)=>ul.innerHTML=goals.filter(g=>g.side===s).map(g=>'<li>'+g.name+' <small>'+g.at+'</small></li>').join(''))
   if(!k){$('stats').innerHTML='<p class="empty">킥오프하면 두 팀의 기록을 비교해서 보여줍니다.</p>';return}
@@ -226,6 +234,7 @@ function render(){
   $('timeout').hidden=!k||done;$('timeout').disabled=!running
   $('replay').hidden=!reel.length;$('replay').textContent=replay!==null?'경기로 돌아가기':'골 다시보기'
   for(const id of ['assign','shuffle','predict'])$(id).hidden=k>0
+  $('cele').hidden=running||replay!==null;if($('cele').hidden)openParty(false)
   $('length').hidden=k>0;$('reset').hidden=!k||done;renderLength()
   scoreboard();renderDesk()
 }
@@ -267,6 +276,49 @@ async function predict(){
   $('predict').disabled=false
 }
 
+/* ---------- celebrations ---------- */
+function pickStyle(name){
+  const own=choices[name]
+  if(CELEBRATIONS[own])return CELEBRATIONS[own]
+  let n;do n=Math.floor(Math.random()*CELEBRATIONS.length);while(n===lastStyle)
+  return CELEBRATIONS[lastStyle=n]
+}
+function openParty(open){
+  $('party').hidden=!open;$('cele').setAttribute('aria-expanded',open)
+  if(!open){demo=null;return}
+  const sel=$('partyPlayer'),was=sel.value
+  sel.innerHTML='<option value="">모든 선수</option>'+[0,1].map(s=>'<optgroup label="'+TEAM[s]+'">'+teams[s].map(p=>'<option value="'+p.name+'">'+p.name+'</option>').join('')+'</optgroup>').join('')
+  sel.value=was;if(sel.selectedIndex<0)sel.value='';renderParty()
+}
+function renderParty(){
+  const name=$('partyPlayer').value,own=name&&CELEBRATIONS[choices[name]]?choices[name]:-1
+  $('styles').innerHTML=(name?'<button data-style="-1" aria-pressed="'+(own<0)+'">무작위</button>':'')+CELEBRATIONS.map(c=>'<button data-style="'+c.id+'"'+(name?' aria-pressed="'+(own===c.id)+'"':'')+'>'+c.name+'</button>').join('')
+  $('partyNote').textContent=name?(own<0?name+' 선수는 골을 넣을 때마다 무작위로 합니다.':name+' 선수의 세레머니는 '+CELEBRATIONS[own].name+'입니다.'):'누르면 경기장에서 미리 봅니다. 선수를 고르면 그 선수의 세레머니로 정해집니다.'
+}
+function setStyle(id){
+  const name=$('partyPlayer').value
+  if(name){
+    if(id<0)delete choices[name];else choices[name]=id
+    try{localStorage.setItem('jfc-celebrations',JSON.stringify(choices))}catch{}
+    renderParty();$('styles').querySelector('[data-style="'+id+'"]').focus({preventScroll:true})
+  }
+  if(id>=0){if(flat)setCamera(0);demo={style:CELEBRATIONS[id],name,at:performance.now()}}
+}
+// Preview: one player performs on an otherwise still pitch.
+function demoShot(now){
+  const t=(now-demo.at)/1000,s=demo.style,all=sim.all.map(p=>({...p,name:p.name,info:p.info,vx:0,vz:0,ax:0,az:0}))
+  const j=Math.max(0,all.findIndex(p=>p.name===demo.name))||(desk?11:5),p=all[j],info=P.find(x=>x.name===demo.name)
+  if(info){p.name=info.name;p.info=info}
+  Object.assign(p,{x:0,z:5.2,heading:0,prep:0,kick:0,back:false,lean:0,sweep:0,move:''})
+  if(s.move==='slide'){const v=s.speed*.82,u=Math.min(t,v/s.brake);p.z=1.5+v*u-.5*s.brake*u*u}
+  else if(s.move==='fly'){const a=t*1.5;p.x=2.4*Math.sin(a);p.z=4+1.6*Math.sin(2*a);p.vx=3.6*Math.cos(a);p.vz=4.8*Math.cos(2*a)*.8;p.heading=Math.atan2(p.vx,p.vz)}
+  else if(s.move==='moonwalk'){p.heading=Math.PI/2;p.x=2-1.15*t;p.vx=-1.15}
+  else if(s.move==='roll')p.z=3.6+2.1*Math.max(0,Math.min(t,1.1)-.2)
+  // Anyone standing in the way steps back.
+  all.forEach((q,n)=>{if(n!==j&&Math.abs(q.x)<5&&q.z>-1)q.z-=6})
+  return {live:{all,ball:sim.ball,result:null,elapsed:sim.elapsed,attack:sim.attack,owner:null,play:null},before:null,alpha:1,started:true,scale:1,demo:{p,style:s,t}}
+}
+
 /* ---------- 2D board ---------- */
 function drawFlat({live,before:b,alpha,started}){
   const c=$('flat'),r=Math.min(devicePixelRatio,2),W=c.clientWidth,H=c.clientHeight
@@ -301,6 +353,10 @@ function setCamera(v){
 $('play').onclick=toggle
 $('timeout').onclick=()=>{pause();log('작전 시간');if(matchMedia('(max-width:1060px)').matches)$('desk').scrollIntoView({behavior:'smooth'})}
 $('replay').onclick=()=>{running=false;replay=replay===null?0:null;clockAt=performance.now();render()}
+$('cele').onclick=()=>openParty($('party').hidden)
+$('partyPlayer').onchange=()=>{demo=null;renderParty()}
+$('styles').onclick=e=>{const b=e.target.closest('button');if(b)setStyle(+b.dataset.style)}
+$('skip').onclick=()=>sim.skip()
 $('reset').onclick=restart;$('shuffle').onclick=()=>draft(true);$('predict').onclick=predict
 $('assign').onclick=()=>{assignment=P.map(p=>p.n?teams.findIndex(t=>t.includes(p)):null);drawPool();$('picker').showModal()}
 $('pool').onclick=e=>{const b=e.target.closest('button');if(!b)return;const {id,side}=b.dataset;assignment[+id]=+side;drawPool();$('pool').querySelector('[data-id="'+id+'"][data-side="'+side+'"]').focus()}
@@ -342,6 +398,7 @@ document.addEventListener('keydown',e=>{
 function boot(){
   try{stage=arena($('field'))}catch(e){console.warn(e);setCamera('flat');document.querySelectorAll('[data-cam]:not([data-cam=flat])').forEach(b=>b.hidden=true)}
   $('loading').remove()
+  try{choices=JSON.parse(localStorage.getItem('jfc-celebrations'))||{}}catch{}
   try{const saved=+localStorage.getItem('jfc-half-minutes');if(saved>=3)setLength(saved,false)}catch{}
   draft(false);route();requestAnimationFrame(loop)
 }

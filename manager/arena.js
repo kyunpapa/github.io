@@ -200,11 +200,11 @@ function arena(field){
    arrow.setLength(len,.8,.68);arrow.visible=true
  }
  let cam=0,enabled=true,previous=0,routes=true
- const follow=new T.Vector3()
+ const follow=new T.Vector3(),goal3=new T.Vector3(),lens={on:false,at:new T.Vector3(),to:new T.Vector3()}
  function resize(){if(!field.clientWidth)return;renderer.setSize(field.clientWidth,field.clientHeight,false);camera.aspect=field.clientWidth/field.clientHeight;camera.updateProjectionMatrix()}
  const watcher=new ResizeObserver(resize);watcher.observe(field)
  const mix=(a,b,t)=>a+(b-a)*t
- function draw(now,{live,before,alpha,started,scale,quiet}){
+ function draw(now,{live,before,alpha,started,scale,quiet,demo}){
  if(!enabled||!field.clientWidth)return
  const dt=Math.min(.06,(now-previous)/1000);previous=now
  const time=dt*scale
@@ -292,7 +292,7 @@ function arena(field){
    arm.rotation.x=.12-(.12*moving+.55*run)*swing+sign*kick*.47
    arm.rotation.z=sign*(.155+.1*run+kick*.41+Math.abs(p.dive)*1.39+Math.abs(p.lean||0)*.73)
    elbow.rotation.x=-.22-.95*run-.2*swing*run
-   arm.rotation.y=0
+   arm.rotation.y=0;elbow.rotation.z=0
    if(holding){
      arm.rotation.x=-.57;arm.rotation.z=0;arm.rotation.y=-sign*.22;elbow.rotation.x=-1.28
    }else if(throwing){
@@ -300,6 +300,33 @@ function arena(field){
    }else if(i<0){arm.rotation.x=-.25;arm.rotation.z+=sign*.22}
  }
  }
+ // Celebrations blend over the running pose.
+ const party=demo||live.party,partyAt=party?live.all.indexOf(party.p):-1
+ for(let j=0;j<12;j++){
+   const player=players[j],{body,torso,head,limbs,side,i}=player
+   let pose=null
+   if(party&&party.t>=0){
+     if(j===partyAt)pose=party.style.pose(party.t)
+     else if(i>=0&&side===+(partyAt>5)&&!demo){
+       const p=live.all[j],late=party.t-.35-(j%6)*.07
+       if(late>0&&Math.hypot(p.vx,p.vz)<1.5)pose=(party.style.join&&party.style.move==='stand'?party.style:CHEER).pose(late)
+       else if(late>0&&party.style.move==='fly')pose=party.style.pose(late)
+     }
+   }
+   player.mix=pose?Math.min(1,(player.mix||0)+dt*scale*6.5):0
+   if(!pose)continue
+   const w=player.mix*player.mix*(3-2*player.mix),to=(o,key,v)=>{if(v!==undefined)o[key]+=(v-o[key])*w}
+   to(body.position,'y',.93+(pose.y||0));if(pose.pitch!==undefined)body.rotation.x=pose.pitch;else to(body.rotation,'x',0)
+   to(body.rotation,'z',pose.roll||0);if(pose.yaw!==undefined)body.rotation.y=pose.yaw
+   to(torso.rotation,'x',pose.tx||0);to(torso.rotation,'y',pose.ty||0);to(torso.rotation,'z',pose.tz||0)
+   to(head.rotation,'x',pose.hx||0);to(head.rotation,'y',pose.hy||0);head.rotation.z=(pose.hz||0)*w
+   for(const {arm,elbow,leg,knee,foot,sign} of limbs){
+     const a=pose.arm[sign>0?'L':'R'],l=pose.leg?.[sign>0?'L':'R']
+     to(arm.rotation,'x',a[0]);to(arm.rotation,'z',sign*a[1]);to(elbow.rotation,'x',a[2]);arm.rotation.y=-sign*(a[3]||0)*w;elbow.rotation.z=sign*(a[4]||0)*w
+     if(l){to(leg.rotation,'x',l[0]);to(leg.rotation,'z',sign*l[1]);to(knee.rotation,'x',l[2]);to(foot.rotation,'x',pose.y<-.4?.9:-(l[0]+l[2]))}
+   }
+ }
+ for(const q of players)if(!q.mix)q.head.rotation.z=0
  follow.lerp(v,1-Math.exp(-3.2*dt))
  shadow.position.set(v.x,.012,v.z);shadow.scale.setScalar(1);shadow.scale.set(.15,.006,.13)
  // Broadcast camera: high on the halfway side, panning with play.
@@ -311,7 +338,21 @@ function arena(field){
    camera.position.set(x-2.4,3.1,follow.z+7.2)
    camera.lookAt(x,.9,follow.z)
  }
- if(cam!==2&&outcome&&['goal','high','wide'].includes(outcome.kind)&&live.elapsed-outcome.at<1.39){
+ const star=party&&cam!==2&&(demo||live.elapsed-(outcome?.at??0)>=1.39)?players[partyAt].root.position:null
+ players.forEach((q,j)=>{
+   // Keep the shot clear: no opponent between the camera and the scorer.
+   const r=q.root.position
+   q.root.visible=!star||demo||q.side===+(partyAt>5)||r.z<star.z-.5||Math.abs(r.x-star.x)>3.4
+ })
+ if(star){
+   // Close-up on the scorer, wide enough for the team-mates around him.
+   const fresh=!lens.on;lens.on=true
+   const zx=star.x*.93,zz=star.z+(narrow?8.4:7)
+   if(fresh)lens.at.set(zx,2.7,zz),lens.to.set(star.x,1,star.z)
+   lens.at.lerp(goal3.set(zx,2.5,zz),1-Math.exp(-4*dt));lens.to.lerp(goal3.set(star.x,1.02,star.z),1-Math.exp(-7*dt))
+   camera.position.copy(lens.at);camera.lookAt(lens.to)
+ }else lens.on=false
+ if(!star&&cam!==2&&outcome&&['goal','high','wide'].includes(outcome.kind)&&live.elapsed-outcome.at<1.39){
    camera.position.set(outcome.d*11.2,3.9,outcome.z>0?-5.6:5.6)
    camera.lookAt(outcome.d*20,.7,0)
  }
