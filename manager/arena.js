@@ -151,6 +151,11 @@ function arena(){
  function display(){field.classList.toggle('live',enabled);renderer.domElement.hidden=!enabled;players.forEach(p=>p.label.hidden=!enabled);$('mode').textContent=enabled?'3D · '+['중계','볼 추적','탑뷰'][cam]:'2D 전술판';$('dim').textContent=enabled?'2D 전환':'3D 전환';$('cam').disabled=!enabled;resize();dirty=true}
  $('cam').onclick=()=>{cam=(cam+1)%3;display()}
  $('dim').onclick=()=>{enabled=!enabled;display()}
+ new T.TextureLoader().load('green.svg',texture=>{
+ texture.colorSpace=T.SRGBColorSpace
+ const logo=new T.Mesh(new T.PlaneGeometry(5.55,5.55),new T.MeshBasicMaterial({map:texture,transparent:true,opacity:.52,depthWrite:false}))
+ logo.rotation.x=-Math.PI/2;logo.position.y=.041;scene.add(logo);dirty=true
+ })
  display();sync();frame=requestAnimationFrame(draw);return {sync}
 }
 try{stadium=arena()}catch(e){console.warn(e);$('mode').textContent='2D 전술판 · 3D는 WebGL 필요';$('dim').hidden=$('cam').hidden=true}
