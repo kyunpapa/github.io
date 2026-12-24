@@ -110,8 +110,9 @@ function arena(field){
    g.setIndex(indices);const body=new T.Mesh(g,kitMaterial);body.castShadow=true;parent.add(body)
  }
  const players=[]
- for(let j=0;j<12;j++){
- const root=joint(scene,0,0,0),side=+(j>=6),i=j%6-1,gk=i<0
+ // Six more bodies, three a side, wait off the pitch for substitutions.
+ for(let j=0;j<18;j++){
+ const extra=j>=12,root=joint(scene,0,0,0),side=extra?+(j>=15):+(j>=6),i=extra?j%3:j%6-1,gk=i<0
  const shirt=gk?(side?0x24282c:0xe5b44c):side?0xa30016:0x2c6a3b
  const shorts=gk?shirt:0xf3f1ea,trim=0xf4d99f
  const skin=[0xe0a37b,0xc98862,0xeeb993,0xd3956c][j%4]
@@ -233,8 +234,9 @@ function arena(field){
  ball.rotation.z-=(bx-v.x)/BALL_R
  ball.rotation.x+=(bz-v.z)/BALL_R
  v.set(bx,by,bz)
- for(let j=0;j<12;j++){
- const player=players[j],{root,body,torso,head,limbs,side,i,label}=player,p=live.all[j]
+ for(let j=0;j<18;j++){
+ const player=players[j],{root,body,torso,head,limbs,side,i,label}=player,change=j<12?live.subs?.find(v=>v.p===live.all[j]):live.subs?.find(v=>v.s===side&&v.n===i),p=j<12?live.all[j]:change?.ghost
+ player.idle=!p;if(!p){root.visible=false;continue}
  label.classList.toggle('on',carrier===p);const number=i<0?1:p.no??p.info?.no??''
  if(player.number!==number){player.number=number;const c=player.plate.getContext('2d');c.clearRect(0,0,96,96);c.fillStyle='#fff';c.font='800 70px system-ui,sans-serif';c.textAlign='center';c.fillText(number,48,74);player.print.needsUpdate=true}
  const text=carrier===p&&i<0?'GK · 확보':p.move?p.name+' · '+p.move:p.name;if(label.textContent!==text)label.textContent=text
@@ -301,6 +303,12 @@ function arena(field){
  }
  }
  // Celebrations blend over the running pose.
+ // High five on the touchline: the hands on the same side meet.
+ players.forEach((q,j)=>{
+   const v=q.idle?null:live.subs?.find(v=>j<12?v.p===live.all[j]:v.s===q.side&&v.n===q.i)
+   if(!v?.clap)return
+   for(const {arm,elbow,sign} of q.limbs)if(sign===(j<12?-1:1)){arm.rotation.x+=(-2.35-arm.rotation.x)*v.clap;arm.rotation.z+=(sign*.12-arm.rotation.z)*v.clap;elbow.rotation.x+=(-.35-elbow.rotation.x)*v.clap}
+ })
  const party=demo||live.party,partyAt=party?live.all.indexOf(party.p):-1
  for(let j=0;j<12;j++){
    const player=players[j],{body,torso,head,limbs,side,i}=player
@@ -334,12 +342,19 @@ function arena(field){
  if(cam===0){if(started){camera.position.set(x*.7,narrow?20:17,narrow?27:24);camera.lookAt(x*.8,0,follow.z*.16+(narrow?1.2:.8))}else{camera.position.set(0,narrow?40:25,narrow?46:29);camera.lookAt(0,0,1.2)}}
  else if(cam===1){camera.position.set(x*.9,8.6,follow.z*.5+13.5);camera.lookAt(x,.4,follow.z*.72)}
  else if(cam===2){camera.position.set(0,narrow?50:37,.1);camera.lookAt(0,0,0)}
- if(cam===3){
+ const line=live.subs&&(live.subs.some(v=>v.stage!=='done'))&&cam!==2?live.subs.filter(v=>v.s===live.subs[0].s):null
+ if(line){
+   // Cut to the substitution zone. When both sides change, stay close on the first one.
+   const xs=line.map(v=>v.x),lo=Math.min(...xs),hi=Math.max(...xs),mid=(lo+hi)/2,room=(hi-lo)*(narrow?.7:.3)
+   camera.position.set(mid+Math.max(.6,3.6-room*.5),2.5+room*.12,16.2+room*1.25);camera.lookAt(mid,1.45,9.4)
+ }
+ if(!line&&cam===3){
    camera.position.set(x-2.4,3.1,follow.z+7.2)
    camera.lookAt(x,.9,follow.z)
  }
  const star=party&&cam!==2&&(demo||live.elapsed-(outcome?.at??0)>=1.39)?players[partyAt].root.position:null
  players.forEach((q,j)=>{
+   if(j>=12){q.root.visible=!q.idle;return}
    // Keep the shot clear: no opponent between the camera and the scorer.
    const r=q.root.position
    q.root.visible=!star||demo||q.side===+(partyAt>5)||r.z<star.z-.5||Math.abs(r.x-star.x)>3.4
@@ -358,6 +373,7 @@ function arena(field){
  }
  renderer.render(scene,camera)
  const width=field.clientWidth,height=field.clientHeight,placed=[];for(let {root,label,i} of [...players].sort((a,b)=>a.root.position.distanceToSquared(v)-b.root.position.distanceToSquared(v))){
+ if(!root.visible){label.hidden=true;continue}
  const pt=root.position.clone();pt.y=2.02;pt.project(camera)
  label.style.left=(pt.x+1)*50+'%';let ly=(1-pt.y)*height/2,lx=(pt.x+1)*width/2;const overlaps=()=>placed.some(([x,y])=>Math.abs(x-lx)<(width<510?32:47)&&Math.abs(y-ly)<17);if(overlaps())ly-=17;label.style.top=ly+"px"
  label.hidden=overlaps()||ly<16||Math.abs(pt.x)>.95||Math.abs(pt.y)>.93||(width<510&&i<0&&label.textContent!=='GK · 확보');if(!label.hidden)placed.push([lx,ly])

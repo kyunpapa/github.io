@@ -209,7 +209,7 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
    if(trick){const p=trick.p;p.lean=p.sweep=0;p.move='';trick=null}
  }
  function tryMove(p){
-   if(play||p.back||alreadyTried&&clock>p.solo||held<.22||clock<nextTrick||forward(p)<-10||forward(p)>16||p.info.energy<17)return
+   if(opening||play||p.back||alreadyTried&&clock>p.solo||held<.22||clock<nextTrick||forward(p)<-10||forward(p)>16||p.info.energy<17)return
    const rivals=sidePlayers(1-p.s),q=nearest(rivals,p)
    const gap=dist(p,q),ahead=(q.x-p.x)*p.d
    if(gap>3.25||gap<.96||ahead<.35||q.beat>0)return
@@ -311,7 +311,7 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
  p.goal=p.run=null;p.next=0;p.spot=i;p.still=true
  })
  scene=null;free=false;marks[0]=marks[1]=null
- delay=0;restart=null;take(group[s][5],'start');Object.assign(ball,{x:0,z:0,y:GROUND})
+ delay=0;restart=null;take(group[s][5],'start');free=opening=true;Object.assign(ball,{x:0,z:0,y:GROUND})
  }
  function stop(time,fn,label){clearPlay();resetTrick();delay=time;restart=fn;owner=null;flight=null;mode=label}
  function lane(a,b,p){
@@ -419,7 +419,21 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
    if(front.length===1)out(p,'직접 몰고 들어갑니다','carry')
    return true
  }
+ // Kick-off: the first pass always goes back into the kicking side's own half.
+ function openMatch(p){
+   opening=false
+   const q=sidePlayers(p.s).filter(q=>q!==p&&forward(q)<-2.5)
+     .map(q=>({q,v:readLane(p,q).score-Math.abs(dist(p,q)-7)*.14+random()*.7})).sort((a,b)=>b.v-a.v)[0]?.q
+   if(!q)return false
+   const end=meetPoint(p,q);end.x=p.d*Math.min(-3,p.d*end.x)
+   const off=spread(p,dist(p,end),3)
+   stats[p.s].passes++;kick(p,end.x+off()*.5,end.z+off()*.5,passSpeed(dist(p,end)),'pass',q,.05);flight.want=end
+   mode='킥오프';out(p,'→ '+q.name+' · 킥오프, 뒤로 내줍니다','pattern')
+   return true
+ }
  function choose(p){
+ if(opening&&openMatch(p))return
+ opening=false
  const {s,d,info}=p,t=tactic(s),opp=group[1-s].slice(1),dx=20-d*p.x,r=Math.hypot(dx,p.z)
  const pressure=Math.min(...opp.map(q=>dist(p,q))),goal={x:d*20,z:0}
  const afterTurn=play?.stage==='turn'
@@ -457,7 +471,7 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
  // ---------------------------------------------------------------- movement
  // Players choose a destination a few times a second, then their body has to
  // get there: acceleration falls with speed, braking and turning are limited.
- let scene=null,free=false,cueAt=0
+ let scene=null,free=false,opening=false,cueAt=0
  const flow={x:0,z:0}
  const marks=[null,null]
  const hyp=Math.hypot
@@ -779,6 +793,7 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
      const chaser=flight?.kind==='loose'?nearest(sidePlayers(s),{x:ball.x+flight.vx*.3,z:ball.z+flight.vz*.3}):null
      for(const p of group[s]){
        if(flight?.wind&&flight.by===p)continue
+       if(scene?.subs?.some(v=>v.p===p&&v.stage!=='done'))continue
        if(scene?.style&&p===scene.p&&celebrate(p)){p.kick=Math.max(0,p.kick-dt);continue}
        if(p.i<0){scene?.kind==='goal'?drive(p,-18.6*p.d,0,WALK):scene?drive(p,-18.6*p.d,clamp(ball.z*.12,-1,1),JOG):guard(p)}
        else{
@@ -815,6 +830,7 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
    // Bodies cannot overlap.
    for(let a=0;a<all.length;a++)for(let b=a+1;b<all.length;b++){
      const p=all[a],q=all[b],dx=q.x-p.x,dz=q.z-p.z,g=hyp(dx,dz)
+     if(p.z>9.8||q.z>9.8)continue
      if(g<.52&&g>.001){
        // The stronger player holds his ground.
        const share=p.s===q.s?.5:clamp(.5+(skill(q,'strength')-skill(p,'strength'))*.035,.12,.88),k=(.52-g)/g
@@ -842,13 +858,63 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
      return
    }
    const at={x:corner?group[s][0].d*19.7:clamp(ball.x,-18.5,18.5),z:w*9.88}
-   stop(wait,()=>{Object.assign(ball,{...at,y:GROUND});take(p,'restart');assist=null;free=true;decision=.75},label)
+   stop(wait,()=>{Object.assign(ball,{...at,y:GROUND});take(spot.p,'restart');assist=null;free=true;decision=.75},label)
    attack=s;turn=clock
    const p=nearest(sidePlayers(s),at)
-   scene={kind:'restart',p,x:at.x+(corner?-p.d*.35:0),z:w*9.5,at:clock}
+   const spot=scene={kind:'restart',touch:side,p,x:at.x+(corner?-p.d*.35:0),z:w*9.5,at:clock}
    Object.assign(ball,{...at,y:GROUND})
    all.forEach(p=>{p.next=0;p.run=null})
  }
+ // Substitutions happen in the zone in front of the bench while the ball is out of play.
+ // Each entry: {s, i, inn, swap}. swap() exchanges the two players in the squad list.
+ function substitute(list){
+   if(!scene?.touch||scene.subs?.some(v=>v.stage!=='done'))return false
+   const count=[0,0]
+   scene.subs=list.map(({s,i,inn,swap})=>{
+     const p=group[s][i+1],n=count[s]++,x=-p.d*(5.7+n*1.9)
+     return {s,n,p,x,swap,out:p.info,inn,stage:'off',at:clock,clap:0,ghost:{x,z:12.6,vx:0,vz:0,ax:0,az:0,heading:Math.PI,info:inn,name:inn.name,kick:0,dive:0,prep:0,power:0,foot:1,lean:0,sweep:0,move:''}}
+   })
+   const off=q=>scene.subs.some(v=>v.p===q)
+   if(off(scene.p))scene.p=nearest(sidePlayers(scene.p.s).filter(q=>!off(q)),scene)
+   scene.at=clock
+   return true
+ }
+ function stride(o,x,z,cap){
+   const dx=x-o.x,dz=z-o.z,l=hyp(dx,dz)||.001,want=Math.min(cap,Math.sqrt(6*Math.max(0,l-.05)))
+   let ax=(dx/l*want-o.vx)/dt,az=(dz/l*want-o.vz)/dt
+   const m=hyp(ax,az);if(m>5){ax*=5/m;az*=5/m}
+   o.ax=ax;o.az=az;o.vx+=ax*dt;o.vz+=az*dt;o.x+=o.vx*dt;o.z+=o.vz*dt
+   if(hyp(o.vx,o.vz)>.5)face(o,Math.atan2(o.vx,o.vz))
+   return l
+ }
+ const face=(o,yaw)=>{o.heading=wrap(o.heading+clamp(wrap(yaw-o.heading),-dt*8,dt*8))}
+ function exchange(v){
+   const {p,ghost:g}=v
+   v.swap();v.stage='on';v.at=clock
+   for(const key of ['x','z','heading'])[p[key],g[key]]=[g[key],p[key]]
+   p.vx=p.vz=g.vx=g.vz=0;g.info=v.out;g.name=v.out.name;p.goal=p.run=null;p.solo=0;p.beat=0
+ }
+ function substitutions(){
+   let busy=false
+   for(const v of scene.subs){
+     const {p,ghost:g}=v
+     if(v.stage==='off'){
+       const l=stride(p,v.x,9.45,RUN+.4);stride(g,v.x,10.55,1.7)
+       if(l<.3||clock-v.at>7.5){v.stage='clap';v.at=clock}
+     }else if(v.stage==='clap'){
+       stride(p,v.x,9.5,.8);stride(g,v.x,10.4,.8);face(p,0);face(g,Math.PI)
+       const t=(clock-v.at)/.85;v.clap=Math.sin(Math.PI*clamp(t,0,1))
+       if(t>=1){v.clap=0;exchange(v)}
+     }else{
+       // The new man runs on; the other walks to the bench.
+       stride(g,v.x+(v.s?1:-1)*.8,13.6,2.1)
+       if(v.stage==='on'){stride(p,v.x*.92,7.2,top(p)*.9);if(p.z<8.3){v.stage='done';p.next=0}}
+     }
+     if(v.stage!=='done')busy=true
+   }
+   if(busy){delay=Math.max(delay,.12);scene.at=clock}
+ }
+ function skipSubs(){for(const v of scene.subs)if(v.stage!=='done'){if(v.stage!=='on')exchange(v);v.p.z=8;v.stage='done'}}
  function loose(p){
  clearPlay()
  const keeper=p.i<0
@@ -960,6 +1026,7 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
  if(delay>0){
    if(verdict&&clock-verdict.at<2.6)settle()
    movement();delay-=dt
+   if(scene?.subs)substitutions()
    // A restart waits until the taker has actually reached the ball.
    if(scene?.p&&scene.kind==='restart'&&delay<=0&&dist(scene.p,scene)>.75&&clock-scene.at<4.5)delay=dt
    if(delay<=0){const go=restart;scene=null;go()}
@@ -996,5 +1063,5 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
  if(!trick&&held>=decision)choose(p)
  }
  kickoff(0)
- return {step,kickoff,all,ball,stats,get flight(){return flight},get result(){return verdict},get play(){return play},get party(){return scene?.style?{p:scene.p,style:scene.style,t:scene.pose?clock-scene.pose:-1,since:clock-scene.at}:null},skip(){if(scene?.style)delay=Math.min(delay,.05)},get mode(){return mode},get attack(){return attack},get owner(){return owner},get elapsed(){return clock}}
+ return {step,kickoff,all,ball,stats,get flight(){return flight},get result(){return verdict},get play(){return play},get party(){return scene?.style?{p:scene.p,style:scene.style,t:scene.pose?clock-scene.pose:-1,since:clock-scene.at}:null},skip(){if(scene?.style)delay=Math.min(delay,.05);else if(scene?.subs)skipSubs()},substitute,get subs(){return scene?.subs??null},get subbing(){return !!scene?.subs?.some(v=>v.stage!=='done')},get touch(){return !!scene?.touch},get mode(){return mode},get attack(){return attack},get owner(){return owner},get elapsed(){return clock}}
 }

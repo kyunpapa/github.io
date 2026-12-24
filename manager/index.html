@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>할라피뇨 FC 매니저</title>
 <meta name="claude:search" content="할라피뇨 FC 풋살 매니저 게임. 그린 FC와 레드 FC의 선수를 교체하고 전술을 바꾸며 3D 경기를 지휘합니다. 선수단 능력치와 시즌 기록을 볼 수 있습니다.">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
@@ -27,7 +27,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="할라피뇨 FC">
-<link rel="stylesheet" href="style.css?v=crest9">
+<link rel="stylesheet" href="style.css?v=crest11">
 </head>
 <body>
 <header class="bar">
@@ -52,6 +52,13 @@
       <canvas id="flat" hidden></canvas>
       <p id="flash" role="status" hidden></p>
       <button class="glass" id="skip" hidden>넘기기</button>
+      <div class="hud" aria-hidden="true"><img src="green.svg" alt="" width="26" height="26"><b id="hudScore">0 : 0</b><img src="red.svg" alt="" width="26" height="26"><small id="hudTime"></small></div>
+      <div class="hudBar">
+        <button class="glass" id="hudPlay">킥오프</button>
+        <button class="glass" id="hudSpeed" aria-label="진행 속도 바꾸기">1×</button>
+        <button class="glass" id="shrink">나가기</button>
+      </div>
+      <button class="glass" id="expand">전체화면</button>
       <div class="lens">
         <div class="seg glass" role="group" aria-label="시점">
           <button data-cam="0" aria-pressed="true">중계</button><button data-cam="1" aria-pressed="false">추적</button><button data-cam="3" aria-pressed="false">근접</button><button data-cam="2" aria-pressed="false">탑뷰</button><button data-cam="flat" aria-pressed="false">2D</button>
@@ -125,9 +132,10 @@
   <header><h2 id="guideTitle" tabindex="-1" autofocus>도움말</h2><button class="quiet" data-close>닫기</button></header>
   <div class="prose">
     <h3>경기 진행</h3>
-    <p>킥오프 전에 경기 시간을 전후반 각 3분에서 30분까지 정할 수 있습니다. 1×에서는 실제 1초가 경기 시계 5초입니다. 경기가 길수록 체력이 더 많이 떨어져 교체가 중요해집니다. 전술과 선수 교체는 경기 중에도 바로 적용됩니다. 스페이스바로 경기를 멈추거나 이어갈 수 있습니다.</p>
+    <p>킥오프 전에 경기 시간을 전후반 각 3분에서 30분까지 정할 수 있습니다. 1×에서는 실제 1초가 경기 시계 5초입니다. 경기가 길수록 체력이 더 많이 떨어져 교체가 중요해집니다. 전술은 경기 중에도 바로 적용됩니다. 스페이스바로 경기를 멈추거나 이어갈 수 있습니다.</p>
+    <p>휴대폰을 가로로 돌리면 경기장이 전체화면으로 바뀝니다. '나가기'를 누르거나 세로로 돌리면 돌아옵니다.</p>
     <h3>선수 교체</h3>
-    <p>감독석 위의 탭에서 팀을 고르고, 전술판의 선수와 교체 명단의 선수를 차례로 누르세요. 전술판의 두 선수를 누르면 자리가 바뀝니다.</p>
+    <p>감독석 위의 탭에서 팀을 고르고, 전술판의 선수와 교체 명단의 선수를 차례로 누르세요. 경기 중에는 교체 대기에 들어갔다가 공이 터치라인을 넘으면 교체합니다. 골이 들어가거나 전반이 끝나도 바로 바뀝니다. 전술판의 두 선수를 누르면 자리가 곧바로 바뀝니다.</p>
     <h3>전술</h3>
     <p>강한 압박은 상대 진영부터 따라붙고 사이드라인에서 두 명이 가둡니다. 체력이 빨리 줄어듭니다. 역습은 물러서서 기다리다 공을 빼앗으면 두 명이 바로 침투합니다. 점유는 짧은 패스를 늘리고 슛을 아낍니다.</p>
     <p>피보 중심은 전방 공격수가 등을 지고 받아 내주거나 돌아섭니다. 파라 중심은 측면에 준 선수가 수비 뒤로 뛰어 라인 패스를 받습니다.</p>
@@ -150,13 +158,13 @@
   </div>
 </dialog>
 
-<script src="players.js?v=crest9"></script>
-<script src="engine.js?v=crest9"></script>
-<script src="celebrations.js?v=crest9"></script>
-<script src="app.js?v=crest9"></script>
-<script src="views.js?v=crest9"></script>
+<script src="players.js?v=crest11"></script>
+<script src="engine.js?v=crest11"></script>
+<script src="celebrations.js?v=crest11"></script>
+<script src="app.js?v=crest11"></script>
+<script src="views.js?v=crest11"></script>
 <script src="three.min.js"></script>
-<script src="arena.js?v=crest9"></script>
+<script src="arena.js?v=crest11"></script>
 <script>boot()</script>
 </body>
 </html>
