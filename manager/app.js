@@ -600,6 +600,7 @@ document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if
 function setSpeed(v){speed=v;document.querySelectorAll('[data-speed]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.speed===v));$('hudSpeed').textContent=$('speedCycle').textContent=v+'×';$('speedCycle').setAttribute('aria-label','진행 속도 '+v+'배. 누르면 바뀝니다');renderLength()}
 document.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>setSpeed(+b.dataset.speed))
 document.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>setCamera(b.dataset.cam))
+$('showOptions').onclick=$('hudOptions').onclick=()=>$('displayOptions').showModal()
 $('routes').onclick=()=>{const on=$('routes').getAttribute('aria-pressed')!=='true';$('routes').setAttribute('aria-pressed',on);if(stage)stage.routes=on}
 document.querySelector('.teams').onclick=e=>{const b=e.target.closest('button');if(b)selectDesk(+b.dataset.team)}
 document.querySelector('.teams').onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();selectDesk(1-desk,true)}}

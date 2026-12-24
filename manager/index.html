@@ -26,7 +26,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="할라피뇨 FC">
-<link rel="stylesheet" href="style.css?v=fm33">
+<link rel="stylesheet" href="style.css?v=fm34">
 </head>
 <body>
 <header class="bar">
@@ -67,15 +67,10 @@
       <div class="hudBar">
         <button class="glass" id="hudPlay">킥오프</button>
         <button class="glass" id="hudSpeed" aria-label="진행 속도 바꾸기">1.5×</button>
+        <button class="glass" id="hudOptions" aria-label="화면 설정" aria-haspopup="dialog"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg></button>
         <button class="glass" id="shrink">나가기</button>
       </div>
       <button class="glass" id="expand">전체화면</button>
-      <div class="lens">
-        <div class="seg glass" role="group" aria-label="시점">
-          <button data-cam="0" aria-pressed="true">중계</button><button data-cam="1" aria-pressed="false">추적</button><button data-cam="3" aria-pressed="false">근접</button><button data-cam="2" aria-pressed="false">탑뷰</button><button data-cam="flat" aria-pressed="false">2D</button>
-        </div>
-        <button class="glass" id="routes" aria-pressed="true">침투 동선</button>
-      </div>
     </div>
     <div class="share" aria-hidden="true"><i id="shareBar"></i></div>
     <p class="now"><b id="phase">킥오프 전</b><span id="nowText"></span></p>
@@ -87,6 +82,7 @@
       <small id="partyNote"></small>
     </div>
     <div class="extra">
+      <button class="quiet" id="showOptions" aria-haspopup="dialog">화면 설정</button>
       <button class="quiet" id="replay">골 다시보기</button>
       <button class="quiet" id="cele" aria-expanded="false" aria-controls="party">세레머니</button>
       <button class="quiet" id="reset" hidden>재경기</button>
@@ -154,6 +150,15 @@
 <main id="squad" hidden></main>
 <main id="player" hidden></main>
 
+<dialog id="displayOptions" aria-labelledby="displayTitle">
+  <header><h2 id="displayTitle">화면 설정</h2><button class="quiet" data-close>닫기</button></header>
+      <div class="lens">
+        <div class="seg" role="group" aria-label="시점">
+          <button data-cam="0" aria-pressed="true">중계</button><button data-cam="1" aria-pressed="false">추적</button><button data-cam="3" aria-pressed="false">근접</button><button data-cam="2" aria-pressed="false">탑뷰</button><button data-cam="flat" aria-pressed="false">2D</button>
+        </div>
+        <button id="routes" aria-pressed="true">침투 동선</button>
+      </div>
+</dialog>
 <dialog id="picker" aria-labelledby="pickerTitle">
   <header><h2 id="pickerTitle" tabindex="-1" autofocus>팀 편성</h2><button class="quiet" data-close>닫기</button></header>
   <div class="pickerBody">
@@ -183,6 +188,7 @@
   <div class="prose">
     <details name="help"><summary>경기 진행</summary>
     <p>킥오프 전에 경기 시간을 전후반 각 3분에서 30분까지 정할 수 있습니다. 기본 배속은 1.5×이고 1×부터 5×까지 바꿀 수 있습니다. 1×에서는 실제 1초가 경기 시계 5초입니다. 경기가 길수록 체력이 더 많이 떨어져 교체가 중요해집니다. 전술은 경기 중에도 바로 적용됩니다. 스페이스바로 경기를 멈추거나 이어갈 수 있습니다.</p>
+    <p>경기 아래 화면 설정에서 시점과 침투 동선 표시를 바꿀 수 있습니다. 전체화면에서는 상단의 조절 아이콘을 누르세요.</p>
     <p>휴대폰을 가로로 돌리면 경기장이 전체화면으로 바뀝니다. '나가기'를 누르거나 세로로 돌리면 돌아옵니다.</p>
     </details>
     <details name="help"><summary>선수 교체</summary>
@@ -233,7 +239,7 @@
 <script src="coaching.js?v=fm33"></script>
 <script src="club.js?v=fm33"></script>
 <script src="tactics.js?v=fm33"></script>
-<script src="app.js?v=fm33"></script>
+<script src="app.js?v=fm34"></script>
 <script src="views.js?v=fm33"></script>
 <script src="three.min.js"></script>
 <script src="arena.js?v=fm33"></script>
