@@ -7,8 +7,27 @@
 <meta name="claude:search" content="할라피뇨 FC 풋살 매니저 게임. 그린 FC와 레드 FC의 선수를 교체하고 전술을 바꾸며 3D 경기를 지휘합니다. 선수단 능력치와 시즌 기록을 볼 수 있습니다.">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f1712" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="green.svg">
-<link rel="stylesheet" href="style.css?v=crest4">
+<meta name="description" content="할라피뇨 FC 선수들로 치르는 6대6 풋살 매니저 게임. 두 팀의 선발과 전술을 직접 정하고 3D 경기를 지휘하세요.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:site_name" content="할라피뇨 FC">
+<meta property="og:title" content="할라피뇨 FC 매니저">
+<meta property="og:description" content="우리 팀 선수들로 치르는 6대6 풋살. 두 팀의 선발과 전술을 직접 정하고 지휘하세요.">
+<meta property="og:url" content="https://kyunpapa.github.io/github.io/manager/">
+<meta property="og:image" content="https://kyunpapa.github.io/github.io/manager/og.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="할라피뇨 FC 엠블럼">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="green.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="할라피뇨 FC">
+<link rel="stylesheet" href="style.css?v=crest6">
 </head>
 <body>
 <header class="bar">
@@ -27,7 +46,9 @@
       <div class="mid"><output id="score">0 : 0</output><small id="time">경기 전</small></div>
       <div class="side right"><b>레드 FC</b><img src="red.svg" alt="" width="44" height="44"></div>
     </div>
+    <div class="scorers" id="scorers" hidden><ul></ul><ul></ul></div>
     <div id="field">
+      <p id="loading">경기장을 준비하고 있습니다.</p>
       <canvas id="flat" hidden></canvas>
       <p id="flash" role="status" hidden></p>
       <div class="lens">
@@ -49,6 +70,10 @@
       <button class="quiet" id="shuffle">팀 섞기</button>
       <button class="quiet" id="predict">10경기 예측</button>
       <button class="quiet" id="reset" hidden>재경기</button>
+    </div>
+    <div class="length" id="length">
+      <div><span id="lLength">경기 시간</span><small id="real"></small></div>
+      <div class="stepper"><button data-step="-1" aria-label="1분 줄이기"><i class="ic minus"></i></button><output id="minutes" role="spinbutton" tabindex="0" aria-labelledby="lLength" aria-valuemin="3" aria-valuemax="30"></output><button data-step="1" aria-label="1분 늘리기"><i class="ic plus"></i></button></div>
     </div>
     <div id="preview" aria-live="polite" hidden></div>
   </section>
@@ -83,17 +108,17 @@
 <main id="player" hidden></main>
 
 <dialog id="picker" aria-labelledby="pickerTitle">
-  <header><h2 id="pickerTitle">팀 편성</h2><button class="quiet" data-close>닫기</button></header>
+  <header><h2 id="pickerTitle" tabindex="-1" autofocus>팀 편성</h2><button class="quiet" data-close>닫기</button></header>
   <p>참석자를 두 팀으로 나눕니다. 팀마다 필드 선수가 5명 이상 필요하고 골키퍼는 자동으로 들어갑니다.</p>
   <div id="pool"></div>
   <footer><b id="count"></b><button id="clearPick">모두 불참</button><button class="primary" id="applyPick">편성 적용</button></footer>
 </dialog>
 
 <dialog id="guide" aria-labelledby="guideTitle">
-  <header><h2 id="guideTitle">도움말</h2><button class="quiet" data-close>닫기</button></header>
+  <header><h2 id="guideTitle" tabindex="-1" autofocus>도움말</h2><button class="quiet" data-close>닫기</button></header>
   <div class="prose">
     <h3>경기 진행</h3>
-    <p>전후반 각 10분이고, 1×에서는 실제 1초가 경기 시계 5초입니다. 전술과 선수 교체는 경기 중에도 바로 적용됩니다. 스페이스바로 경기를 멈추거나 이어갈 수 있습니다.</p>
+    <p>킥오프 전에 경기 시간을 전후반 각 3분에서 30분까지 정할 수 있습니다. 1×에서는 실제 1초가 경기 시계 5초입니다. 경기가 길수록 체력이 더 많이 떨어져 교체가 중요해집니다. 전술과 선수 교체는 경기 중에도 바로 적용됩니다. 스페이스바로 경기를 멈추거나 이어갈 수 있습니다.</p>
     <h3>선수 교체</h3>
     <p>감독석 위의 탭에서 팀을 고르고, 전술판의 선수와 교체 명단의 선수를 차례로 누르세요. 전술판의 두 선수를 누르면 자리가 바뀝니다.</p>
     <h3>전술</h3>
@@ -116,12 +141,12 @@
   </div>
 </dialog>
 
-<script src="players.js?v=crest4"></script>
-<script src="engine.js?v=crest4"></script>
-<script src="app.js?v=crest4"></script>
-<script src="views.js?v=crest4"></script>
+<script src="players.js?v=crest6"></script>
+<script src="engine.js?v=crest6"></script>
+<script src="app.js?v=crest6"></script>
+<script src="views.js?v=crest6"></script>
 <script src="three.min.js"></script>
-<script src="arena.js?v=crest4"></script>
+<script src="arena.js?v=crest6"></script>
 <script>boot()</script>
 </body>
 </html>

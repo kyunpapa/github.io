@@ -6,7 +6,7 @@ function arena(field){
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
  field.append(renderer.domElement)
  scene.background=new T.Color(0x1c3322)
- scene.fog=new T.Fog(0x1c3322,46,92)
+ scene.fog=new T.Fog(0x1c3322,72,130)
  scene.add(new T.HemisphereLight(0xffffff,0xb99a72,1.75))
  const sun=new T.DirectionalLight(0xfff6e6,2.1);sun.position.set(-9,30,13);scene.add(sun)
  sun.castShadow=true;sun.shadow.mapSize.set(crisp?2048:1024,crisp?2048:1024);sun.shadow.radius=5;sun.shadow.bias=-.0006;sun.shadow.normalBias=.03
@@ -204,13 +204,13 @@ function arena(field){
  function resize(){if(!field.clientWidth)return;renderer.setSize(field.clientWidth,field.clientHeight,false);camera.aspect=field.clientWidth/field.clientHeight;camera.updateProjectionMatrix()}
  const watcher=new ResizeObserver(resize);watcher.observe(field)
  const mix=(a,b,t)=>a+(b-a)*t
- function draw(now,{live,before,alpha,started,scale}){
+ function draw(now,{live,before,alpha,started,scale,quiet}){
  if(!enabled||!field.clientWidth)return
  const dt=Math.min(.06,(now-previous)/1000);previous=now
  const time=dt*scale
  arrows.forEach(a=>a.visible=false)
  const c=live.play
- if(c&&routes){
+ if(c&&routes&&started&&live.owner!==undefined&&!quiet){
    if(c.stage!=='finish'&&c.stage!=='turn')drawRun(arrows[0],c.runner,c.runX*c.runner.d,c.runZ)
    const bx=live.ball.x*c.far.d
    drawRun(arrows[1],c.far,c.far.d*Math.min(17.7,Math.max(6,bx+10)),-c.wing*(bx>4?1.95:5.7))

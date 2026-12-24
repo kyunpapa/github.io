@@ -1,11 +1,12 @@
 // Squad list and player pages.
-const stars=ca=>{const n=Math.max(1,Math.min(10,Math.round((ca-40)/14)));return '★'.repeat(n>>1)+(n%2?'½':'')}
+const rating=ca=>Math.max(1,Math.min(10,Math.round((ca-40)/14)))/2
+const stars=ca=>'<span class="stars" role="img" aria-label="별 5개 중 '+rating(ca)+'개" style="--n:'+rating(ca)+'"></span>'
 const grade=v=>v===null?'lo':v>=15?'hi':v>=12?'up':v<=8?'lo':''
 const cell=(p,key)=>{const s=shown(p,key);return '<span class="v '+(s.masked?'lo':grade(s.value))+'">'+s.text+'</span>'}
 const formText=p=>p.form===null||!p.n?['–','','최근 네 경기일 출전 없음']:p.form>.045?['상승','up1','시즌 평균보다 공격포인트가 많음']:p.form<-.045?['하락','dn1','시즌 평균보다 공격포인트가 적음']:['유지','','시즌 평균과 비슷함']
 let sortKey='ca',sortDir=-1,posFilter='전체',query='',selected=0
 const COLS=[
-  ['name','선수',p=>p.name],['pos','포지션',p=>p.pos],['role','추천 역할',p=>p.role],['ca','CA',p=>p.ca],
+  ['name','선수',p=>p.name],['ca','CA',p=>p.ca],['pos','포지션',p=>p.pos],['role','추천 역할',p=>p.role],
   ...['fin','pas','dri','tck','vis','twk','sta'].map(key=>[key,NAME_OF[key],p=>p.at?.[key]??0,p=>cell(p,key)]),
   ['n','경기',p=>p.n],['g','골',p=>p.g],['a','도움',p=>p.a],['win','승률',p=>p.n?p.w/p.n:-1,p=>p.n?pct(p.w/p.n):'–'],['form','최근 폼',p=>p.form??-9,p=>{const [t,c]=formText(p);return '<span class="'+c+'">'+t+'</span>'}]]
 function squadPage(){
@@ -16,10 +17,10 @@ function squadPage(){
 }
 function squadRows(){
   const table=$('squad').querySelector('table'),get=COLS.find(c=>c[0]===sortKey)[2]
-  table.tHead.innerHTML='<tr>'+COLS.map(([key,title])=>'<th'+(key==='name'?' class="name"':'')+(key===sortKey?' aria-sort="'+(sortDir<0?'descending':'ascending')+'"':'')+'><button data-sort="'+key+'">'+title+(key===sortKey?(sortDir<0?' ↓':' ↑'):'')+'</button></th>').join('')+'</tr>'
+  table.tHead.innerHTML='<tr>'+COLS.map(([key,title])=>'<th'+(key==='name'?' class="name"':'')+(key===sortKey?' aria-sort="'+(sortDir<0?'descending':'ascending')+'"':'')+'><button data-sort="'+key+'">'+title+(key===sortKey?'<i class="ic '+(sortDir<0?'down':'up')+'"></i>':'')+'</button></th>').join('')+'</tr>'
   table.tHead.querySelectorAll('button').forEach(b=>b.onclick=()=>{const key=b.dataset.sort;sortDir=key===sortKey?-sortDir:['name','pos','role'].includes(key)?1:-1;sortKey=key;squadRows();table.tHead.querySelector('[data-sort="'+key+'"]').focus()})
   const list=P.filter(p=>(posFilter==='전체'||p.pos===posFilter)&&p.name.includes(query)).sort((a,b)=>!!b.n-!!a.n||sortDir*(typeof get(a)==='string'?get(a).localeCompare(get(b),'ko'):get(a)-get(b))||b.ca-a.ca)
-  table.tBodies[0].innerHTML=list.map(p=>'<tr data-id="'+p.id+'">'+COLS.map(([key,,value,draw])=>key==='name'?'<td class="name"><a href="#player-'+p.id+'"><i>'+p.no+'</i>'+p.name+'</a></td>':'<td>'+(draw?draw(p):key==='ca'?(p.n?'<b>'+p.ca+'</b> <span class="stars" aria-hidden="true">'+stars(p.ca)+'</span>':'–'):value(p))+'</td>').join('')+'</tr>').join('')||'<tr><td colspan="'+COLS.length+'">이름이 일치하는 선수가 없습니다.</td></tr>'
+  table.tBodies[0].innerHTML=list.map(p=>'<tr data-id="'+p.id+'">'+COLS.map(([key,,value,draw])=>key==='name'?'<td class="name"><a href="#player-'+p.id+'"><i>'+p.no+'</i>'+p.name+'</a></td>':'<td>'+(draw?draw(p):key==='ca'?(p.n?'<b>'+p.ca+'</b>'+stars(p.ca):'–'):value(p))+'</td>').join('')+'</tr>').join('')||'<tr><td colspan="'+COLS.length+'">이름이 일치하는 선수가 없습니다.</td></tr>'
   table.tBodies[0].onclick=e=>{const r=e.target.closest('[data-id]');if(r&&!e.target.closest('a'))location.hash='player-'+r.dataset.id}
 }
 function radar(p){
@@ -40,12 +41,12 @@ function playerPage(id){
   selected=id
   const p=P[id],group=name=>'<div><h2>'+name+'</h2>'+ATTRIBUTES.filter(a=>a[2]===name).map(([key,title,,why])=>'<div class="attr"><span>'+title+'<small>'+(why||'기록 없음, 추정 범위')+'</small></span>'+cell(p,key)+'</div>').join('')+'</div>'
   const row=(a,b)=>'<div class="attr"><span>'+a+'</span><b>'+b+'</b></div>',[form,,formWhy]=formText(p)
-  $('player').innerHTML='<div class="pager"><button class="quiet" data-go="squad">선수단</button><span class="gap"></span><button class="quiet" data-go="player-'+(id+28)%29+'">이전</button><button class="quiet" data-go="player-'+(id+1)%29+'">다음</button></div>'+
-  '<section class="card">'+photo(p)+'<div><h1>'+p.name+'<span>'+p.no+'</span></h1><p>'+p.pos+', '+p.role+'</p>'+(p.n?'<div class="stars" role="img" aria-label="별 '+stars(p.ca).replace(/★/g,'하나 ').replace('½','반')+'">'+stars(p.ca)+'</div>':'')+'</div>'+
+  $('player').innerHTML='<div class="pager"><button class="quiet" data-go="squad"><i class="ic back"></i>선수단</button><span class="gap"></span><button class="quiet" data-go="player-'+(id+28)%29+'" aria-label="이전 선수"><i class="ic back"></i>이전</button><button class="quiet" data-go="player-'+(id+1)%29+'" aria-label="다음 선수">다음<i class="ic next"></i></button></div>'+
+  '<section class="card">'+photo(p)+'<div><h1>'+p.name+'<span>'+p.no+'</span></h1><p>'+p.pos+', '+p.role+'</p>'+(p.n?stars(p.ca):'')+'</div>'+
   (p.n?'<dl><div><dt>현재 능력(CA)</dt><dd>'+p.ca+'<small> / 200</small></dd></div><div><dt>팀 내 순위</dt><dd>'+p.rank+'<small>위</small></dd></div></dl>':'')+'</section>'+
   '<div class="photo"><button class="quiet" id="changePhoto">사진 바꾸기</button><button class="quiet" id="resetPhoto">기본 사진으로</button><small id="photoNote">'+photoNote(p)+'</small><input type="file" id="upload" accept="image/png,image/jpeg,image/webp" aria-label="선수 사진" hidden></div>'+
-  (p.n?'<section class="cols">'+group('기술')+group('정신')+group('신체')+'</section><section class="pair"><div><h2>능력 분포</h2>'+radar(p)+'</div><div>'+report(p)+'<h2>역할 적합도</h2>'+p.roles.map(r=>'<div class="role"><span>'+r.name+'</span><b>'+r.score.toFixed(1)+'</b><i style="--w:'+r.score*5+'%"></i></div>').join('')+'</div><div><h2>2026 시즌 기록</h2>'+
-    row('경기',p.n)+row('골',p.g)+row('도움',p.a)+row('경기당 공격포인트',((p.g+p.a)/p.n).toFixed(2))+row('승·무·패',p.w+'·'+p.d+'·'+p.l)+row('승률',pct(p.w/p.n))+row('출전 경기 평균 실점',(p.ga/p.n).toFixed(2))+row('공격포인트를 올린 날',p.scoring+'일')+row('MOM',p.mom+'회')+row('최근 폼',form)+'<p class="note">'+formWhy+'. 기준일 '+RECORD_DATE+'</p></div></section>'
+  (p.n?'<section class="cols">'+group('기술')+group('정신')+group('신체')+'</section><section class="pair"><div><h2>능력 분포</h2>'+radar(p)+'</div><div>'+report(p)+'<h2>역할 적합도</h2>'+p.roles.map(r=>'<div class="role"><span>'+r.name+'</span><b>'+r.score.toFixed(1)+'</b><i style="--w:'+r.score*5+'%"></i></div>').join('')+'</div><div><h2>2026 시즌 기록</h2><div class="rows">'+
+    row('경기',p.n)+row('골',p.g)+row('도움',p.a)+row('경기당 공격포인트',((p.g+p.a)/p.n).toFixed(2))+row('승·무·패',p.w+'·'+p.d+'·'+p.l)+row('승률',pct(p.w/p.n))+row('출전 경기 평균 실점',(p.ga/p.n).toFixed(2))+row('공격포인트를 올린 날',p.scoring+'일')+row('MOM',p.mom+'회')+row('최근 폼',form)+'</div><p class="note">'+formWhy+'. 기준일 '+RECORD_DATE+'</p></div></section>'
   :'<p class="note">아직 풋살 경기 기록이 없어 능력치를 매기지 않았습니다. 첫 경기 기록이 올라오면 평가할 수 있습니다.</p>')
   $('player').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>location.hash=b.dataset.go)
   $('changePhoto').onclick=()=>$('upload').click()

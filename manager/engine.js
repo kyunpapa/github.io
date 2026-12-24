@@ -22,7 +22,7 @@ function skillStyle(x){
  return x.f>x.p+2?'스텝오버 · 바디 페인트':x.p>x.f+2?'더블 터치 · 발바닥 끌기':'상황에 맞춘 혼합 드리블'
 }
 // Pitch coordinates in metres. One simulation step is 1/40 second.
-function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'auto'){
+function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'auto',fatigue=1){
  const dt=.025, clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
  const sideName=['그린','레드'],keepers=sideName.map(n=>({name:n+' GK',energy:100,f:4,p:10,ca:105})),group=[[],[]],all=[],ball={x:0,z:0,y:GROUND}
  const stats=[0,1].map(()=>({shots:0,goals:0,saves:0,catches:0,parries:0,claims:0,throws:0,passes:0,hits:0,steals:0,pos:0,xg:0,moves:0,beaten:0,wood:0,misses:0,pivotTries:0,pivotReceptions:0,pivotLinks:0,paraTries:0,paraReceptions:0,paraLinks:0,turns:0,farPost:0}))
@@ -708,7 +708,7 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
          const tired=slots(s)[p.i]!==p.info.pos?.96:1
          drive(p,clamp(x,-18.9,18.9)*p.d,clamp(z,-9.55,9.55),cap*tired,!(p.run||p===chaser||cap>=top(p)*.92&&p===owner))
          const v=hyp(p.vx,p.vz)
-         p.info.energy=Math.max(12,p.info.energy-dt*(.055+.036*v+.0065*v*v)*(1.2-.018*skill(p,'stamina'))*(tactic(s)===1?1.22:tactic(s)===3?.9:1))
+         p.info.energy=Math.max(12,p.info.energy-dt*fatigue*(.055+.036*v+.0065*v*v)*(1.2-.018*skill(p,'stamina'))*(tactic(s)===1?1.22:tactic(s)===3?.9:1))
        }
        if(owner?.i===-1&&owner.s!==s&&p.i>=0){
          const g=dist(p,owner)
