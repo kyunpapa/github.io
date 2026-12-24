@@ -16,6 +16,7 @@ function arena(){
  mark(0,0,.1,20)
  function ring(x,r){let o=new T.Mesh(new T.RingGeometry(r-.11,r,64),new T.MeshBasicMaterial({color:white,side:T.DoubleSide}));o.rotation.x=-Math.PI/2;o.position.set(x,.03,0);scene.add(o)}
  ring(0,3);ring(0,.18)
+ const nets=[]
  for(let s of [-1,1]){
  mark(0,s*10,40,.13);mark(20*s,0,.13,20);mark(14*s,0,.11,12);ring(15*s,.16)
  for(let j of [-1,1]){
@@ -24,8 +25,31 @@ function arena(){
  b(white,s*20.7,2.2,j*1.9,1.4,.1,.1)
  }
  b(white,s*20,2.2,0,.14,.14,3.9)
- for(let j=-6;j<=6;j++)b(0xadccde,s*21.4,1.1,j*.31,.035,2.2,.035)
- for(let j=0;j<=7;j++)b(0xadccde,s*21.4,j*.31,0,.035,.035,3.8)
+ // Continuous mesh on back, sides and roof, anchored to the posts.
+ const mesh=new T.Group();mesh.position.x=s*20;scene.add(mesh)
+ const thread=new T.LineBasicMaterial({color:0xd9f3ff,transparent:true,opacity:.53})
+ const points=[]
+ function line(...v){points.push(...v)}
+ for(let j=0;j<=14;j++){
+   const z=-1.9+j*3.8/14
+   line(1.4*s,0,z,1.4*s,2.2,z,1.4*s,2.2,z,0,2.2,z)
+ }
+ for(let j=0;j<=8;j++){
+   const y=j*2.2/8
+   line(1.4*s,y,-1.9,1.4*s,y,1.9)
+   for(let z of [-1.9,1.9])line(0,y,z,1.4*s,y,z)
+ }
+ for(let j=1;j<=5;j++){
+   const x=s*1.4*j/5
+   line(x,2.2,-1.9,x,2.2,1.9)
+   for(let z of [-1.9,1.9])line(x,0,z,x,2.2,z)
+ }
+ const geom=new T.BufferGeometry()
+ geom.setAttribute('position',new T.Float32BufferAttribute(points,3))
+ mesh.add(new T.LineSegments(geom,thread))
+ const floor=b(0x142b3d,20.71*s,.008,0,1.35,.015,3.68)
+ floor.material=new T.MeshBasicMaterial({color:0x142b3d})
+ nets.push({s,mesh,thread,floor})
  b(navy,23*s,.55,0,.3,1.2,26)
  for(let j=0;j<5;j++){
  b(0x24364b,(24+j)*s,j*.4,0,1,1+j*.5,32)
@@ -36,31 +60,115 @@ function arena(){
  for(let j=0;j<5;j++){ctx.fillStyle=j%2?'#ffffff':'#b6f963';ctx.fillText(j%2?'FUTSAL   /   6 × 6':'JALAPEÑO FC',205+409*j,48)}
  const map=new T.CanvasTexture(banner);map.colorSpace=T.SRGBColorSpace
  const board=new T.Mesh(new T.PlaneGeometry(46,1.45),new T.MeshBasicMaterial({map}));scene.add(board);board.position.set(0,.7,-11.7)
+ // Elliptical cross-sections in joint-local space. Bake static pieces per joint.
+ const kitMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.85})
+ function joint(parent,x,y,z){
+   const g=new T.Group();g.position.set(x,y,z);parent.add(g);return g
+ }
+ function loft(parent,color,rows){
+   const n=14,points=[],indices=[]
+   for(let k=0;k<rows.length;k++){
+     const [y,w,d,z=0]=rows[k]
+     for(let i=0;i<n;i++){
+       const a=i*Math.PI*2/n
+       points.push(w*Math.cos(a),y,z+d*Math.sin(a))
+       if(k){const l=(k-1)*n+i,r=(k-1)*n+(i+1)%n;indices.push(l,l+n,r,r,l+n,r+n)}
+     }
+   }
+   const g=new T.BufferGeometry()
+   g.setAttribute('position',new T.Float32BufferAttribute(points,3));g.setIndex(indices);g.computeVertexNormals()
+   return part(parent,color,0,0,0,1,1,1,g)
+ }
+ function bake(parent){
+   const positions=[],normals=[],colors=[],indices=[]
+   for(const mesh of [...parent.children]){
+     if(!mesh.isMesh)continue
+     mesh.updateMatrix()
+     const geometry=mesh.geometry.clone().applyMatrix4(mesh.matrix)
+     const offset=positions.length/3,c=mesh.material.color
+     positions.push(...geometry.attributes.position.array);normals.push(...geometry.attributes.normal.array)
+     for(let i=0;i<geometry.attributes.position.count;i++)colors.push(c.r,c.g,c.b)
+     for(const idx of geometry.index.array)indices.push(offset+idx)
+     parent.remove(mesh);geometry.dispose()
+   }
+   const g=new T.BufferGeometry()
+   for(const [key,arr] of Object.entries({position:positions,normal:normals,color:colors}))g.setAttribute(key,new T.Float32BufferAttribute(arr,3))
+   g.setIndex(indices);parent.add(new T.Mesh(g,kitMaterial))
+ }
  const players=[]
  for(let j=0;j<12;j++){
- const root=new T.Group(),side=+(j>=6),i=j%6-1,shirt=i<0?(side?0x59bfff:0xffcc19):side?0xff5039:0x9bf82e,skin=[0xe6aa80,0xc5805b,0xf3c292][j%3]
- scene.add(root)
- const limbs=[],body=new T.Group();root.add(body)
- part(body,shirt,0,1.18,0,.58,.66,.39)
- part(body,navy,0,.82,0,.56,.24,.4)
- part(body,skin,0,1.74,0,.239,.285,.245,orb)
- part(body,0x241c22,0,1.89,-.03,.253,.178,.25,orb)
- for(let sign of [-1,1]){
- part(body,navy,sign*.09,1.75,.22,.037,.045,.025,orb)
- const arm=new T.Group(),leg=new T.Group();body.add(arm,leg);arm.position.set(.37*sign,1.42,0);leg.position.set(.15*sign,.78,0)
- part(arm,shirt,0,-.1,0,.2,.26,.3);part(arm,skin,0,-.39,.05,.16,.36,.19)
- part(leg,navy,0,-.12,0,.235,.24,.32);part(leg,skin,0,-.31,0,.18,.18,.2)
- const knee=new T.Group();leg.add(knee);knee.position.y=-.37
- part(knee,shirt,0,-.15,0,.19,.3,.22);part(knee,0x102134,0,-.33,.055,.22,.15,.36)
- limbs.push({arm,leg,sign,knee})
+ const root=joint(scene,0,0,0),side=+(j>=6),i=j%6-1,gk=i<0
+ const shirt=gk?(side?0x39a8ff:0xffb721):side?0xe83933:0x94ee36
+ const shorts=side?0x1a2236:0x103830,trim=side?0xffeee1:0x17322b
+ const skin=[0xe0a37b,0xc98862,0xeeb993,0xd3956c][j%4]
+ const hair=[0x201b1c,0x33251e,0x171719][j%3]
+ const boot=[0xf6f1de,0x172232,0xff7239,0x8ddbef][j%4]
+ const limbs=[],body=joint(root,0,.93,0),torso=joint(body,0,0,0),head=joint(torso,0,.69,.025)
+ const oval=(parent,color,x,y,z,w,h,d)=>part(parent,color,x,y,z,w,h,d,orb)
+ // Pelvis, fitted jersey and shoulder line
+ loft(body,shorts,[[-.09,.14,.107],[-.035,.19,.143],[.085,.17,.127],[.123,.158,.119]])
+ loft(torso,shirt,[[.06,.18,.136],[.105,.194,.144],[.152,.182,.134],[.21,.168,.127],[.37,.209,.145,.009],[.466,.233,.14],[.508,.223,.119],[.559,.114,.093],[.57,.076,.08]])
+ oval(torso,trim,0,.555,0,.115,.027,.102)
+ oval(torso,skin,0,.597,.007,.078,.105,.081)
+ oval(torso,trim,.099,.401,.139,.034,.04,.011)
+ oval(torso,white,.099,.401,.151,.021,.023,.006)
+ // Chin, jaw, brow, scalp and hairline
+ loft(head,skin,[[-.075,.016,.025,.069],[-.06,.069,.079,.04],[-.007,.102,.106,.022],[.063,.113,.121,.008],[.137,.117,.119],[.2,.08,.095],[.218,.014,.014]])
+ oval(head,skin,0,.023,.126,.018,.03,.021)
+ oval(head,0x934f40,0,-.017,.123,.031,.005,.004)
+ oval(head,hair,0,.13,-.039,.124,.12,.11)
+ oval(head,hair,0,.177,-.003,.132,.071+(j%3)*.012,.145)
+ if(j%3!==0)oval(head,hair,.045,.178,.072,.097,.065,.083).rotation.z=.25
+ if(j%3===2)oval(head,hair,-.06,.151,.087,.071,.048,.046)
+ for(const sign of [-1,1]){
+   oval(head,skin,sign*.108,.038,-.002,.018,.039,.024)
+   oval(head,hair,sign*.107,.105,-.011,.016,.054,.071)
+   oval(head,hair,sign*.046,.061,.119,.015,.008,.006)
+   oval(head,hair,sign*.046,.084,.12,.026,.005,.006).rotation.z=sign*.12
+   const arm=joint(torso,sign*.223,.454,0),elbow=joint(arm,0,-.305,0)
+   oval(arm,shirt,0,-.02,0,.091,.095,.107)
+   loft(arm,shirt,[[-.165,.078,.083],[-.05,.089,.098],[.039,.074,.08]])
+   loft(arm,trim,[[-.18,.078,.083],[-.159,.08,.085]])
+   oval(arm,skin,0,-.217,0,.065,.129,.073)
+   loft(elbow,skin,[[-.256,.038,.04],[-.153,.049,.057],[-.078,.06,.067],[0,.05,.057]])
+   const glove=gk?white:skin
+   oval(elbow,glove,0,-.296,.013,gk?.072:.045,gk?.11:.087,gk?.078:.058)
+   oval(elbow,glove,-sign*.031,-.284,.055,.022,.046,.026)
+   loft(elbow,gk?navy:white,[[-.253,.044,.047],[-.22,.045,.046]])
+   const leg=joint(body,sign*.102,0,0),knee=joint(leg,0,-.421,0),foot=joint(knee,0,-.421,0)
+   oval(leg,skin,0,-.286,.012,.078,.183,.092)
+   loft(leg,shorts,[[-.253,.101,.114],[-.161,.104,.132],[-.06,.106,.135],[.036,.086,.113]])
+   loft(leg,shirt,[[-.244,.102,.116],[-.23,.103,.119]])
+   oval(knee,skin,0,0,.009,.068,.082,.077)
+   loft(knee,side?0xf3f0e9:shirt,[[-.425,.046,.059],[-.29,.045,.058,-.009],[-.165,.069,.085,-.018],[-.108,.074,.082,-.014],[-.045,.063,.071]])
+   loft(knee,shorts,[[-.097,.074,.082,-.01],[-.07,.071,.08,-.006]])
+   oval(foot,boot,0,-.021,.068,.073,.061,.152)
+   oval(foot,boot,0,.006,-.007,.068,.073,.079)
+   oval(foot,navy,0,-.065,.066,.073,.021,.156)
+   oval(foot,shirt,0,.025,.081,.041,.018,.057)
+   for(const g of [arm,elbow,leg,knee,foot])bake(g)
+   limbs.push({arm,elbow,leg,knee,foot,sign})
  }
- part(root,0x14533f,0,.035,0,.57,.018,.42,orb)
+ for(const g of [head,body,torso])bake(g)
+ oval(root,0x155641,.045,.031,-.05,.37,.015,.265)
  const label=document.createElement('button');field.append(label);label.className='tag '+(side?'red':'lime')
- label.onclick=()=>{if(i>=0)inspectPlayer(P.find(x=>x.name===label.textContent).id)}
- root.rotation.y=side?-1.2:1.2;players.push({root,body,phase:j*2.4,velocity:new T.Vector3(),limbs,side,i,label,to:new T.Vector3(),from:new T.Vector3()})
+ label.onclick=()=>{if(i>=0)inspectPlayer(P.find(x=>x.name===state().all[j].name).id)}
+ root.rotation.y=side?-1.2:1.2
+ players.push({root,body,torso,head,phase:j*2.4,limbs,side,i,label})
  }
- const ball=b(white,0,.25,0,.255,.255,.255,new T.IcosahedronGeometry(1,1))
- const shadow=b(0x193f32,0,.06,0,.29,.02,.22,orb)
+ const ball=b(white,0,.25,0,BALL_R,BALL_R,BALL_R,new T.IcosahedronGeometry(1,2))
+ const panels=new T.IcosahedronGeometry(1,0).attributes.position
+ const seen=new Set(),patch=new T.CircleGeometry(.34,5),ink=new T.MeshBasicMaterial({color:navy})
+ for(let j=0;j<panels.count;j++){
+   const n=new T.Vector3().fromBufferAttribute(panels,j)
+   const id=n.toArray().join(',')
+   if(seen.has(id))continue
+   seen.add(id)
+   const panel=new T.Mesh(patch,ink);panel.position.copy(n).multiplyScalar(.996)
+   panel.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),n)
+   ball.add(panel)
+ }
+ const shadow=b(0x193f32,0,.06,0,.17,.013,.125,orb)
  const marker=new T.Mesh(new T.RingGeometry(.77,.89,40),new T.MeshBasicMaterial({color:0xffef79,side:T.DoubleSide}))
  marker.rotation.x=-Math.PI/2;scene.add(marker)
  const arrows=[0xffde67,0x70e1ff].map(color=>{
@@ -91,14 +199,24 @@ function arena(){
    const bx=live.ball.x*c.far.d
    drawRun(arrows[1],c.far,c.far.d*Math.min(17.7,Math.max(6,bx+10)),-c.wing*(bx>4?1.95:5.7))
  }
+ const outcome=live.result
+ for(const {s,mesh,thread,floor} of nets){
+   const hit=outcome?.kind==='goal'&&outcome.d===s
+   const age=hit?live.elapsed-outcome.at:0
+   mesh.scale.x=hit?1+.28*Math.sin(Math.min(1,age/.5)*Math.PI)*Math.exp(-age*2):1
+   thread.color.setHex(hit?0x72ffae:0xd9f3ff);thread.opacity=hit?.95:.53
+   floor.material.color.setHex(hit?0x16bd76:0x142b3d)
+ }
  const carrier=live.owner
  marker.visible=!!carrier
  if(carrier)marker.position.set(carrier.x,.065,carrier.z)
  const v=ball.position
+ ball.rotation.z-=(live.ball.x-v.x)/BALL_R
+ ball.rotation.x+=(live.ball.z-v.z)/BALL_R
  v.set(live.ball.x,live.ball.y,live.ball.z)
  for(let j=0;j<12;j++){
- const player=players[j],{root,body,limbs,side,i,label}=player,p=live.all[j]
- label.style.color=carrier===p?"#ffed7b":"";const text=carrier===p&&i<0?'GK · 확보':p.name;if(label.textContent!==text)label.textContent=text
+ const player=players[j],{root,body,torso,head,limbs,side,i,label}=player,p=live.all[j]
+ label.style.color=carrier===p?"#ffed7b":"";const text=carrier===p&&i<0?'GK · 확보':p.move?p.name+' · '+p.move:p.name;if(label.textContent!==text)label.textContent=text
  root.position.set(p.x,0,p.z)
  const pos=root.position,velocity=p,speed=Math.hypot(p.vx,p.vz),run=Math.min(1,speed/5)
  const holding=i<0&&carrier===p
@@ -112,23 +230,35 @@ function arena(){
  if(k)root.rotation.y+=Math.atan2(Math.sin(angle),Math.cos(angle))*(1-Math.exp(-9*time))
  player.phase+=Math.min(19*dt,(5+speed*1.65)*time)*Math.min(1,speed*2)
  const phase=player.phase
- body.position.y=.072*run*Math.pow(Math.sin(phase),2)
- body.rotation.z=.032*run*Math.sin(phase)+p.dive*.66
- body.rotation.x=run*.085
- for(let {leg,knee,arm,sign} of limbs){
- const swing=sign*Math.sin(phase),strike=sign===1?kick:0
- leg.rotation.x=.66*run*swing-strike*1.04
- knee.rotation.x=.05+.82*run*Math.max(0,sign*Math.cos(phase))*(1-strike)
- arm.rotation.x=-.63*run*swing-.14+sign*kick*.51
- arm.rotation.z=sign*(.1+.13*run+kick*.29+Math.abs(p.dive)*1.3)
- if(holding){
-   arm.rotation.x=-1.25
-   arm.rotation.y=-sign*.41
-   arm.rotation.z=0
- }else{
+ const crouch=i<0&&!holding?.075:.017
+ const breath=Math.sin(live.elapsed*3+j)*.006
+ body.position.y=.93-crouch+.042*run*Math.sin(phase)**2+breath
+ body.rotation.z=.031*run*Math.sin(phase)+p.dive*.51
+ body.rotation.y=.105*run*Math.sin(phase)
+ torso.rotation.z=(p.lean||0)*.82+p.dive*.22
+ torso.rotation.x=.07+.21*run+.62*crouch+kick*.09
+ torso.rotation.y=(p.lean||0)*.78-.23*run*Math.sin(phase)-.25*kick
+ const look=Math.atan2(v.x-p.x,v.z-p.z)-root.rotation.y
+ head.rotation.y=T.MathUtils.clamp(Math.atan2(Math.sin(look),Math.cos(look)),-.81,.81)*.74
+ head.rotation.x=(carrier===p?.28:.06)-torso.rotation.x*.58
+ for(let {leg,knee,foot,arm,elbow,sign} of limbs){
+   const swing=sign*Math.sin(phase),strike=sign===1?kick:0
+   const sweep=(p.sweep||0)*(side?-1:1)
+   const sidestep=Math.max(0,sign*sweep)
+   const bend=.21+crouch*3.4+run*(.2+.85*Math.max(0,sign*Math.cos(phase)))
+   leg.rotation.z=sign*(.053+crouch*1.85+sidestep*.63)
+   leg.rotation.x=.61*run*swing-.38*bend-strike*.94-sidestep*.63
+   knee.rotation.x=bend*(1-strike)+sidestep*.47
+   foot.rotation.x=-.72*(leg.rotation.x+knee.rotation.x)+.22*run*Math.max(0,swing)
+   arm.rotation.x=.19-.57*run*swing+sign*kick*.47
+   arm.rotation.z=sign*(.155+.1*run+kick*.41+Math.abs(p.dive)*1.39+Math.abs(p.lean||0)*.73)
+   elbow.rotation.x=-.38-.66*run-.23*swing*run
    arm.rotation.y=0
-   if(throwing)arm.rotation.x=-release*(sign===1?1.96:.97)
- }
+   if(holding){
+     arm.rotation.x=-.57;arm.rotation.z=0;arm.rotation.y=-sign*.22;elbow.rotation.x=-1.28
+   }else if(throwing){
+     arm.rotation.x=-release*(sign===1?1.82:.68)
+   }else if(i<0){arm.rotation.x=-.25;arm.rotation.z+=sign*.22}
  }
  }
  follow.lerp(v,1-Math.exp(-6*dt))
@@ -138,15 +268,24 @@ function arena(){
  else if(cam===1)camera.position.set(follow.x*.68,14,19+follow.z*.55)
  else camera.position.set(0,41,.1)
  camera.lookAt(cam===1?follow.x*.75:offset,0,cam===1?follow.z*.72:broadcast?follow.z*.17:.8)
+ if(cam===3){
+   const x=T.MathUtils.clamp(follow.x,-17,17)
+   camera.position.set(x-3,4.65,follow.z+7.9)
+   camera.lookAt(x,.87,follow.z)
+ }
+ if(cam!==2&&outcome&&['goal','high','wide'].includes(outcome.kind)&&live.elapsed-outcome.at<1.39){
+   camera.position.set(outcome.d*10.8,5.1,outcome.z>0?-6.5:6.5)
+   camera.lookAt(outcome.d*20,.7,0)
+ }
  renderer.render(scene,camera)
  const width=field.clientWidth,height=field.clientHeight,placed=[];for(let {root,label,i} of [...players].sort((a,b)=>a.root.position.distanceToSquared(v)-b.root.position.distanceToSquared(v))){
- const pt=root.position.clone();pt.y=2.13;pt.project(camera)
+ const pt=root.position.clone();pt.y=2.02;pt.project(camera)
  label.style.left=(pt.x+1)*50+'%';let ly=(1-pt.y)*height/2,lx=(pt.x+1)*width/2;const overlaps=()=>placed.some(([x,y])=>Math.abs(x-lx)<(width<510?32:47)&&Math.abs(y-ly)<17);if(overlaps())ly-=17;label.style.top=ly+"px"
  label.hidden=overlaps()||ly<16||Math.abs(pt.x)>.95||Math.abs(pt.y)>.93||(width<510&&i<0&&label.textContent!=='GK · 확보');if(!label.hidden)placed.push([lx,ly])
  }
  }
- function display(){$('routes').hidden=!enabled;field.classList.toggle('live',enabled);renderer.domElement.hidden=!enabled;players.forEach(p=>p.label.hidden=!enabled);$('mode').textContent=enabled?'3D · '+['중계','볼 추적','탑뷰'][cam]:'2D 전술판';$('dim').textContent=enabled?'2D 전환':'3D 전환';$('cam').disabled=!enabled;resize();dirty=true}
- $('cam').onclick=()=>{cam=(cam+1)%3;display()}
+ function display(){$('routes').hidden=!enabled;field.classList.toggle('live',enabled);renderer.domElement.hidden=!enabled;players.forEach(p=>p.label.hidden=!enabled);$('mode').textContent=enabled?'3D · '+['중계','볼 추적','탑뷰','선수 근접'][cam]:'2D 전술판';$('dim').textContent=enabled?'2D 전환':'3D 전환';$('cam').disabled=!enabled;resize();dirty=true}
+ $('cam').onclick=()=>{cam=(cam+1)%4;display()}
  $('dim').onclick=()=>{enabled=!enabled;display();paint2D()}
  new T.TextureLoader().load('green.svg',texture=>{
  texture.colorSpace=T.SRGBColorSpace

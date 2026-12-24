@@ -1,11 +1,34 @@
+// Match the visible ball, post radius and goal frame in arena.js.
+const BALL_R=.135,GROUND=BALL_R+.023
+function goalPlane(z,y){
+ const lateral=Math.abs(z)
+ if(lateral>1.9+BALL_R+.07)return 'wide'
+ if(y>2.2+BALL_R+.07)return 'high'
+ if(Math.abs(y-2.2)<=BALL_R+.07)return 'bar'
+ if(Math.abs(lateral-1.9)<=BALL_R+.07)return 'post'
+ return 'goal'
+}
+function shotHeight(f,time){
+ const u=Math.min(1,time/f.total)
+ return GROUND+u*f.rise+4*f.loft*u*(1-u)
+}
+function skillChoice(f,p,gap,width,roll){
+ if(width>6.5||gap<1.5)return roll<.64?3:2
+ if(f>p+2)return roll<.46?1:roll<.84?0:2
+ if(p>f+2)return roll<.5?2:roll<.87?3:0
+ return Math.floor(roll*4)
+}
+function skillStyle(x){
+ return x.f>x.p+2?'스텝오버 · 바디 페인트':x.p>x.f+2?'더블 터치 · 발바닥 끌기':'상황에 맞춘 혼합 드리블'
+}
 // Pitch coordinates in metres. One simulation step is 1/40 second.
 function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'auto'){
  const dt=.025, clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
- const sideName=['그린','코랄'],group=[[],[]],all=[],ball={x:0,z:0,y:.25}
- const stats=[0,1].map(()=>({shots:0,goals:0,saves:0,catches:0,parries:0,claims:0,throws:0,passes:0,hits:0,steals:0,pos:0,xg:0,pivotTries:0,pivotReceptions:0,pivotLinks:0,paraTries:0,paraReceptions:0,paraLinks:0,turns:0,farPost:0}))
+ const sideName=['그린','코랄'],group=[[],[]],all=[],ball={x:0,z:0,y:GROUND}
+ const stats=[0,1].map(()=>({shots:0,goals:0,saves:0,catches:0,parries:0,claims:0,throws:0,passes:0,hits:0,steals:0,pos:0,xg:0,moves:0,beaten:0,wood:0,misses:0,pivotTries:0,pivotReceptions:0,pivotLinks:0,paraTries:0,paraReceptions:0,paraLinks:0,turns:0,farPost:0}))
  let owner,flight,delay=0,restart=null,held=0,decision=0,chain=0,attack=0,turn=0,assist=null,clock=0,mode=''
  for(let s=0;s<2;s++)for(let i=-1;i<5;i++){
- const p={s,i,d:s?-1:1,x:0,z:0,vx:0,vz:0,kick:0,dive:0,beat:0,back:false,
+ const p={s,i,d:s?-1:1,x:0,z:0,vx:0,vz:0,kick:0,dive:0,beat:0,back:false,move:"",lean:0,sweep:0,
  get info(){return i<0?{name:sideName[s]+' GK',energy:100,f:4,p:10,ca:105}:teams[s][i]},
  get name(){return this.info.name}}
  group[s].push(p);all.push(p)
@@ -156,7 +179,64 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
    if(p!==owner)return [clamp(bx-3.5,-12,12),w*4,5.8]
    return null
  }
+ let trick=null,nextTrick=0,alreadyTried=false
+ function resetTrick(){
+   if(trick){const p=trick.p;p.lean=p.sweep=0;p.move='';trick=null}
+ }
+ function tryMove(p){
+   if(play||p.back||alreadyTried||held<.22||clock<nextTrick||forward(p)<-10||forward(p)>16||p.info.energy<17)return
+   const rivals=sidePlayers(1-p.s),q=nearest(rivals,p)
+   const gap=dist(p,q),ahead=(q.x-p.x)*p.d
+   if(gap>3.25||gap<.96||ahead<.35||q.beat>0)return
+   alreadyTried=true
+   const {f,p:pass,ca,energy}=p.info
+   const willingness=.38+(ca-110)*.003+(f-pass)*.014+(energy-70)*.002
+   if(random()>clamp(willingness,.19,.74))return
+   const room=sign=>{
+     const target={x:p.x+1.6*p.d,z:p.z+sign*1.95}
+     return Math.min(9.6-Math.abs(target.z),...rivals.map(r=>dist(leadPoint(r,.25),target)))
+   }
+   const left=room(-1),right=room(1),side=left>right?-1:1
+   if(Math.max(left,right)<.9)return
+   const kind=skillChoice(f,pass,gap,Math.abs(p.z),random())
+   const duration=[.74,.88,.72,.82][kind]
+   const name=['바디 페인트','스텝오버','더블 터치','발바닥 끌기'][kind]
+   trick={p,q,side,kind,duration,at:clock,commit:false}
+   p.move=name;mode=name;nextTrick=clock+1.55
+   p.info.energy=Math.max(12,energy-.42)
+   stats[p.s].moves++;out(p,'· '+name+' 시도','skill')
+ }
+ function moveTarget(p){
+   const {side,kind,at,duration,q}=trick
+   const t=clamp((clock-at)/duration,0,1),fake=Math.sin(Math.PI*Math.min(1,t/.46))
+   const cut=Math.sin(Math.PI*clamp((t-.32)/.68,0,1))
+   p.lean=side*(cut*.23-fake*(kind===0?.46:.21))
+   p.sweep=kind===1?side*Math.sin(Math.PI*Math.min(1,t/.55)):kind===2?side*(cut-fake)*.7:0
+   if(t>.32&&!trick.commit){
+     trick.commit=true
+     const bite=.47+(p.info.ca-q.info.ca)*.003+(p.info.energy-q.info.energy)*.002
+     if(dist(p,q)<3&&random()<clamp(bite,.22,.74)){
+       q.vz-=side*1.8;q.beat=.35
+     }
+   }
+   const drive=t<.4?(kind===3?-1.2:.4):3.2
+   return [forward(p)+drive,p.z+side*(cut*3.4-fake*.65),t<.4?2.5:6.1]
+ }
+ function skillTouch(p){
+   const {at,duration,kind,side,q}=trick,t=(clock-at)/duration
+   if(t>=1){
+     if(forward(p)>forward(q)+.1&&dist(p,q)>1){
+       stats[p.s].beaten++;mode='돌파 성공';out(p,'· '+p.move+'로 수비를 따돌립니다','skill')
+     }else mode='볼 간수'
+     resetTrick();decision=held+.09;return
+   }
+   const cut=Math.sin(Math.PI*clamp((t-.31)/.69,0,1))
+   const fake=Math.sin(Math.PI*Math.min(t/.42,1))
+   ball.x=p.x+p.d*(.39+.23*cut-(kind===3?.61*fake:kind===1?.21*fake:0))
+   ball.z=clamp(p.z+side*(cut*.57-fake*[.06,.09,.41,.24][kind]),-9.95,9.95)
+ }
  function take(p,why){
+ resetTrick();alreadyTried=false
  if(attack!==p.s||why==='start'){turn=clock;chain=0;assist=null}
  if(p.i<0){
    clearPlay()
@@ -178,13 +258,14 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
  receivePlay(p,why)
  }
  function kickoff(s){
+ verdict=null;nextTrick=0
  clearPlay();ready=clock+.9
  all.forEach(p=>{
  const i=p.i
  p.x=p.d*[-18.65,-12,-12,-6,-6,p.s===s?-.52:-3.4][i+1]
  p.z=[0,-5,5,-6,6,0][i+1];p.vx=p.vz=p.kick=p.beat=p.dive=0
  })
- delay=0;restart=null;take(group[s][5],'start');Object.assign(ball,{x:0,z:0,y:.25})
+ delay=0;restart=null;take(group[s][5],'start');Object.assign(ball,{x:0,z:0,y:GROUND})
  }
  function stop(time,fn,label){clearPlay();delay=time;restart=fn;owner=null;flight=null;mode=label}
  function lane(a,b,p){
@@ -243,7 +324,8 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
  const aim=group[1-s][0].z>0?-1:1
  const error=(random()+random()-1)*(1.4+r*.18+(pressure<1.5?.85:0)+(11-info.f)*.086+(100-info.energy)*.01)
  const z=(random()<.77?aim:-aim)*1.13+error
- kick(p,d*20.5,z,15+random()*6,'shot',null,.25+random()*1.44)
+ kick(p,d*20,z,15+random()*6,'shot',null,.09+random()*.34)
+ flight.rise=Math.pow(random(),2.45)*(1.87+.055*r+(pressure<1.3?.44:0)-.04*(info.f-11))
  mode='슈팅';out(p,r>10?'중거리 슛!':held<.55?'논스톱 슛!':'골문을 노립니다!','shot');return
  }
  if(!afterTurn&&beginPlay(p))return
@@ -296,6 +378,7 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
      }else{x=Math.min(11.5,x);z=clamp(z,-7,7)}
    }
  }else if(flight?.to===p){x=flight.x*d;z=flight.z;cap=7}
+ else if(trick?.p===p){[x,z,cap]=moveTarget(p)}
  else if(combo){[x,z,cap]=combo}
  else if(p===owner&&play?.stage==='finish'){x=17.5;z=p.z*.56;cap=6.45}
  else if(p===owner){
@@ -340,11 +423,11 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
  teams[s].slice(5).forEach(q=>q.energy=Math.min(100,q.energy+dt*.43))
  }
  }
- function deadBall(s,corner,side){
+ function deadBall(s,corner,side,wait=.8){
  const p=corner||side?group[s].slice(1).sort((a,b)=>dist(a,ball)-dist(b,ball))[0]:group[s][0]
  const label=corner?'코너킥':side?'킥인':'골키퍼 재개'
  emit(sideName[s]+' · '+label,'restart',s)
- stop(.8,()=>{p.x=corner?p.d*19.1:side?clamp(ball.x,-18,18):-18*p.d;p.z=corner||side?Math.sign(ball.z)*9.35:0;p.vx=p.vz=0;take(p,'restart');assist=null;if(p.i>=0)decision=.55},label)
+ stop(wait,()=>{p.x=corner?p.d*19.1:side?clamp(ball.x,-18,18):-18*p.d;p.z=corner||side?Math.sign(ball.z)*9.35:0;p.vx=p.vz=0;take(p,'restart');assist=null;if(p.i>=0)decision=.55},label)
  }
  function loose(p){
  clearPlay()
@@ -354,23 +437,67 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
  if(keeper){p.kick=0;p.dive=side}
  attack=p.s;assist=null;mode='세컨드 볼'
  }
+ let verdict=null
+ function result(f,kind,z,y){
+   verdict={kind,z,y,d:f.by.d,at:clock,name:f.name}
+ }
+ function finishShot(f){
+   const {s,d}=f.by
+   if(!f.line&&ball.x*d>=20){
+     const u=(ball.x*d-20)/(d*f.vx)
+     const z=ball.z-u*f.vz,y=shotHeight(f,f.age-u)
+     const kind=goalPlane(z,y)
+     f.line={z,y,kind}
+     if(kind==='post'||kind==='bar'){
+       result(f,kind,z,y);stats[s].wood++
+       mode=kind==='bar'?'크로스바':'골포스트'
+       emit(f.name+' · '+mode+' 강타! 리바운드','wood',s)
+       Object.assign(ball,{x:d*19.75,z,y})
+       Object.assign(f,{kind:'loose',age:0,vx:-d*Math.abs(f.vx)*.53,vz:f.vz*.36-Math.sign(z)*2.1,bounce:y})
+       assist=null;return true
+     }
+   }
+   if(ball.x*d<20+BALL_R)return false
+   const {kind,z,y}=f.line
+   result(f,kind,z,y)
+   if(kind==='goal'){
+     stats[s].goals++
+     Object.assign(ball,{x:d*(20+BALL_R),z,y})
+     emit('⚽ '+sideName[s]+' 골! '+f.name+(assist&&assist!==f.name?' · 도움 '+assist:''),'goal',s)
+     stop(2.1,()=>kickoff(1-s),'GOAL')
+   }else{
+     stats[s].misses++
+     emit(f.name+' · '+(kind==='high'?'크로스바 위로 벗어납니다':'옆그물 바깥으로 빗나갑니다'),'miss',s)
+     deadBall(1-s,false,false,1.45)
+   }
+   return true
+ }
+ function settle(){
+   if(!verdict)return
+   const {kind,d,y,z,at}=verdict,t=clock-at
+   if(kind==='goal'){
+     const depth=t<.14?BALL_R+(.99-BALL_R)*(1-(1-t/.14)**2):.99-.34*(1-Math.exp(-5*(t-.14)))
+     ball.x=d*(20+depth);ball.z=z*(1-.12*Math.min(t*2,1));ball.y=GROUND+(y-GROUND)*Math.max(0,1-t*t*3.1)
+   }else if(kind==='wide'||kind==='high'){
+     ball.x=d*(20+BALL_R+2.32*(1-Math.exp(-4.5*t)))
+     ball.z=z+Math.sign(z)*(kind==='wide'?.75:0)*Math.min(1,t*2)
+     ball.y=Math.max(kind==='high'&&Math.abs(ball.x)<21.65?2.5:GROUND,y-4.9*t*t)
+   }
+ }
  function travel(){
  const f=flight,s=f.by.s,d=f.by.d
  f.age+=dt;ball.x+=dt*f.vx;ball.z+=dt*f.vz
- ball.y=.25+f.loft*Math.sin(Math.PI*Math.min(1,f.age/f.total))
+ ball.y=GROUND+f.loft*Math.sin(Math.PI*Math.min(1,f.age/f.total))
+ if(f.kind==='shot')ball.y=shotHeight(f,f.age)
+ if(f.bounce)ball.y=Math.max(GROUND,f.bounce-4.9*f.age*f.age)
  if(f.delivery){
    const u=clamp(f.age/f.total,0,1)
-   ball.y=f.delivery==='throw'?.25+1.02*(1-u)+4*f.loft*u*(1-u):.25+1.02*Math.max(0,1-u*3)**2
+   ball.y=f.delivery==='throw'?GROUND+(1.27-GROUND)*(1-u)+4*f.loft*u*(1-u):GROUND+(1.27-GROUND)*Math.max(0,1-u*3)**2
  }
  if(f.kind==='loose'){f.vx*=.975;f.vz*=.975}
- if(Math.abs(ball.x)>=20){
- if(f.kind==='shot'&&Math.abs(ball.z)<1.84&&ball.y<2.2){
- stats[s].goals++;ball.x=d*20.48
- emit('⚽ '+sideName[s]+' 골! '+f.name+(assist&&assist!==f.name?' · 도움 '+assist:''),'goal',s)
- stop(2.1,()=>kickoff(1-s),'GOAL')
- }else deadBall(1-s,ball.x*d<0,false)
- return
- }
+ if(f.kind==='shot'){
+   if(finishShot(f)||f.line)return
+ }else if(Math.abs(ball.x)>=20){deadBall(1-s,ball.x*d<0,false);return}
  if(Math.abs(ball.z)>10){deadBall(1-s,false,true);return}
  for(const p of all){
  if(p===f.by&&(f.delivery||f.age<.32)||p.beat>0||p.s===s&&f.kind==='shot')continue
@@ -381,6 +508,7 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
    :gk?1.1:p===f.to?1.32:f.kind==='shot'?.65:.68
  if(l>reach||ball.y>(gk?2.14:1.13))continue
  if(f.kind==='shot'){
+ result(f,gk?'save':'block',ball.z,ball.y)
  if(!gk){out(p,'몸으로 슛 차단!','block');loose(p);return}
  const record=stats[p.s]
  record.saves++
@@ -402,7 +530,8 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
  function step(){
  clock+=dt
  if(play&&clock>play.until)clearPlay()
- if(delay>0){delay-=dt;if(delay<=0)restart();return}
+ if(delay>0){if(verdict&&clock-verdict.at<2.15)settle();delay-=dt;if(delay<=0)restart();return}
+ if(verdict&&clock-verdict.at>2.2)verdict=null
  stats[attack].pos++
  movement()
  if(flight){travel();return}
@@ -413,15 +542,17 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
    if(held>=decision)distribute(p)
    return
  }
- ball.x=p.x+p.d*(p.back?-.46:.42+.13*Math.sin(clock*14));ball.z=p.z;ball.y=.25
+ ball.x=p.x+p.d*(p.back?-.46:.42+.13*Math.sin(clock*14));ball.z=p.z;ball.y=GROUND
+ if(!trick)tryMove(p)
+ if(trick)skillTouch(p)
  if(p.i>=0&&held>.28){
  const q=group[1-p.s].find(q=>q.beat<=0&&dist(q,ball)<(q.i<0?1.15:.96))
  if(q&&(!p.back||(q.x-p.x)*p.d<.05)&&random()<dt*(tactic(q.s)===1?3.1:2.5)){
  if(q.i<0||random()<clamp(.62+(q.info.ca-p.info.ca)*.003,.35,.86)){take(q,'steal');return}
  q.beat=.83;out(p,'압박을 벗겨냅니다','dribble')
  }}
- if(held>=decision)choose(p)
+ if(!trick&&held>=decision)choose(p)
  }
  kickoff(0)
- return {step,kickoff,all,ball,stats,get play(){return play},get mode(){return mode},get attack(){return attack},get owner(){return owner},get elapsed(){return clock}}
+ return {step,kickoff,all,ball,stats,get result(){return verdict},get play(){return play},get mode(){return mode},get attack(){return attack},get owner(){return owner},get elapsed(){return clock}}
 }
