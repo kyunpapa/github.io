@@ -78,7 +78,7 @@ async function savePhoto(file,id){
 function route(){
   const hash=location.hash.slice(1),m=hash.match(/^player[-/](\d+)$/),next=m&&P[+m[1]]?'player':hash==='squad'?'squad':'match'
   if(view==='match'&&next!=='match'&&running)pause()
-  view=next
+  view=next;document.documentElement.dataset.view=next
   setFull(sideways.matches&&view==='match')
   for(const id of ['match','squad','player'])$(id).hidden=id!==view
   document.querySelectorAll('[data-view]').forEach(a=>a.dataset.view===(view==='match'?'match':'squad')?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))

@@ -188,6 +188,9 @@ function arena(field){
  }
  ball.castShadow=true
  const shadow=b(0x7a5a30,0,.012,0,.15,.006,.13,orb)
+ // A short streak behind a struck ball, so a shot reads as a shot.
+ const trail=new T.Mesh(new T.CylinderGeometry(.12,.015,1,10,1,true),new T.MeshBasicMaterial({color:white,transparent:true,opacity:.55,depthWrite:false}))
+ trail.visible=false;scene.add(trail);const tail=[],up=new T.Vector3(0,1,0)
  const marker=new T.Mesh(new T.RingGeometry(.62,.72,48),new T.MeshBasicMaterial({color:white,side:T.DoubleSide,transparent:true,opacity:.95}))
  marker.rotation.x=-Math.PI/2;scene.add(marker)
  const arrows=[0x910012,0x26462c].map(color=>{
@@ -337,6 +340,11 @@ function arena(field){
  }
  for(const q of players)if(!q.mix)q.head.rotation.z=0
  follow.lerp(v,1-Math.exp(-3.2*dt))
+ if(live.flight?.kind==='shot'&&!live.flight.wind&&Math.abs(v.x)<20.2){
+   tail.push(v.clone());if(tail.length>9)tail.shift()
+   const from=tail[0],len=Math.min(2.6,from.distanceTo(v));trail.visible=len>.2
+   if(trail.visible){const dir=v.clone().sub(from).normalize();trail.position.copy(v).addScaledVector(dir,-len/2);trail.scale.set(1,len,1);trail.quaternion.setFromUnitVectors(up,dir)}
+ }else{tail.length=0;trail.visible=false}
  shadow.position.set(v.x,.012,v.z);shadow.scale.setScalar(1);shadow.scale.set(.15,.006,.13)
  // Broadcast camera: high on the halfway side, panning with play.
  const narrow=camera.aspect<1.25,x=T.MathUtils.clamp(follow.x,-15,15)
@@ -376,7 +384,7 @@ function arena(field){
  const width=field.clientWidth,height=field.clientHeight,placed=[];for(let {root,label,i} of [...players].sort((a,b)=>a.root.position.distanceToSquared(v)-b.root.position.distanceToSquared(v))){
  if(!root.visible){label.hidden=true;continue}
  const pt=root.position.clone();pt.y=2.02;pt.project(camera)
- label.style.left=(pt.x+1)*50+'%';let ly=(1-pt.y)*height/2,lx=(pt.x+1)*width/2;const overlaps=()=>placed.some(([x,y])=>Math.abs(x-lx)<(width<510?38:50)&&Math.abs(y-ly)<17);if(overlaps())ly-=17;label.style.top=ly+"px"
+ label.style.left=(pt.x+1)*50+'%';let ly=(1-pt.y)*height/2,lx=(pt.x+1)*width/2;const overlaps=()=>placed.some(([x,y])=>Math.abs(x-lx)<(width<510?52:56)&&Math.abs(y-ly)<17);if(overlaps())ly-=17;label.style.top=ly+"px"
  label.hidden=overlaps()||ly<16||Math.abs(pt.x)>.95||Math.abs(pt.y)>.93||(width<510&&i<0&&label.textContent!=='GK · 확보');if(!label.hidden)placed.push([lx,ly])
  }
  }

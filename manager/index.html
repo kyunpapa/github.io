@@ -5,8 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>할라피뇨 FC 매니저</title>
 <meta name="claude:search" content="할라피뇨 FC 풋살 매니저 게임. 그린 FC와 레드 FC의 선수를 교체하고 전술을 바꾸며 3D 경기를 지휘합니다. 선수단 능력치와 시즌 기록을 볼 수 있습니다.">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0f1712" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#0f1712">
 <meta name="description" content="할라피뇨 FC 선수들로 치르는 6대6 풋살 매니저 게임. 두 팀의 선발과 전술을 직접 정하고 3D 경기를 지휘하세요.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ko_KR">
@@ -27,7 +26,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="할라피뇨 FC">
-<link rel="stylesheet" href="style.css?v=fm30">
+<link rel="stylesheet" href="style.css?v=fm32">
 </head>
 <body>
 <header class="bar">
@@ -36,10 +35,10 @@
     <a href="#match" data-view="match">경기</a>
     <a href="#squad" data-view="squad">선수단</a>
   </nav>
-  <button class="quiet" id="help">도움말</button>
+  <button class="ask" id="help" aria-label="도움말">?</button>
 </header>
 
-<main id="match">
+<main id="match" data-tab="game">
   <section class="top" aria-label="점수판과 경기 진행">
     <div class="score">
       <div class="side"><img src="green.svg" alt="" width="44" height="44"><b>그린 FC</b></div>
@@ -51,12 +50,14 @@
       <button class="primary" id="play">킥오프</button>
       <button id="resultCard" hidden>결과 이미지</button>
       <button id="timeout">작전 시간</button>
-      <div class="seg" role="group" aria-label="진행 속도"><button data-speed="1" aria-pressed="true">1×</button><button data-speed="1.5" aria-pressed="false">1.5×</button><button data-speed="2" aria-pressed="false">2×</button><button data-speed="5" aria-pressed="false">5×</button></div>
+      <button id="speedCycle" aria-label="진행 속도 1.5배. 누르면 바뀝니다">1.5×</button>
+      <div class="seg" role="group" aria-label="진행 속도"><button data-speed="1" aria-pressed="false">1×</button><button data-speed="1.5" aria-pressed="true">1.5×</button><button data-speed="2" aria-pressed="false">2×</button><button data-speed="5" aria-pressed="false">5×</button></div>
     </div>
   </section>
   <div class="floor">
   <section class="play" aria-label="경기">
     <div class="scorers" id="scorers" hidden><ul></ul><ul></ul></div>
+    <div class="stage">
     <div id="field">
       <p id="loading">경기장을 준비하고 있습니다.</p>
       <canvas id="flat" hidden></canvas>
@@ -65,7 +66,7 @@
       <div class="hud" aria-hidden="true"><img src="green.svg" alt="" width="26" height="26"><b id="hudScore">0 : 0</b><img src="red.svg" alt="" width="26" height="26"><small id="hudTime"></small></div>
       <div class="hudBar">
         <button class="glass" id="hudPlay">킥오프</button>
-        <button class="glass" id="hudSpeed" aria-label="진행 속도 바꾸기">1×</button>
+        <button class="glass" id="hudSpeed" aria-label="진행 속도 바꾸기">1.5×</button>
         <button class="glass" id="shrink">나가기</button>
       </div>
       <button class="glass" id="expand">전체화면</button>
@@ -78,6 +79,8 @@
     </div>
     <div class="share" aria-hidden="true"><i id="shareBar"></i></div>
     <p class="now"><b id="phase">킥오프 전</b><span id="nowText"></span></p>
+    </div>
+    <div class="below">
     <div class="party" id="party" hidden>
       <div class="partyHead"><h2>골 세레머니</h2><label for="partyPlayer">선수</label><select id="partyPlayer"></select></div>
       <div class="chips" id="styles" role="group" aria-label="세레머니"></div>
@@ -87,6 +90,8 @@
       <button class="quiet" id="replay">골 다시보기</button>
       <button class="quiet" id="cele" aria-expanded="false" aria-controls="party">세레머니</button>
       <button class="quiet" id="reset" hidden>재경기</button>
+      <a class="quiet onlyPhone" href="#squad">선수단</a>
+      <button class="quiet onlyPhone" id="help2">도움말</button>
     </div>
     <section class="prep" id="prep" aria-labelledby="lPrep">
       <h2 id="lPrep">경기 준비</h2>
@@ -97,6 +102,7 @@
       </div>
     </section>
     <div id="preview" aria-live="polite" hidden></div>
+    </div>
   </section>
 
   <aside class="desk" id="desk" aria-label="감독석">
@@ -113,23 +119,36 @@
         <div id="effect" hidden></div>
         <div id="board"></div>
       </div>
-      <div class="pick" id="pick" aria-live="polite"></div>
-      <section class="shout" aria-labelledby="lShout">
+      <div class="dock">
+        <div class="pick" id="pick" aria-live="polite"></div>
+        <button class="advice" id="advice" hidden></button>
+        <h2 id="benchTitle">교체 명단</h2>
+        <div id="bench"></div>
+      </div>
+      <div id="shoutHome">
+      <section class="shout" id="shout" aria-labelledby="lShout">
         <div><h2 id="lShout">터치라인 지시</h2><small id="shoutTo"></small></div>
-        <div id="shouts"><button data-shout="praise">칭찬</button><button data-shout="cheer">격려</button><button data-shout="scold">질책</button></div>
+        <div id="shoutWho" role="group" aria-label="지시할 선수"></div>
+        <div id="shouts"><button data-shout="praise">칭찬<small>잘하고 있을 때</small></button><button data-shout="cheer">격려<small>지고 있거나 처졌을 때</small></button><button data-shout="scold">질책<small>부진할 때, 역효과 주의</small></button></div>
         <small id="shoutNote" aria-live="polite"></small>
       </section>
-      <h2>교체 명단</h2>
-      <div id="bench"></div>
+      </div>
       <label class="switch" id="aiRow"><span><b>AI에게 맡기기</b><small>레드 FC의 전술과 교체를 AI가 정합니다.</small></span><input type="checkbox" role="switch" id="ai"></label>
     </div>
   </aside>
 
   <section class="info">
-    <div><h2>경기 기록</h2><div id="stats"></div></div>
-    <div><h2>경기 중계</h2><div id="shot" hidden></div><ol id="log"></ol></div>
+    <div class="numbers"><h2>경기 기록</h2><div id="stats"></div></div>
+    <div class="feed"><h2>경기 중계</h2><div id="shot" hidden></div><ol id="log"></ol></div>
   </section>
   </div>
+  <div class="thumb" id="thumb" aria-label="빠른 지시"></div>
+  <nav class="tabs" id="tabs" aria-label="경기 화면">
+    <button data-tab="game" aria-pressed="true"><i class="ic tGame"></i>경기</button>
+    <button data-tab="plan" aria-pressed="false"><i class="ic tPlan"></i>전술</button>
+    <button data-tab="subs" aria-pressed="false"><i class="ic tSubs"></i>교체</button>
+    <button data-tab="stats" aria-pressed="false"><i class="ic tStats"></i>기록</button>
+  </nav>
 </main>
 
 <main id="squad" hidden></main>
@@ -148,6 +167,11 @@
   <footer><b id="count"></b><button id="clearPick">모두 불참</button><button class="primary" id="applyPick">편성 적용</button></footer>
 </dialog>
 
+<dialog id="sheet" aria-labelledby="lShout">
+  <header><div class="seg" id="sheetTeam" role="group" aria-label="지시할 팀"><button data-team="0">그린 FC</button><button data-team="1">레드 FC</button></div><span class="chip" id="shoutChip"></span><button class="quiet" data-close>닫기</button></header>
+  <div id="sheetBody"></div>
+</dialog>
+
 <dialog id="card" aria-labelledby="cardTitle">
   <header><h2 id="cardTitle" tabindex="-1" autofocus>결과 이미지</h2><button class="quiet" data-close>닫기</button></header>
   <div id="cardView"></div>
@@ -157,25 +181,34 @@
 <dialog id="guide" aria-labelledby="guideTitle">
   <header><h2 id="guideTitle" tabindex="-1" autofocus>도움말</h2><button class="quiet" data-close>닫기</button></header>
   <div class="prose">
-    <h3>경기 진행</h3>
-    <p>킥오프 전에 경기 시간을 전후반 각 3분에서 30분까지 정할 수 있습니다. 1×에서는 실제 1초가 경기 시계 5초입니다. 경기가 길수록 체력이 더 많이 떨어져 교체가 중요해집니다. 전술은 경기 중에도 바로 적용됩니다. 스페이스바로 경기를 멈추거나 이어갈 수 있습니다.</p>
+    <details name="help"><summary>경기 진행</summary>
+    <p>킥오프 전에 경기 시간을 전후반 각 3분에서 30분까지 정할 수 있습니다. 기본 배속은 1.5×이고 1×부터 5×까지 바꿀 수 있습니다. 1×에서는 실제 1초가 경기 시계 5초입니다. 경기가 길수록 체력이 더 많이 떨어져 교체가 중요해집니다. 전술은 경기 중에도 바로 적용됩니다. 스페이스바로 경기를 멈추거나 이어갈 수 있습니다.</p>
     <p>휴대폰을 가로로 돌리면 경기장이 전체화면으로 바뀝니다. '나가기'를 누르거나 세로로 돌리면 돌아옵니다.</p>
-    <h3>선수 교체</h3>
+    </details>
+    <details name="help"><summary>선수 교체</summary>
+    <p>컨디션이나 체력이 나쁜 선수가 있고 벤치에 더 나은 선수가 있으면 '추천 교체'가 나옵니다. 한 번 누르면 바로 바꿉니다.</p>
     <p>감독석 위의 탭에서 팀을 고르고, 전술판의 선수와 교체 명단의 선수를 차례로 누르세요. 경기 중에는 교체 대기에 들어갔다가 공이 터치라인을 넘으면 교체합니다. 골이 들어가거나 전반이 끝나도 바로 바뀝니다. 전술판의 두 선수를 누르면 자리가 곧바로 바뀝니다.</p>
-    <h3>명단으로 팀 편성</h3>
+    </details>
+    <details name="help"><summary>명단으로 팀 편성</summary>
     <p>단톡방 참석 명단을 복사해 '명단으로 팀 편성'에 붙여넣으면 이름을 찾아 넣습니다. 팀이 적혀 있으면 그대로 나누고, 없으면 실력과 포지션이 비슷하게 나눕니다. 불참이라고 적힌 이름은 뺍니다.</p>
-    <h3>결과 이미지</h3>
+    </details>
+    <details name="help"><summary>결과 이미지</summary>
     <p>경기가 끝나면 점수, 득점자, MOM을 담은 그림을 저장하거나 공유할 수 있습니다. MOM은 평점이 가장 높은 선수이고, 이긴 팀에 조금 유리합니다.</p>
-    <h3>컨디션</h3>
+    </details>
+    <details name="help"><summary>컨디션</summary>
     <p>경기마다 선수의 컨디션이 새로 정해집니다. 화살표가 위를 향할수록 좋고 아래를 향할수록 나쁩니다. 컨디션은 모든 능력에 영향을 주므로, 실력이 좋아도 화살표가 아래라면 교체를 고민해 보세요.</p>
-    <h3>터치라인 지시</h3>
+    </details>
+    <details name="help"><summary>터치라인 지시</summary>
     <p>경기 중에 칭찬, 격려, 질책으로 사기를 움직입니다. 칭찬은 평점이 높은 선수에게, 격려는 지고 있거나 컨디션과 사기가 나쁜 선수에게 잘 통합니다. 질책은 부진한 선수를 깨울 수 있지만 위축시킬 수도 있고, 잘하는 선수를 질책하면 사기가 떨어집니다. 전술판에서 선수를 먼저 고르면 그 선수에게만 말하고 효과가 더 큽니다. 한 번 지시하면 경기 시계로 1분을 기다려야 하고, 같은 말을 되풀이하면 효과가 줄어듭니다.</p>
-    <h3>전술</h3>
+    </details>
+    <details name="help"><summary>전술</summary>
     <p>강한 압박은 상대 진영부터 따라붙고 사이드라인에서 두 명이 가둡니다. 체력이 빨리 줄어듭니다. 역습은 물러서서 기다리다 공을 빼앗으면 두 명이 바로 침투합니다. 점유는 짧은 패스를 늘리고 슛을 아낍니다. 경기 중에 전술을 바꾸면 바꾸기 전과 후의 수치를 감독석에서 비교해 보여주고, 2분 뒤 중계에도 알려줍니다. 수치는 모두 그 경기에서 잰 값입니다.</p>
     <p>피보 중심은 전방 공격수가 등을 지고 받아 내주거나 돌아섭니다. 파라 중심은 측면에 준 선수가 수비 뒤로 뛰어 라인 패스를 받습니다.</p>
-    <h3>골 세레머니</h3>
+    </details>
+    <details name="help"><summary>골 세레머니</summary>
     <p>킥오프 전이나 일시정지 중에 세레머니를 누르면 20가지를 경기장에서 미리 볼 수 있습니다. 선수를 고르면 그 선수가 골을 넣을 때마다 정한 동작을 합니다. 세레머니 동안에는 경기 시계가 멈춥니다.</p>
-    <h3>움직임에 참고한 자료</h3>
+    </details>
+    <details name="help"><summary>움직임에 참고한 자료</summary>
     <ul>
       <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7393767/">엘리트 풋살 경기의 활동량</a>: 속도 구간과 가속 횟수</li>
       <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7506966">스페인 리그 위치 추적 분석</a>: 최고 속도와 최대 가감속</li>
@@ -186,22 +219,24 @@
       <li><a href="https://fifatrainingcentre.com/media/native/community-area-document/resources/futsal/FIFA_GFD_Futsal_Coaching_Manual_EN.pdf">FIFA 풋살 지도서</a></li>
     </ul>
     <p>6대6 배치와 세부 수치는 게임에 맞춘 설정입니다. 파울과 카드는 없습니다.</p>
-    <h3>능력치</h3>
+    </details>
+    <details name="help"><summary>능력치</summary>
     <p><a href="https://dotolee-lab.github.io/jalapenoFC/">할라피뇨FC 팀관리</a>의 공개 기록(2026년 12월 20일까지 56경기)으로 계산한 팀 내 상대평가입니다. 1~20점이고 11점이 팀 평균입니다. 골, 도움, 전적, 출전 경기의 실점, 공격포인트를 올린 날, 소화한 경기 수, MOM을 씁니다.</p>
     <p>출전이 30경기보다 적으면 범위로 표시합니다. 주력, 순간 속도, 민첩성, 몸싸움은 기록이 없어 모두 8–14로 두고 경기에서는 11로 계산합니다. 드리블이 좋은 선수는 직접 몰고 들어가고, 몸싸움이 센 선수는 공을 더 잘 지키는 식으로 능력치마다 플레이가 달라집니다. CA는 포지션별 가중 평균에 가장 잘 맞는 역할의 점수를 더한 200점 만점입니다.</p>
+    </details>
   </div>
 </dialog>
 
-<script src="players.js?v=fm30"></script>
-<script src="engine.js?v=fm30"></script>
-<script src="celebrations.js?v=fm30"></script>
-<script src="coaching.js?v=fm30"></script>
-<script src="club.js?v=fm30"></script>
-<script src="tactics.js?v=fm30"></script>
-<script src="app.js?v=fm30"></script>
-<script src="views.js?v=fm30"></script>
+<script src="players.js?v=fm32"></script>
+<script src="engine.js?v=fm32"></script>
+<script src="celebrations.js?v=fm32"></script>
+<script src="coaching.js?v=fm32"></script>
+<script src="club.js?v=fm32"></script>
+<script src="tactics.js?v=fm32"></script>
+<script src="app.js?v=fm32"></script>
+<script src="views.js?v=fm32"></script>
 <script src="three.min.js"></script>
-<script src="arena.js?v=fm30"></script>
+<script src="arena.js?v=fm32"></script>
 <script>boot()</script>
 </body>
 </html>

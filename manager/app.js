@@ -7,7 +7,7 @@ const STYLES=[['균형','하프라인 근처에서 압박을 시작하고 체력
 const PATTERNS=[['auto','자유',''],['pivot','피보','전방 공격수가 등을 지고 받아 내주거나 돌아섭니다.'],['para','파라','측면에 준 선수가 수비 뒤로 뛰어 라인 패스를 받습니다.']]
 const plans=[0,1].map(()=>({shape:0,style:0,pattern:'auto'}))
 let teams=[[],[]],sim,stage=null,desk=0,picked=null,lastSwap=null,aiCoral=false,aiStyle=0
-let k=0,half=false,running=false,speed=1,carry=0,clockAt=0,replay=null,reel=[],frames=[],before=null
+let k=0,half=false,running=false,speed=1.5,carry=0,clockAt=0,replay=null,reel=[],frames=[],before=null
 let goals=[],armed=0
 let waiting=[],shoutAt=[-9999,-9999],said=['','']
 const ARROW='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13.4V3M3.4 7.4 8 2.8l4.6 4.6"/></svg>'
@@ -64,6 +64,7 @@ function comment(msg,event,side){
     const p=teams[side].find(p=>p.name===sim.result.name),help=msg.match(/도움 (.+)$/)?.[1]
     if(p)msg=TEAM[side].slice(0,2)+' · '+nick(p)+' '+p.name+', 골!'+(help?' 도움 '+help:'')
   }
+  if(event==='shot'&&k)flash(sim.flight?.name?sim.flight.name+' 슛!':'슛!',16)
   const key=['goal','miss','wood','catch','parry','block','shot','turn','skill','pattern'].includes(event)
   if(key||k-quietSince>70){log(msg.replace(/⚽ /,''),event==='goal'?'goal':'',side);quietSince=k}
 }
@@ -71,7 +72,7 @@ function comment(msg,event,side){
 /* ---------- match loop ---------- */
 function snapshot(){
   const all=sim.all.map(({x,z,vx,vz,ax,az,kick,dive,name,back,lean,sweep,move,heading,foot,prep,power,info})=>({x,z,vx,vz,ax,az,kick,dive,name,back,lean,sweep,move,heading,foot,prep,power,no:info.no,cond:info.cond}))
-  return {all,ball:{...sim.ball},result:sim.result,elapsed:sim.elapsed,attack:sim.attack,owner:all[sim.all.indexOf(sim.owner)],play:null}
+  return {all,ball:{...sim.ball},result:sim.result,elapsed:sim.elapsed,attack:sim.attack,flight:sim.flight?{kind:sim.flight.kind,wind:!!sim.flight.wind}:null,owner:all[sim.all.indexOf(sim.owner)],play:null}
 }
 const place=()=>({all:sim.all.map(p=>({x:p.x,z:p.z})),ball:{...sim.ball}})
 function start(){
@@ -112,7 +113,7 @@ function restart(){
 }
 // Before kick-off the AI also looks at who is having a bad day.
 function aiPick(){
-  const a=teams[1],worth=p=>p.ca+9*CONDITIONS[p.cond].lift
+  const a=teams[1]
   for(let i=0;i<5;i++){
     let best=-1;a.forEach((p,n)=>{if(n>4&&p.pos===slots(1)[i]&&worth(p)>worth(a[i])+6&&(best<0||worth(p)>worth(a[best])))best=n})
     if(best>=0){log('레드 FC, 컨디션을 보고 '+a[i].name+' 대신 '+a[best].name+' 선발');[a[i],a[best]]=[a[best],a[i]]}
@@ -206,6 +207,56 @@ function renderNext(){
   const html=sim.subbing?'<small>교체 중</small><b>'+sim.subs.map(v=>v.out.name+' → '+v.inn.name).join(', ')+'</b>':w?'<small>다음 교체'+(waiting.length>1?' '+waiting.length+'명':'')+'</small><b><i class="dot s'+w.s+'"></i>'+w.out.name+' → '+w.inn.name+'</b>':'<small>교체 대기 없음</small><b class="calm"><i class="dot s'+desk+'"></i>체력 최저 '+low.name+' '+Math.round(low.energy)+'%</b>'
   if(el.dataset.now!==html){el.dataset.now=html;el.innerHTML=html}
 }
+/* ---------- best change on offer ---------- */
+// What a player is worth right now: ability, today's condition and how much is left in the legs.
+const worth=p=>p.ca+13*CONDITIONS[p.cond].lift-(k?Math.max(0,70-p.energy)*.9:0)
+function suggest(s){
+  if(s&&aiCoral||k===TOTAL||replay!==null)return null
+  const a=teams[s],roles=slots(s);let best=null
+  for(let i=0;i<5;i++){
+    const out=a[i]
+    if(out.cond>1&&!(k&&out.energy<58)||waiting.some(w=>w.out===out))continue
+    a.slice(5).forEach(inn=>{
+      if(waiting.some(w=>w.inn===inn)||inn.cond<2)return
+      const gain=worth(inn)-worth(out)-(inn.pos===roles[i]?0:14)
+      if(gain>5&&(!best||gain>best.gain))best={s,out,inn,gain}
+    })
+  }
+  return best
+}
+function takeAdvice(s=desk){
+  const b=suggest(s);if(!b)return
+  if(k>0&&!half)queueSub(s,b.out,b.inn)
+  else{const was=desk;desk=s;swap(teams[s].indexOf(b.out),teams[s].indexOf(b.inn));desk=was;picked=null;render()}
+}
+const arrowName=p=>arrow(p)+p.name
+function renderAdvice(){
+  const el=$('advice'),b=picked===null?suggest(desk):null
+  el.hidden=!b;if(!b)return
+  const html='<small>추천 교체</small><b>'+arrowName(b.out)+'<i class="ic to"></i>'+arrowName(b.inn)+'</b>'
+  if(el.dataset.now!==html){el.dataset.now=html;el.innerHTML=html;el.setAttribute('aria-label','추천 교체, '+b.out.name+' 대신 '+b.inn.name)}
+}
+/* ---------- phone layout: tabs, thumb buttons, shout sheet ---------- */
+const phone=matchMedia('(max-width:679px)')
+function setTab(name,focus){
+  $('match').dataset.tab=name;$('tabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===name))
+  if(picked!==null&&name!=='subs'){picked=null;render()}
+  renderThumb();if(phone.matches)scrollTo(0,0)
+}
+const wait=s=>Math.max(0,Math.ceil((SHOUT_GAP-(k-shoutAt[s]))/8))
+// Two buttons within reach of the thumb. What they do follows the match.
+function renderThumb(){
+  const el=$('thumb');if(!phone.matches)return
+  const done=k===TOTAL,live=k>0&&!done,s=desk,b=suggest(s),w=waiting.find(w=>w.s===s),left=live?wait(s):0,ai=s&&aiCoral
+  const btn=(act,small,big,cls='',off='')=>'<button data-act="'+act+'" class="'+cls+'"'+off+'><small>'+small+'</small><b>'+big+'</b></button>',dot='<i class="dot s'+s+'"></i>'
+  const html=done?btn('card','단톡방에 공유','결과 이미지','primary')+btn('again','같은 팀으로','다시 경기하기')
+    :!live?btn('play','준비됐다면','킥오프','primary')+(b?btn('advice',dot+'추천 교체',arrowName(b.out)+'<i class="ic to"></i>'+b.inn.name):btn('subs',dot+'선발 확인','교체 탭 열기'))
+    :btn('shout',dot+'터치라인 지시',ai?'AI가 지휘 중':left?left+'초 뒤 가능':'지금 가능',left||ai?'':'ready',ai?' disabled':'')+(half?btn('play','하프타임','후반 시작','primary'):w?btn('subs',dot+'공이 나가면 교체',w.out.name+'<i class="ic to"></i>'+w.inn.name):b?btn('advice',dot+'추천 교체',arrowName(b.out)+'<i class="ic to"></i>'+b.inn.name):btn('subs',dot+'선수 교체','명단 보기'))
+  if(el.dataset.now!==html){el.dataset.now=html;el.innerHTML=html}
+}
+function openShout(){$('sheetBody').append($('shout'));$('sheet').showModal();render()}
+$('sheet').addEventListener('close',()=>{$('shoutHome').append($('shout'));picked=null;render()})
+phone.addEventListener('change',()=>{if($('sheet').open)$('sheet').close();setTab('game')})
 /* ---------- coaching desk ---------- */
 const SPOTS={
   '2-2-1':[[30,74],[70,74],[20,45],[80,45],[50,17]],
@@ -294,13 +345,17 @@ function shout(s,kind,list=teams[s].slice(0,5)){
 }
 function say(kind){
   if(!editable())return
-  shout(desk,kind,audience());render();$('shouts').querySelector('[data-shout="'+kind+'"]')?.focus({preventScroll:true})
+  shout(desk,kind,audience());render();if($('sheet').open)setTimeout(()=>$('sheet').open&&$('sheet').close(),900);else $('shouts').querySelector('[data-shout="'+kind+'"]')?.focus({preventScroll:true})
 }
 function renderShout(){
   const one=picked!==null&&picked<5?teams[desk][picked]:null,left=SHOUT_GAP-(k-shoutAt[desk]),live=k>0&&k<TOTAL,ready=live&&left<=0&&editable()
   $('shoutTo').textContent=one?one.name+'에게':'뛰는 선수 모두에게'
   $('shouts').querySelectorAll('button').forEach(b=>b.disabled=!ready)
-  $('shoutNote').textContent=!live?(k?'경기가 끝났습니다.':'킥오프하면 지시할 수 있습니다.'):desk&&aiCoral?'AI가 지시하고 있습니다.':left>0?(said[desk]?said[desk]+'. ':'')+'다음 지시까지 '+Math.ceil(left/8)+'초':'전술판에서 선수를 고르면 그 선수에게만 말합니다.'
+  const chip=$('shoutChip');chip.className='chip '+(ready?'ok':'hold');chip.textContent=!live?'경기 전':ready?'지금 가능':desk&&aiCoral?'AI 지휘':Math.ceil(left/8)+'초 남음'
+  $('sheetTeam').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.team===desk))
+  const who='<button data-who="" aria-pressed="'+!one+'">모두</button>'+teams[desk].slice(0,5).map((p,i)=>'<button data-who="'+i+'" aria-pressed="'+(p===one)+'">'+arrow(p)+p.name+'</button>').join('')
+  if($('shoutWho').dataset.now!==who){$('shoutWho').dataset.now=who;$('shoutWho').innerHTML=who}
+  $('shoutNote').textContent=!live?(k?'경기가 끝났습니다.':'킥오프하면 지시할 수 있습니다.'):desk&&aiCoral?'AI가 지시하고 있습니다.':left>0?(said[desk]?said[desk]+'. ':'')+'다음 지시까지 '+Math.ceil(left/8)+'초':one?one.name+' 선수에게만 말합니다. 효과가 더 큽니다.':'선수를 고르면 그 선수에게만 말합니다.'
 }
 function undo(){if(!lastSwap)return;const {i,j}=lastSwap;swap(i,j,true);if(k)log(TEAM[desk]+' 교체 취소');lastSwap=null;render()}
 function renderDesk(){
@@ -350,15 +405,17 @@ function energy(){
   $('board').querySelectorAll('button').forEach((el,i)=>{
     const p=a[i],r=p.react&&steps<p.react.until?p.react:null
     el.children[2].textContent=r?r.word:waiting.some(w=>w.out===p)?'교체 대기':p.pos!==roles[i]?'원래 '+p.pos:roles[i]
+    el.setAttribute('aria-label',roles[i]+' 자리, '+p.name+', 체력 '+Math.round(p.energy)+'%, 컨디션 '+CONDITIONS[p.cond].name)
     el.classList.toggle('glad',!!r?.good);el.classList.toggle('hurt',!!r&&!r.good)
   })
-  renderShout();renderEffect();renderNext()
+  renderShout();renderEffect();renderNext();renderAdvice();renderThumb()
   $('board').querySelectorAll('button i').forEach((el,i)=>{el.style.setProperty('--e',a[i].energy+'%');el.style.setProperty('--c',tokenColor(a[i].energy))})
   $('bench').querySelectorAll('u').forEach((el,i)=>{const e=a[i+5]?.energy??0;el.style.setProperty('--e',e+'%');el.style.setProperty('--c',energyColor(e))})
 }
 function render(){
   if(!sim)return
   const done=k===TOTAL
+  document.documentElement.classList.toggle('live',k>0&&!done);document.documentElement.classList.toggle('over',done)
   $('play').textContent=done?'다시 경기하기':running?'일시정지':half?'후반 시작':k?'계속하기':'킥오프'
   $('hudPlay').textContent=$('play').textContent
   $('timeout').hidden=!k||done;$('timeout').disabled=!running
@@ -520,6 +577,11 @@ function setCamera(v){
 /* ---------- events ---------- */
 $('play').onclick=toggle
 $('timeout').onclick=()=>{pause();log('작전 시간');if(matchMedia('(max-width:1060px)').matches)$('desk').scrollIntoView({behavior:'smooth'})}
+$('advice').onclick=()=>takeAdvice()
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.tab)}
+$('thumb').onclick=e=>{const act=e.target.closest('button')?.dataset.act;if(act==='play'||act==='again')toggle();else if(act==='card')openCard();else if(act==='advice')takeAdvice();else if(act==='subs')setTab('subs');else if(act==='shout')openShout()}
+$('sheetTeam').onclick=e=>{const b=e.target.closest('button');if(b)selectDesk(+b.dataset.team)}
+$('shoutWho').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=b.dataset.who;picked=i===''?null:+i;render();$('shoutWho').querySelector('[data-who="'+i+'"]').focus()}
 $('replay').onclick=()=>{running=false;replay=replay===null?0:null;clockAt=performance.now();render()}
 $('cele').onclick=()=>openParty($('party').hidden)
 $('partyPlayer').onchange=()=>{demo=null;renderParty()}
@@ -532,10 +594,10 @@ $('assign').onclick=()=>{$('rollNote').textContent='';assignment=P.map(p=>p.n?te
 $('pool').onclick=e=>{const b=e.target.closest('button');if(!b)return;const {id,side}=b.dataset;assignment[+id]=+side;drawPool();$('pool').querySelector('[data-id="'+id+'"][data-side="'+side+'"]').focus()}
 $('clearPick').onclick=()=>{assignment=P.map(p=>p.n?-1:null);drawPool()}
 $('applyPick').onclick=()=>{teams=[0,1].map(s=>orderTeam(P.filter(p=>p.n&&assignment[p.id]===s),s));$('picker').close();start()}
-$('help').onclick=()=>{$('guide').showModal();$('guide').querySelector('.prose').scrollTop=0}
+$('help').onclick=$('help2').onclick=()=>{$('guide').showModal();$('guide').querySelector('.prose').scrollTop=0}
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close())
 document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)d.close()}))
-function setSpeed(v){speed=v;document.querySelectorAll('[data-speed]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.speed===v));$('hudSpeed').textContent=v+'×';renderLength()}
+function setSpeed(v){speed=v;document.querySelectorAll('[data-speed]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.speed===v));$('hudSpeed').textContent=$('speedCycle').textContent=v+'×';$('speedCycle').setAttribute('aria-label','진행 속도 '+v+'배. 누르면 바뀝니다');renderLength()}
 document.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>setSpeed(+b.dataset.speed))
 document.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>setCamera(b.dataset.cam))
 $('routes').onclick=()=>{const on=$('routes').getAttribute('aria-pressed')!=='true';$('routes').setAttribute('aria-pressed',on);if(stage)stage.routes=on}
@@ -575,7 +637,7 @@ sideways.addEventListener('change',()=>setFull(sideways.matches&&!document.query
 $('expand').onclick=()=>{setFull(true);document.documentElement.requestFullscreen?.({navigationUI:'hide'}).catch(()=>{})}
 $('shrink').onclick=()=>setFull(false)
 $('hudPlay').onclick=toggle
-$('hudSpeed').onclick=()=>{const all=[1,1.5,2,5];setSpeed(all[(all.indexOf(speed)+1)%all.length])}
+$('hudSpeed').onclick=$('speedCycle').onclick=()=>{const all=[1,1.5,2,5];setSpeed(all[(all.indexOf(speed)+1)%all.length])}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)pause()})
 document.addEventListener('keydown',e=>{
   if(e.code!=='Space'||view!=='match'||document.querySelector('dialog[open]')||e.target.closest('button,input,select,a,[role=spinbutton]'))return
