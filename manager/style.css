@@ -270,6 +270,10 @@ dialog>footer b{flex:1;font-size:14px}
   .transport .primary{flex:1 0 100%;min-height:50px}
   .transport>button:not(.primary):not(.quiet){flex:1}
   .transport .gap{display:none}
+  .transport .seg{display:flex;flex:1 0 100%;order:-1}.transport .seg>*{flex:1;padding:0}
+  .transport .primary{order:-2}
+  .transport button{min-width:max-content}
+  .side b,.brand span{white-space:nowrap}
   .transport .quiet{flex:1;padding:0 4px}
   .info{grid-template-columns:1fr}
   .head h1{font-size:28px;flex-basis:100%}
@@ -281,4 +285,11 @@ dialog>footer b{flex:1;font-size:14px}
   .cols,.pair{grid-template-columns:1fr;gap:24px}
   .radar{margin:auto}
   .choice .seg>*{padding:0 10px}
+}
+@media(max-width:380px){
+  .bar{gap:6px;padding:10px 12px}
+  .brand{gap:7px}.brand span{font-size:15px}
+  .bar .seg>*{padding:0 9px}.bar>.quiet{padding:0 4px}
+  .lens .seg>*{padding:0 7px}
+  .side{gap:6px;font-size:15px}.side img{width:28px;height:28px}#score{font-size:32px}.score{gap:8px}
 }
