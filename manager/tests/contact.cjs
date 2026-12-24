@@ -9,12 +9,21 @@ for(let i=0;i<6;i++){
  const teams=[0,1].map(s=>roles.map((pos,j)=>({name:s+'-'+j,pos,ca:120,p:12,f:13,energy:100})))
  const sim=matchEngine(teams,()=>roles,s=>(s+i)%4,()=>{},rng)
  for(let k=0;k<9600;k++){
-   if(k===4800)sim.kickoff(1)
+   if(k===4800){
+     const score=sim.stats.map(s=>s.goals)
+     sim.secondHalf()
+     assert.deepEqual(sim.stats.map(s=>s.goals),score)
+     assert.equal(sim.owner.s,1)
+     assert.ok(sim.all.every(p=>p.x*p.d<0))
+   }
+   assert.equal(sim.direction(0),k<4800?1:-1)
+   assert.equal(sim.direction(1),-sim.direction(0))
    const wasPreparing=!!sim.flight?.wind
    sim.step()
    const f=sim.flight
    if(!wasPreparing||f?.wind)continue
    assert.ok(f&&f.age===0)
+   if(f.kind==='shot')assert.ok(f.vx*sim.direction(f.by.s)>0)
    const p=f.by,dx=sim.ball.x-p.x,dz=sim.ball.z-p.z
    const sin=Math.sin(p.heading),cos=Math.cos(p.heading)
    assert.ok(Math.abs(sin*f.vz-cos*f.vx)<1e-7&&sin*f.vx+cos*f.vz>0)

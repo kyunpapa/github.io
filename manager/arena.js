@@ -277,7 +277,7 @@ function arena(field){
  head.rotation.x=(carrier===p?.28:.06)-torso.rotation.x*.58
  for(let {leg,knee,foot,arm,elbow,sign} of limbs){
    const swing=sign*Math.sin(phase),strike=sign===p.foot?kick:0
-   const sweep=(p.sweep||0)*(side?-1:1)
+   const sweep=(p.sweep||0)*(p.d??(side?-1:1))
    const sidestep=Math.max(0,sign*sweep)
    const bend=.14+crouch*3.4+moving*.1+(.12*moving+run*1.05)*Math.max(0,sign*Math.cos(phase))
    leg.rotation.z=sign*(.045+crouch*1.85+sidestep*.63)+shuffle*Math.sin(phase+(sign>0?0:.9))*Math.sign(aside)*.6

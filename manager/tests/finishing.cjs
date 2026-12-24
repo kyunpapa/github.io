@@ -15,7 +15,7 @@ for(let m=0;m<32;m++){
  const teams=[0,1].map(()=>roles.map((pos,i)=>({name:'P'+i,pos,f:8+i*2,p:16-i*2,ca:110,energy:100})))
  const sim=matchEngine(teams,()=>roles,s=>(m+s)%4,()=>{},()=> (seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296)
  for(let i=0;i<9600;i++){
-   if(i===4800)sim.kickoff(1)
+   if(i===4800)sim.secondHalf()
    sim.step()
    if(sim.owner?.move)moves.add(sim.owner.move)
    const r=sim.result

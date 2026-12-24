@@ -12,7 +12,7 @@ for(const focus of ['pivot','para']){
   const teams=[0,1].map(()=>roles.map((pos,i)=>({name:'P'+i,pos,f:12,p:11,ca:110,energy:100})))
   const sim=engine(teams,()=>roles,()=>0,()=>{},random,()=>focus)
   for(let i=0;i<9600;i++){
-   if(i===4800)sim.kickoff(1)
+   if(i===4800)sim.secondHalf()
    sim.step()
    const c=sim.play
    if(!c)continue

@@ -13,7 +13,7 @@ for(let game=0;game<games;game++){
   const sim=engine(teams,()=>roles,s=>s?game%4:Math.floor(game/4)%4,()=>{},random)
   let release=null,held=0
   for(let frame=0;frame<9600;frame++){
-    if(frame===4800){sim.kickoff(1);release=null;held=0}
+    if(frame===4800){sim.secondHalf();release=null;held=0}
     const before=sim.owner
     sim.step()
     const after=sim.owner

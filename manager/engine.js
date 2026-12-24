@@ -307,6 +307,15 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
  receivePlay(p,why)
  if(why==='steal')counter(p)
  }
+ // Change ends only at half-time. Goal restarts keep the current direction.
+ function secondHalf(){
+   flow.x=flow.z=0
+   for(const p of all){
+     p.d=p.s?1:-1
+     p.round=null;p.safe=p.through=-9;p.solo=0;p.back=false
+   }
+   kickoff(1)
+ }
  function kickoff(s){
  verdict=null;nextTrick=0
  clearPlay();ready=clock+.9
@@ -993,7 +1002,7 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
        if(t>=1){v.clap=0;exchange(v)}
      }else{
        // The new man runs on; the other walks to the bench.
-       stride(g,v.x+(v.s?1:-1)*.8,13.6,2.1)
+       stride(g,v.x-p.d*.8,13.6,2.1)
        if(v.stage==='on'){stride(p,v.x*.92,7.2,top(p)*.9);if(p.z<8.3){v.stage='done';p.next=0}}
      }
      if(v.stage!=='done')busy=true
@@ -1152,5 +1161,5 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
  if(!trick&&held>=decision)choose(p)
  }
  kickoff(0)
- return {step,kickoff,all,ball,stats,get flight(){return flight},get result(){return verdict},get play(){return play},get party(){return scene?.style?{p:scene.p,style:scene.style,t:scene.pose?clock-scene.pose:-1,since:clock-scene.at}:null},skip(){if(scene?.style)delay=Math.min(delay,.05);else if(scene?.subs)skipSubs()},substitute,get subs(){return scene?.subs??null},get subbing(){return !!scene?.subs?.some(v=>v.stage!=='done')},get touch(){return !!scene?.touch},get mode(){return mode},get attack(){return attack},get owner(){return owner},get elapsed(){return clock}}
+ return {step,kickoff,secondHalf,direction:s=>group[s][0].d,all,ball,stats,get flight(){return flight},get result(){return verdict},get play(){return play},get party(){return scene?.style?{p:scene.p,style:scene.style,t:scene.pose?clock-scene.pose:-1,since:clock-scene.at}:null},skip(){if(scene?.style)delay=Math.min(delay,.05);else if(scene?.subs)skipSubs()},substitute,get subs(){return scene?.subs??null},get subbing(){return !!scene?.subs?.some(v=>v.stage!=='done')},get touch(){return !!scene?.touch},get mode(){return mode},get attack(){return attack},get owner(){return owner},get elapsed(){return clock}}
 }

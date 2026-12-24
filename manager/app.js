@@ -54,7 +54,7 @@ function comment(msg,event,side){
   }
   if(event==='turn'&&k){
     // A ball won because of the plan is worth saying out loud.
-    const style=styleOf(side),up=sim.ball.x*(side?-1:1),who=msg.match(/· (\S+) /)?.[1]||''
+    const style=styleOf(side),up=sim.ball.x*sim.direction(side),who=msg.match(/· (\S+) /)?.[1]||''
     brokeAt[side]=steps
     if(style===1&&up>-1)msg=TEAM[side].slice(0,2)+' · 압박 성공! '+who+', '+(up>8?'상대 골문 앞':'높은 곳')+'에서 탈취'
     else if(style===2)msg=TEAM[side].slice(0,2)+' · '+who+' 탈취, 역습 출발'
@@ -71,7 +71,7 @@ function comment(msg,event,side){
 
 /* ---------- match loop ---------- */
 function snapshot(){
-  const all=sim.all.map(({x,z,vx,vz,ax,az,kick,dive,name,back,lean,sweep,move,heading,foot,prep,power,info})=>({x,z,vx,vz,ax,az,kick,dive,name,back,lean,sweep,move,heading,foot,prep,power,no:info.no,cond:info.cond}))
+  const all=sim.all.map(({d,x,z,vx,vz,ax,az,kick,dive,name,back,lean,sweep,move,heading,foot,prep,power,info})=>({d,x,z,vx,vz,ax,az,kick,dive,name,back,lean,sweep,move,heading,foot,prep,power,no:info.no,cond:info.cond}))
   return {all,ball:{...sim.ball},result:sim.result,elapsed:sim.elapsed,attack:sim.attack,flight:sim.flight?{kind:sim.flight.kind,wind:!!sim.flight.wind}:null,owner:all[sim.all.indexOf(sim.owner)],play:null}
 }
 const place=()=>({all:sim.all.map(p=>({x:p.x,z:p.z})),ball:{...sim.ball}})
@@ -86,7 +86,7 @@ function run(){
   demo=null
   if(k>=TOTAL)return
   if(!k){cancelPreview();if(aiCoral)aiPick();log('전반 킥오프, 그린 FC 공. 전후반 각 '+halfMinutes+'분')}
-  if(half){sim.kickoff(1);before=place();frames=[];half=false;log('후반 킥오프, 레드 FC 공')}
+  if(half){half=false;log('후반 킥오프, 레드 FC 공')}
   replay=null;running=true;clockAt=performance.now();render()
 }
 function pause(){running=false;render()}
@@ -153,7 +153,11 @@ function tick(){
     half=k===HALF;running=false;bannerUntil=0;picked=null
     if(half)P.forEach(p=>p.energy=Math.min(100,p.energy+15))
     flushSubs()
-    log(half?'전반 종료. 모든 선수의 체력이 15 회복됩니다.':'경기 종료 '+sim.stats.map(s=>s.goals).join(' : '));render()
+    if(half){
+      sim.secondHalf()
+      before=place();frames=[];carry=0
+    }
+    log(half?'전반 종료. 양 팀이 진영을 바꿉니다. 모든 선수의 체력이 15 회복됩니다.':'경기 종료 '+sim.stats.map(s=>s.goals).join(' : '));render()
   }
 }
 function loop(now){
@@ -173,7 +177,7 @@ function loop(now){
       if(Math.floor(k/40)!==Math.floor(was/40))energy()
     }
     if(demo&&(now-demo.at)/1000>4.3)demo=null
-    shot=demo?demoShot(now):{live:sim,before,alpha:running?Math.min(1,carry/.025):1,started:k>0,scale:speed,quiet:k===TOTAL||half}
+    shot=demo?demoShot(now):{live:sim,before,alpha:running?Math.min(1,carry/.025):1,started:k>0&&!half,scale:speed,quiet:k===TOTAL||half}
   }
   flat?drawFlat(shot):stage?.draw(now,shot)
 }
@@ -190,7 +194,7 @@ function scoreboard(){
   const c=sim.play,phase=$('phase'),stopped=k&&!running&&!half&&!done&&replay===null
   phase.className=running?'t'+sim.attack:''
   phase.textContent=replay!==null?'골 다시보기':sim.party?sim.party.p.name+' 골':sim.subbing?'선수 교체':done?(a.goals===b.goals?'무승부':TEAM[a.goals>b.goals?0:1]+' 승리'):half?'전반 종료':!k?'킥오프 전':stopped?'일시정지':TEAM[sim.attack]+' '+sim.mode
-  $('nowText').textContent=replay!==null?'느린 화면으로 보여줍니다.':sim.party?'세레머니, '+sim.party.style.name:sim.subbing?sim.subs.map(v=>v.out.name+' 대신 '+v.inn.name).join(', ')+' 투입':!k?'감독석에서 선발과 전술을 정하고 킥오프하세요.':half?'전술을 바꾸고 후반을 시작하세요.':done?'슈팅 '+a.shots+' 대 '+b.shots+', 점유율 '+pct(share)+' 대 '+pct(1-share):stopped?'전술과 선수를 바꾼 뒤 계속하세요.':c?c.runner.name+' 침투, '+c.far.name+' 반대편 지원':latest
+  $('nowText').textContent=replay!==null?'느린 화면으로 보여줍니다.':sim.party?'세레머니, '+sim.party.style.name:sim.subbing?sim.subs.map(v=>v.out.name+' 대신 '+v.inn.name).join(', ')+' 투입':!k?'감독석에서 선발과 전술을 정하고 킥오프하세요.':half?'진영 교체 · 레드 FC 선축':done?'슈팅 '+a.shots+' 대 '+b.shots+', 점유율 '+pct(share)+' 대 '+pct(1-share):stopped?'전술과 선수를 바꾼 뒤 계속하세요.':c?c.runner.name+' 침투, '+c.far.name+' 반대편 지원':latest
   $('skip').hidden=!(sim.party||sim.subbing)||!running
   $('scorers').hidden=!goals.length
   $('scorers').querySelectorAll('ul').forEach((ul,s)=>ul.innerHTML=goals.filter(g=>g.side===s).map(g=>'<li>'+g.name+' <small>'+g.at+'</small></li>').join(''))
@@ -486,7 +490,7 @@ async function predict(){
   for(let i=0;i<10;i++){
     box.textContent='예측하는 중 '+(i+1)+' / 10';await new Promise(r=>setTimeout(r,16));if(id!==previewId)return
     const copies=lineup.map(t=>t.map(p=>({...p,energy:100}))),trial=matchEngine(copies,s=>setup[s].roles,s=>setup[s].style,()=>{},Math.random,s=>setup[s].pattern,fatigue())
-    for(let f=0;f<TOTAL;f++){if(f===HALF){trial.kickoff(1);copies.flat().forEach(p=>p.energy=Math.min(100,p.energy+15))}trial.step()}
+    for(let f=0;f<TOTAL;f++){if(f===HALF){trial.secondHalf();copies.flat().forEach(p=>p.energy=Math.min(100,p.energy+15))}trial.step()}
     const [g,c]=trial.stats.map(s=>s.goals);wins[g>c?0:g===c?1:2]++;goals[0]+=g;goals[1]+=c;scores.push(g+':'+c)
   }
   const words=['그린 '+wins[0]+'승',wins[1]+'무','레드 '+wins[2]+'승']
