@@ -297,8 +297,9 @@ th .ic{width:14px;height:14px;margin-left:2px}
 .pager{display:flex;align-items:center;gap:4px;margin:0 -10px 10px}
 .pager button{display:flex;align-items:center;gap:4px}
 .pager .gap{flex:1}
-.card{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:24px;background:var(--red);color:#fff;border-radius:22px;padding:24px 28px;position:relative;overflow:hidden}
-.card::after{content:"";position:absolute;right:-70px;top:-60px;width:380px;height:380px;background:url(white.svg) center/contain no-repeat;opacity:.1;pointer-events:none}
+.card{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:24px;background:var(--red);color:#fff;border-radius:22px;padding:24px 28px;position:relative;isolation:isolate;overflow:hidden}
+/* The crest is part of the background: behind the photo, the name and the numbers */
+.card::after{content:"";position:absolute;z-index:-1;right:-70px;top:-60px;width:380px;height:380px;background:url(white.svg) center/contain no-repeat;opacity:.1;pointer-events:none}
 .face{width:132px;height:132px;border-radius:18px;background-color:#6f000e}
 .card h1{font-size:36px;line-height:1.15;font-weight:750;display:flex;align-items:baseline;gap:12px}
 .card h1 span{font:700 28px var(--num);color:var(--gold)}
