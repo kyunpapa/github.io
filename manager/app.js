@@ -194,7 +194,7 @@ function scoreboard(){
   $('scorers').hidden=!goals.length
   $('scorers').querySelectorAll('ul').forEach((ul,s)=>ul.innerHTML=goals.filter(g=>g.side===s).map(g=>'<li>'+g.name+' <small>'+g.at+'</small></li>').join(''))
   if(!k){$('stats').innerHTML='<p class="empty">킥오프하면 두 팀의 기록을 비교해서 보여줍니다.</p>';return}
-  const rows=[['점유율',share,1-share,pct],['슈팅',a.shots,b.shots],['기대 득점',a.xg,b.xg,v=>v.toFixed(1)],['패스 성공률',a.hits/(a.passes||1),b.hits/(b.passes||1),pct],['공 탈취',a.steals,b.steals],['선방',a.saves,b.saves],['돌파',a.beaten,b.beaten],['피보 연결',a.pivotReceptions,b.pivotReceptions],['파라 연결',a.paraReceptions,b.paraReceptions]]
+  const rows=[['점유율',share,1-share,pct],['슈팅',a.shots,b.shots],['기대 득점',a.xg,b.xg,v=>v.toFixed(1)],['1대1 찬스',a.oneOnOnes,b.oneOnOnes],['패스 성공률',a.hits/(a.passes||1),b.hits/(b.passes||1),pct],['공 탈취',a.steals,b.steals],['선방',a.saves,b.saves],['돌파',a.beaten,b.beaten],['피보 연결',a.pivotReceptions,b.pivotReceptions],['파라 연결',a.paraReceptions,b.paraReceptions]]
   $('stats').innerHTML=rows.map(([name,x,y,f=v=>v])=>{const m=Math.max(x,y)||1;return '<div class="versus"><b>'+f(k?x:0)+'</b><span>'+name+'</span><b>'+f(k?y:0)+'</b><div><i style="--w:'+(k?x/m*100:0)+'%"></i><i style="--w:'+(k?y/m*100:0)+'%"></i></div></div>'}).join('')
 }
 

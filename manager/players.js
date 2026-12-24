@@ -92,7 +92,7 @@ const PLAYERS=(()=>{
   p.f=p.at.fin;p.p=Math.round(.6*p.at.pas+.4*p.at.vis)
   // 신체 능력 값이 있으면 능력치에 합칩니다.
   for(const k of ['spd','acc','agi','str']){const v=PHYSICAL[p.name]?.[k];if(v>=1&&v<=20)p.at[k]=Math.round(v)}
-  p.engine={speed:p.at.spd??11,accel:p.at.acc??11,agility:p.at.agi??11,strength:p.at.str??11,touch:p.at.tch,tackle:(p.at.tck+p.at.mar)/2,dribble:p.at.dri,vision:p.at.vis,movement:p.at.mov,stamina:p.at.sta}
+  p.engine={speed:p.at.spd??11,accel:p.at.acc??11,agility:p.at.agi??11,strength:p.at.str??11,touch:p.at.tch,tackle:(p.at.tck+p.at.mar)/2,dribble:p.at.dri,long:p.at.lng,vision:p.at.vis,movement:p.at.mov,stamina:p.at.sta}
   // 최근 네 경기일의 공격포인트를 시즌 평균과 비교
   p.form=p.rn<5?null:(p.rg+p.ra+4*(p.g+p.a)/p.n)/(p.rn+4)-(p.g+p.a)/p.n
   p.energy=100
