@@ -26,7 +26,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="할라피뇨 FC">
-<link rel="stylesheet" href="style.css?v=fm38">
+<link rel="stylesheet" href="style.css?v=fm39">
 </head>
 <body>
 <header class="bar">
@@ -129,7 +129,14 @@
         <small id="shoutNote" aria-live="polite"></small>
       </section>
       </div>
-      <label class="switch" id="aiRow"><span><b>AI에게 맡기기</b><small>레드 FC의 전술과 교체를 AI가 정합니다.</small></span><input type="checkbox" role="switch" id="ai"></label>
+      <div id="aiRow" role="group" aria-labelledby="aiTitle">
+        <b id="aiTitle">AI에게 맡기기</b>
+        <small>선발과 전술, 교체, 터치라인 지시를 맡길 수 있어요.</small>
+        <div class="aiTeams">
+          <label class="switch"><img src="green.svg" width="24" height="24" alt=""><span>그린 FC</span><input type="checkbox" role="switch" id="aiGreen" aria-label="그린 FC AI에게 맡기기"></label>
+          <label class="switch"><img src="red.svg" width="24" height="24" alt=""><span>레드 FC</span><input type="checkbox" role="switch" id="ai" aria-label="레드 FC AI에게 맡기기"></label>
+        </div>
+      </div>
     </div>
   </aside>
 
@@ -247,7 +254,7 @@
 <script src="club.js?v=fm33"></script>
 <script src="tactics.js?v=fm33"></script>
 <script src="sound.js?v=fm37"></script>
-<script src="app.js?v=fm38"></script>
+<script src="app.js?v=fm39"></script>
 <script src="views.js?v=fm33"></script>
 <script src="three.min.js"></script>
 <script src="arena.js?v=fm35"></script>

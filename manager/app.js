@@ -6,7 +6,8 @@ const FORMATIONS=[['2-2-1','수비 수비 미드 미드 공격'],['2-1-2','수�
 const STYLES=[['균형','하프라인 근처에서 압박을 시작하고 체력을 고르게 씁니다.'],['압박','상대 진영부터 따라붙고 사이드라인에서 두 명이 가둡니다. 체력이 빨리 줄어듭니다.'],['역습','물러서서 기다리다 공을 빼앗으면 두 명이 바로 침투합니다.'],['점유','짧은 패스로 공을 오래 지키고 확실할 때 슛합니다.']]
 const PATTERNS=[['auto','자유',''],['pivot','피보','전방 공격수가 등을 지고 받아 내주거나 돌아섭니다.'],['para','파라','측면에 준 선수가 수비 뒤로 뛰어 라인 패스를 받습니다.']]
 const plans=[0,1].map(()=>({shape:0,style:0,pattern:'auto'}))
-let teams=[[],[]],sim,stage=null,desk=0,picked=null,lastSwap=null,aiCoral=false,aiStyle=0
+let teams=[[],[]],sim,stage=null,desk=0,picked=null,lastSwap=null
+const managed=[false,false],aiStyle=[0,0],aiSwitch=[$('aiGreen'),$('ai')]
 let k=0,half=false,running=false,speed=1.5,carry=0,clockAt=0,replay=null,reel=[],frames=[],before=null
 let goals=[],armed=0
 let waiting=[],shoutAt=[-9999,-9999],said=['','']
@@ -16,8 +17,8 @@ let brokeAt=[-9999,-9999],told=[0,0]
 let demo=null,steps=0,choices={},lastStyle=-1
 let bannerUntil=0,flat=false,previewId=0,latest='',quietSince=0,view='match'
 const slots=s=>FORMATIONS[plans[s].shape].roles
-const styleOf=s=>s&&aiCoral?aiStyle:plans[s].style
-const patternOf=s=>s&&aiCoral?'auto':plans[s].pattern
+const styleOf=s=>managed[s]?aiStyle[s]:plans[s].style
+const patternOf=s=>managed[s]?'auto':plans[s].pattern
 const energyColor=e=>e<40?'#e5484d':e<65?'#e0a020':'light-dark(#3f8a52,#6fbf80)'
 const tokenColor=e=>e<40?'#ff9b8f':e<65?'#f4d99f':'#fff'
 const pct=x=>Math.round(x*100)+'%'
@@ -80,7 +81,7 @@ function start(){
   courtSound.stop()
   // A new match means a new day. Reshuffling the squads before kick-off keeps today's condition.
   const newDay=k>0;P.forEach(p=>freshen(p,newDay||p.cond===undefined?drawCondition():p.cond));shoutAt=[-9999,-9999];said=['','']
-  k=0;half=false;running=false;carry=0;replay=null;reel=[];frames=[];picked=lastSwap=null;aiStyle=0;bannerUntil=0;latest='';quietSince=0;goals=[];waiting=[];cancelPreview();disarm()
+  k=0;half=false;running=false;carry=0;replay=null;reel=[];frames=[];picked=lastSwap=null;aiStyle.fill(0);bannerUntil=0;latest='';quietSince=0;goals=[];waiting=[];cancelPreview();disarm()
   P.forEach(p=>p.energy=100);$('log').textContent='';$('shot').hidden=$('flash').hidden=true
   sim=matchEngine(teams,slots,styleOf,comment,Math.random,patternOf,fatigue(),pickStyle);resetSpells([0,1].map(styleOf));told=[0,0];before=place();render()
 }
@@ -88,7 +89,7 @@ function run(){
   demo=null
   if(k>=TOTAL)return
   courtSound.begin(!k||half)
-  if(!k){cancelPreview();if(aiCoral)aiPick();log('전반 킥오프, 그린 FC 공. 전후반 각 '+halfMinutes+'분')}
+  if(!k){cancelPreview();managed.forEach((on,s)=>{if(on)aiPick(s)});log('전반 킥오프, 그린 FC 공. 전후반 각 '+halfMinutes+'분')}
   if(half){half=false;log('후반 킥오프, 레드 FC 공')}
   replay=null;running=true;clockAt=performance.now();render()
 }
@@ -115,21 +116,25 @@ function restart(){
   $('reset').textContent='한 번 더 누르면 재경기';$('reset').classList.add('sure');armed=setTimeout(disarm,3500)
 }
 // Before kick-off the AI also looks at who is having a bad day.
-function aiPick(){
-  const a=teams[1]
+function aiPick(s){
+  const a=teams[s]
   for(let i=0;i<5;i++){
-    let best=-1;a.forEach((p,n)=>{if(n>4&&p.pos===slots(1)[i]&&worth(p)>worth(a[i])+6&&(best<0||worth(p)>worth(a[best])))best=n})
-    if(best>=0){log('레드 FC, 컨디션을 보고 '+a[i].name+' 대신 '+a[best].name+' 선발');[a[i],a[best]]=[a[best],a[i]]}
+    let best=-1;a.forEach((p,n)=>{if(n>4&&p.pos===slots(s)[i]&&worth(p)>worth(a[i])+6&&(best<0||worth(p)>worth(a[best])))best=n})
+    if(best>=0){log(TEAM[s]+', 컨디션을 보고 '+a[i].name+' 대신 '+a[best].name+' 선발');[a[i],a[best]]=[a[best],a[i]]}
   }
 }
-function aiTurn(){
-  const [home,away]=sim.stats,next=away.goals<home.goals?1:away.goals>home.goals?2:k>HALF?3:0
-  if(aiStyle!==next){aiStyle=next;turnTactic(1);render()}
-  const a=teams[1],team=a.slice(0,5),mean=team.reduce((t,p)=>t+(hasMark(p)?matchMark(p):6.5),0)/5
-  if(k%1200===0)shout(1,away.goals<home.goals?'cheer':mean>6.9?'praise':'cheer')
+function chooseAIStyle(s){
+  const diff=sim.stats[s].goals-sim.stats[1-s].goals
+  return diff<0?1:diff>0?2:k>HALF?3:0
+}
+function aiTurn(s){
+  const next=chooseAIStyle(s)
+  if(aiStyle[s]!==next){aiStyle[s]=next;turnTactic(s);render()}
+  const a=teams[s],team=a.slice(0,5),mean=team.reduce((t,p)=>t+(hasMark(p)?matchMark(p):6.5),0)/5
+  if(k%1200===0)shout(s,sim.stats[s].goals<sim.stats[1-s].goals?'cheer':mean>6.9?'praise':'cheer')
   for(let i=0;i<5;i++){
-    const j=a.findIndex((x,n)=>n>=5&&x.pos===slots(1)[i]&&x.energy>a[i].energy+22&&!waiting.some(w=>w.inn===x))
-    if(j>=0&&a[i].energy<62&&!waiting.some(w=>w.out===a[i]))queueSub(1,a[i],a[j])
+    const j=a.findIndex((x,n)=>n>=5&&x.pos===slots(s)[i]&&x.energy>a[i].energy+22&&!waiting.some(w=>w.inn===x))
+    if(j>=0&&a[i].energy<62&&!waiting.some(w=>w.out===a[i]))queueSub(s,a[i],a[j])
   }
 }
 function tick(){
@@ -153,7 +158,7 @@ function tick(){
   if(k%8===0)measure(sim,teams)
   if(k%80===0)for(const s of [0,1])reportTactic(s)
   if(k%40===0)settleMoods()
-  if(aiCoral&&k%400===0)aiTurn()
+  if(k%400===0&&k<TOTAL)managed.forEach((on,s)=>{if(on)aiTurn(s)})
   if(k===HALF||k===TOTAL){
     half=k===HALF;running=false;bannerUntil=0;picked=null
     courtSound.finish(half)
@@ -221,7 +226,7 @@ function renderNext(){
 // What a player is worth right now: ability, today's condition and how much is left in the legs.
 const worth=p=>p.ca+13*CONDITIONS[p.cond].lift-(k?Math.max(0,70-p.energy)*.9:0)
 function suggest(s){
-  if(s&&aiCoral||k===TOTAL||replay!==null)return null
+  if(managed[s]||k===TOTAL||replay!==null)return null
   const a=teams[s],roles=slots(s);let best=null
   for(let i=0;i<5;i++){
     const out=a[i]
@@ -263,7 +268,7 @@ const wait=s=>Math.max(0,Math.ceil((SHOUT_GAP-(k-shoutAt[s]))/8))
 // Two buttons within reach of the thumb. What they do follows the match.
 function renderThumb(){
   const el=$('thumb');if(!phone.matches)return
-  const done=k===TOTAL,live=k>0&&!done,s=desk,b=suggest(s),w=waiting.find(w=>w.s===s),left=live?wait(s):0,ai=s&&aiCoral
+  const done=k===TOTAL,live=k>0&&!done,s=desk,b=suggest(s),w=waiting.find(w=>w.s===s),left=live?wait(s):0,ai=managed[s]
   const btn=(act,small,big,cls='',off='')=>'<button data-act="'+act+'" class="'+cls+'"'+off+'><small>'+small+'</small><b>'+big+'</b></button>',dot='<i class="dot s'+s+'"></i>'
   const html=done?btn('card','단톡방에 공유','결과 이미지','primary')+btn('again','같은 팀으로','다시 경기하기')
     :!live?btn('play','준비됐다면','킥오프','primary')+(b?btn('advice',dot+'추천 교체',arrowName(b.out)+'<i class="ic to"></i>'+b.inn.name):btn('subs',dot+'선발 확인','교체 탭 열기'))
@@ -278,7 +283,7 @@ const SPOTS={
   '2-2-1':[[30,74],[70,74],[20,45],[80,45],[50,17]],
   '2-1-2':[[30,74],[70,74],[50,47],[27,18],[73,18]],
   '1-2-2':[[50,74],[20,49],[80,49],[29,18],[71,18]]}
-const editable=()=>replay===null&&k<TOTAL&&!(desk&&aiCoral)
+const editable=()=>replay===null&&k<TOTAL&&!(managed[desk])
 function selectDesk(side,focus){desk=side;picked=null;render();if(focus)$('tab'+side).focus()}
 function setPlan(key,value){
   if(!editable())return
@@ -367,11 +372,11 @@ function renderShout(){
   const one=picked!==null&&picked<5?teams[desk][picked]:null,left=SHOUT_GAP-(k-shoutAt[desk]),live=k>0&&k<TOTAL,ready=live&&left<=0&&editable()
   $('shoutTo').textContent=one?one.name+'에게':'뛰는 선수 모두에게'
   $('shouts').querySelectorAll('button').forEach(b=>b.disabled=!ready)
-  const chip=$('shoutChip');chip.className='chip '+(ready?'ok':'hold');chip.textContent=!live?'경기 전':ready?'지금 가능':desk&&aiCoral?'AI 지휘':Math.ceil(left/8)+'초 남음'
+  const chip=$('shoutChip');chip.className='chip '+(ready?'ok':'hold');chip.textContent=!live?'경기 전':ready?'지금 가능':managed[desk]?'AI 지휘':Math.ceil(left/8)+'초 남음'
   $('sheetTeam').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.team===desk))
   const who='<button data-who="" aria-pressed="'+!one+'">모두</button>'+teams[desk].slice(0,5).map((p,i)=>'<button data-who="'+i+'" aria-pressed="'+(p===one)+'">'+arrow(p)+p.name+'</button>').join('')
   if($('shoutWho').dataset.now!==who){$('shoutWho').dataset.now=who;$('shoutWho').innerHTML=who}
-  $('shoutNote').textContent=!live?(k?'경기가 끝났습니다.':'킥오프하면 지시할 수 있습니다.'):desk&&aiCoral?'AI가 지시하고 있습니다.':left>0?(said[desk]?said[desk]+'. ':'')+'다음 지시까지 '+Math.ceil(left/8)+'초':one?one.name+' 선수에게만 말합니다. 효과가 더 큽니다.':'선수를 고르면 그 선수에게만 말합니다.'
+  $('shoutNote').textContent=!live?(k?'경기가 끝났습니다.':'킥오프하면 지시할 수 있습니다.'):managed[desk]?'AI가 지시하고 있습니다.':left>0?(said[desk]?said[desk]+'. ':'')+'다음 지시까지 '+Math.ceil(left/8)+'초':one?one.name+' 선수에게만 말합니다. 효과가 더 큽니다.':'선수를 고르면 그 선수에게만 말합니다.'
 }
 function undo(){if(!lastSwap)return;const {i,j}=lastSwap;swap(i,j,true);if(k)log(TEAM[desk]+' 교체 취소');lastSwap=null;render()}
 function renderDesk(){
@@ -379,7 +384,7 @@ function renderDesk(){
   $('desk').dataset.team=desk
   for(const s of [0,1]){
     const t=$('tab'+s);t.setAttribute('aria-selected',s===desk);t.tabIndex=s===desk?0:-1
-    t.querySelector('small').textContent=(s&&aiCoral?'AI, ':'')+FORMATIONS[plans[s].shape].name+' '+STYLES[styleOf(s)][0]
+    t.querySelector('small').textContent=(managed[s]?'AI, ':'')+FORMATIONS[plans[s].shape].name+' '+STYLES[styleOf(s)][0]
   }
   $('panel').setAttribute('aria-labelledby','tab'+desk)
   const seg=(id,items,on,key)=>$(id).innerHTML=items.map(([value,text])=>'<button data-key="'+key+'" data-value="'+value+'" aria-pressed="'+(value===on)+'"'+(can?'':' disabled')+'>'+text+'</button>').join('')
@@ -398,7 +403,7 @@ function renderDesk(){
   })
   const need=picked!==null&&picked<5?f.roles[picked]:null
   $('bench').innerHTML=a.slice(5).map((p,n)=>'<button class="sub'+(waiting.some(w=>w.inn===p)?' ready':p.pos===need?' fit':'')+'" data-i="'+(n+5)+'" aria-pressed="'+(picked===n+5)+'"'+(can?'':' disabled')+' aria-label="'+p.name+', '+p.pos+', CA '+p.ca+', 컨디션 '+CONDITIONS[p.cond].name+'"><i>'+p.no+'</i><b>'+p.name+arrow(p)+'</b><em>'+p.ca+'</em><small>'+(waiting.some(w=>w.inn===p)?'투입 대기':p.pos)+'</small><u></u></button>').join('')
-  $('aiRow').hidden=desk===0;$('ai').checked=aiCoral
+  aiSwitch.forEach((el,s)=>{el.checked=managed[s];el.disabled=k===TOTAL||replay!==null})
   renderPick();renderShout();energy()
 }
 function renderPick(){
@@ -407,9 +412,9 @@ function renderPick(){
     const best=ATTRIBUTES.filter(([key])=>key in p.at).sort((x,y)=>p.at[y[0]]-p.at[x[0]]).slice(0,3).map(x=>x[1]).join(', ')
     box.innerHTML='<div><b>'+p.name+'</b> <small style="display:inline">CA '+p.ca+'</small><small class="state">'+arrow(p)+'컨디션 '+CONDITIONS[p.cond].name+(k&&picked<5?', 사기 '+moodName(p.mood)+(hasMark(p)?', 평점 '+matchMark(p).toFixed(1):''):'')+'</small><small>'+best+'</small></div><button class="quiet" data-profile="'+p.id+'">프로필</button><button data-cancel>취소</button>'
   }else if(waiting.some(w=>w.s===desk)){
-    box.innerHTML='<div><b>교체 대기</b><small>'+waiting.filter(w=>w.s===desk).map(w=>w.out.name+' → '+w.inn.name).join(', ')+'</small><small>공이 터치라인을 넘으면 교체합니다.</small></div>'+(desk&&aiCoral?'':'<button data-recall>취소</button>')
+    box.innerHTML='<div><b>교체 대기</b><small>'+waiting.filter(w=>w.s===desk).map(w=>w.out.name+' → '+w.inn.name).join(', ')+'</small><small>공이 터치라인을 넘으면 교체합니다.</small></div>'+(managed[desk]?'':'<button data-recall>취소</button>')
   }else if(lastSwap&&lastSwap.side===desk)box.innerHTML='<p style="color:var(--ink)">'+lastSwap.text+'</p><button data-undo>되돌리기</button>'
-  else box.innerHTML='<p>'+(k===TOTAL?'경기가 끝났습니다.':replay!==null?'다시보기가 끝나면 지휘할 수 있습니다.':desk&&aiCoral?'AI가 지휘하고 있습니다.':tired())+'</p>'
+  else box.innerHTML='<p>'+(k===TOTAL?'경기가 끝났습니다.':replay!==null?'다시보기가 끝나면 지휘할 수 있습니다.':managed[desk]?'AI가 지휘하고 있습니다.':tired())+'</p>'
 }
 // Point out starters having a bad day, so the manager can weigh up a change.
 function tired(){
@@ -650,7 +655,21 @@ document.querySelector('.ground').addEventListener('click',e=>{
 $('bench').onclick=e=>{const b=e.target.closest('button');if(b){const i=b.dataset.i;choose(+i);$('bench').querySelector('[data-i="'+i+'"]')?.focus({preventScroll:true})}}
 $('pick').onclick=e=>{const b=e.target.closest('button');if(!b)return;if('undo' in b.dataset)undo();else if('recall' in b.dataset){const on=sim.subbing?sim.subs.map(v=>v.out):[];waiting=waiting.filter(w=>w.s!==desk||on.includes(w.out));log(TEAM[desk]+' 교체 취소');render()}else if('cancel' in b.dataset){picked=null;render()}else location.hash='player-'+b.dataset.profile}
 $('shouts').onclick=e=>{const b=e.target.closest('button');if(b)say(b.dataset.shout)}
-$('ai').onchange=e=>{aiCoral=e.target.checked;picked=null;cancelPreview();if(k)log(aiCoral?'레드 FC를 AI가 지휘합니다':'레드 FC를 직접 지휘합니다');render()}
+aiSwitch.forEach((el,s)=>{
+  el.onchange=()=>{
+    const previous=styleOf(s)
+    managed[s]=el.checked
+    if(managed[s])aiStyle[s]=chooseAIStyle(s)
+    if(desk===s){picked=null;lastSwap=null}
+    cancelPreview()
+    if(!k)resetSpells([0,1].map(styleOf))
+    else{
+      if(previous!==styleOf(s))turnTactic(s)
+      log(TEAM[s]+(managed[s]?'를 AI가 지휘합니다':'를 직접 지휘합니다'))
+    }
+    render()
+  }
+})
 {
   // Stepper: click, press and hold, or arrow keys.
   let timer=0
