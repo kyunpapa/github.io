@@ -26,7 +26,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="할라피뇨 FC">
-<link rel="stylesheet" href="style.css?v=fm36">
+<link rel="stylesheet" href="style.css?v=fm38">
 </head>
 <body>
 <header class="bar">
@@ -139,12 +139,12 @@
   </section>
   </div>
   <div class="thumb" id="thumb" aria-label="빠른 지시"></div>
-  <nav class="tabs" id="tabs" aria-label="경기 화면">
-    <button data-tab="game" aria-pressed="true"><i class="ic tGame"></i>경기</button>
-    <button data-tab="plan" aria-pressed="false"><i class="ic tPlan"></i>전술</button>
-    <button data-tab="subs" aria-pressed="false"><i class="ic tSubs"></i>교체</button>
-    <button data-tab="stats" aria-pressed="false"><i class="ic tStats"></i>기록</button>
-  </nav>
+  <div role="radiogroup" class="tabs" id="tabs" aria-label="경기 화면">
+    <button role="radio" data-tab="game" aria-checked="true"><i class="ic tGame"></i>경기</button>
+    <button role="radio" data-tab="plan" aria-checked="false" tabindex="-1"><i class="ic tPlan"></i>전술</button>
+    <button role="radio" data-tab="subs" aria-checked="false" tabindex="-1"><i class="ic tSubs"></i>교체</button>
+    <button role="radio" data-tab="stats" aria-checked="false" tabindex="-1"><i class="ic tStats"></i>기록</button>
+  </div>
 </main>
 
 <main id="squad" hidden></main>
@@ -247,7 +247,7 @@
 <script src="club.js?v=fm33"></script>
 <script src="tactics.js?v=fm33"></script>
 <script src="sound.js?v=fm37"></script>
-<script src="app.js?v=fm36"></script>
+<script src="app.js?v=fm38"></script>
 <script src="views.js?v=fm33"></script>
 <script src="three.min.js"></script>
 <script src="arena.js?v=fm35"></script>

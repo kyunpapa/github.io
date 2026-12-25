@@ -249,7 +249,13 @@ function renderAdvice(){
 /* ---------- phone layout: tabs, thumb buttons, shout sheet ---------- */
 const phone=matchMedia('(max-width:679px)')
 function setTab(name,focus){
-  $('match').dataset.tab=name;$('tabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===name))
+  $('match').dataset.tab=name
+  for(const b of $('tabs').children){
+    const selected=b.dataset.tab===name
+    b.setAttribute('aria-checked',String(selected))
+    b.tabIndex=selected?0:-1
+    if(selected&&focus)b.focus({preventScroll:true})
+  }
   if(picked!==null&&name!=='subs'){picked=null;render()}
   renderThumb();if(phone.matches)scrollTo(0,0)
 }
@@ -588,7 +594,29 @@ function setCamera(v){
 $('play').onclick=toggle
 $('timeout').onclick=()=>{pause();log('작전 시간');if(matchMedia('(max-width:1060px)').matches)$('desk').scrollIntoView({behavior:'smooth'})}
 $('advice').onclick=()=>takeAdvice()
-$('tabs').onclick=e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.tab)}
+const segments=$('tabs')
+segments.onclick=e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.tab)}
+segments.onkeydown=e=>{
+  const buttons=[...segments.children],i=buttons.indexOf(e.target),n=buttons.length
+  const next={ArrowLeft:i-1,ArrowUp:i-1,ArrowRight:i+1,ArrowDown:i+1,Home:0,End:n-1}[e.key]
+  if(next===undefined)return
+  e.preventDefault()
+  setTab(buttons[(next+n)%n].dataset.tab,true)
+}
+// On a horizontal drag, commit the segment under the finger at release.
+let dragFrom=null
+segments.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0||!e.target.closest('button'))return
+  dragFrom=e.clientX
+  segments.setPointerCapture(e.pointerId)
+}
+segments.onlostpointercapture=()=>{dragFrom=null}
+segments.onpointerup=e=>{
+  if(!e.isPrimary||dragFrom===null)return
+  const b=document.elementFromPoint(e.clientX,e.clientY)?.closest('button')
+  if(b&&segments.contains(b))setTab(b.dataset.tab)
+  dragFrom=null
+}
 $('thumb').onclick=e=>{const act=e.target.closest('button')?.dataset.act;if(act==='play'||act==='again')toggle();else if(act==='card')openCard();else if(act==='advice')takeAdvice();else if(act==='subs')setTab('subs');else if(act==='shout')openShout()}
 $('sheetTeam').onclick=e=>{const b=e.target.closest('button');if(b)selectDesk(+b.dataset.team)}
 $('shoutWho').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=b.dataset.who;picked=i===''?null:+i;render();$('shoutWho').querySelector('[data-who="'+i+'"]').focus()}
