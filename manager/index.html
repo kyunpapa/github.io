@@ -26,7 +26,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="할라피뇨 FC">
-<link rel="stylesheet" href="style.css?v=fm39">
+<link rel="stylesheet" href="style.css?v=fm40">
 </head>
 <body>
 <header class="bar">
@@ -113,6 +113,7 @@
         <div class="plan"><span id="lPattern">공격 전개</span><div class="seg" id="pattern" role="group" aria-labelledby="lPattern"></div></div>
         <p id="hint"></p>
         <div id="effect" hidden></div>
+        <button id="openOrders" aria-haspopup="dialog">개인 지침 <span></span></button>
         <div id="board"></div>
       </div>
       <div class="dock">
@@ -197,6 +198,15 @@
   <footer><button id="saveCard">이미지 저장</button><button class="primary" id="shareCard" hidden>공유하기</button></footer>
 </dialog>
 
+<dialog id="orders" aria-labelledby="ordersTitle">
+  <header><h2 id="ordersTitle">개인 지침</h2><button class="quiet" data-close>닫기</button></header>
+  <div class="orderBody">
+    <select id="orderPlayer" aria-label="지침을 받을 선수"></select>
+    <div id="orderRows"></div>
+    <small id="orderInfo" role="status"></small>
+  </div>
+  <footer><button class="quiet" id="clearOrders">이 선수 초기화</button><button class="primary" data-close>완료</button></footer>
+</dialog>
 <dialog id="guide" aria-labelledby="guideTitle">
   <header><h2 id="guideTitle" tabindex="-1" autofocus>도움말</h2><button class="quiet" data-close>닫기</button></header>
   <div class="prose">
@@ -248,13 +258,14 @@
 </dialog>
 
 <script src="players.js?v=fm33"></script>
-<script src="engine.js?v=fm35"></script>
+<script src="engine.js?v=fm40"></script>
 <script src="celebrations.js?v=fm33"></script>
 <script src="coaching.js?v=fm33"></script>
 <script src="club.js?v=fm33"></script>
 <script src="tactics.js?v=fm33"></script>
 <script src="sound.js?v=fm37"></script>
-<script src="app.js?v=fm39"></script>
+<script src="app.js?v=fm40"></script>
+<script src="orders.js?v=fm40"></script>
 <script src="views.js?v=fm33"></script>
 <script src="three.min.js"></script>
 <script src="arena.js?v=fm35"></script>

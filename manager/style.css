@@ -578,3 +578,24 @@ body{padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
 .mix output{width:4ch;text-align:right;font-variant-numeric:tabular-nums}
 #mute{padding:0 10px}
 #mute[aria-pressed=true]{color:var(--greenInk)}
+
+#openOrders{display:flex;width:100%;align-items:center;justify-content:space-between;margin:12px 0 4px;background:#ffffff17;color:white;font-size:14px}
+#openOrders span{color:var(--gold)}
+#match[data-tab=subs] #openOrders{display:none}
+#orders{width:min(460px,100vw - 24px)}
+#orders header,#orders footer{flex:none}
+#orders footer{justify-content:space-between}
+.orderBody{overflow:auto;overscroll-behavior:contain;padding:0 18px 14px}
+#orderPlayer{width:100%;background-color:var(--track);font-weight:650}
+#orderRows section{display:grid;grid-template-columns:54px minmax(0,1fr);align-items:center;gap:6px;padding:13px 0;border-bottom:1px solid var(--line);font-size:14px}
+#orderRows small{grid-column:1/-1;font-size:12px}
+#orderRows .seg button{flex:1;min-width:0;padding:0 2px;font-size:13px}
+#orderRows [aria-pressed=true]{background:var(--gold);color:#15201a}
+#orderInfo{display:block;margin-top:12px}
+.pick:has([data-orders]){gap:4px;flex-wrap:wrap}
+.pick:has([data-orders]) button{font-size:13px;padding:0 8px}
+.pick [data-orders]{background:var(--act);color:var(--onAct)}
+@media(max-width:679px){
+ .pick:has([data-orders]) div{min-width:100px}
+ .pick:has([data-orders]) .state{font-size:11px}
+}

@@ -381,6 +381,7 @@ function renderShout(){
 function undo(){if(!lastSwap)return;const {i,j}=lastSwap;swap(i,j,true);if(k)log(TEAM[desk]+' 교체 취소');lastSwap=null;render()}
 function renderDesk(){
   const a=teams[desk],plan=plans[desk],f=FORMATIONS[plan.shape],can=editable(),st=styleOf(desk),pt=patternOf(desk)
+  individual.update()
   $('desk').dataset.team=desk
   for(const s of [0,1]){
     const t=$('tab'+s);t.setAttribute('aria-selected',s===desk);t.tabIndex=s===desk?0:-1
@@ -410,7 +411,7 @@ function renderPick(){
   const box=$('pick'),p=picked===null?null:teams[desk][picked]
   if(p){
     const best=ATTRIBUTES.filter(([key])=>key in p.at).sort((x,y)=>p.at[y[0]]-p.at[x[0]]).slice(0,3).map(x=>x[1]).join(', ')
-    box.innerHTML='<div><b>'+p.name+'</b> <small style="display:inline">CA '+p.ca+'</small><small class="state">'+arrow(p)+'컨디션 '+CONDITIONS[p.cond].name+(k&&picked<5?', 사기 '+moodName(p.mood)+(hasMark(p)?', 평점 '+matchMark(p).toFixed(1):''):'')+'</small><small>'+best+'</small></div><button class="quiet" data-profile="'+p.id+'">프로필</button><button data-cancel>취소</button>'
+    box.innerHTML='<div><b>'+p.name+'</b> <small style="display:inline">CA '+p.ca+'</small><small class="state">'+arrow(p)+'컨디션 '+CONDITIONS[p.cond].name+(k&&picked<5?', 사기 '+moodName(p.mood)+(hasMark(p)?', 평점 '+matchMark(p).toFixed(1):''):'')+'</small><small>'+best+'</small></div><button class="quiet" data-profile="'+p.id+'">프로필</button><button data-orders>개인 지침</button><button data-cancel aria-label="선택 취소">취소</button>'
   }else if(waiting.some(w=>w.s===desk)){
     box.innerHTML='<div><b>교체 대기</b><small>'+waiting.filter(w=>w.s===desk).map(w=>w.out.name+' → '+w.inn.name).join(', ')+'</small><small>공이 터치라인을 넘으면 교체합니다.</small></div>'+(managed[desk]?'':'<button data-recall>취소</button>')
   }else if(lastSwap&&lastSwap.side===desk)box.innerHTML='<p style="color:var(--ink)">'+lastSwap.text+'</p><button data-undo>되돌리기</button>'
@@ -653,7 +654,7 @@ document.querySelector('.ground').addEventListener('click',e=>{
   else if(b.dataset.i)choose(+b.dataset.i)
 })
 $('bench').onclick=e=>{const b=e.target.closest('button');if(b){const i=b.dataset.i;choose(+i);$('bench').querySelector('[data-i="'+i+'"]')?.focus({preventScroll:true})}}
-$('pick').onclick=e=>{const b=e.target.closest('button');if(!b)return;if('undo' in b.dataset)undo();else if('recall' in b.dataset){const on=sim.subbing?sim.subs.map(v=>v.out):[];waiting=waiting.filter(w=>w.s!==desk||on.includes(w.out));log(TEAM[desk]+' 교체 취소');render()}else if('cancel' in b.dataset){picked=null;render()}else location.hash='player-'+b.dataset.profile}
+$('pick').onclick=e=>{const b=e.target.closest('button');if(!b)return;if('orders' in b.dataset)individual.open(teams[desk][picked]);else if('undo' in b.dataset)undo();else if('recall' in b.dataset){const on=sim.subbing?sim.subs.map(v=>v.out):[];waiting=waiting.filter(w=>w.s!==desk||on.includes(w.out));log(TEAM[desk]+' 교체 취소');render()}else if('cancel' in b.dataset){picked=null;render()}else location.hash='player-'+b.dataset.profile}
 $('shouts').onclick=e=>{const b=e.target.closest('button');if(b)say(b.dataset.shout)}
 aiSwitch.forEach((el,s)=>{
   el.onchange=()=>{
