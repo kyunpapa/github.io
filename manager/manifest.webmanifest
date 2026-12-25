@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "할라피뇨 FC 매니저",
-  "short_name": "할라피뇨 FC",
+  "name": "할라피뇨FM",
+  "short_name": "할라피뇨FM",
   "description": "할라피뇨 FC 선수들로 치르는 6대6 풋살 매니저 게임",
   "lang": "ko",
   "start_url": "./",
