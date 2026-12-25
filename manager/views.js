@@ -45,10 +45,16 @@ function playerPage(id){
   '<section class="card">'+photo(p)+'<div><h1>'+p.name+'<span>'+p.no+'</span></h1>'+(nick(p)?'<p class="nick">'+nick(p)+'<small>'+nameTags[p.name].why+'</small></p>':'')+'<p>'+p.pos+', '+p.role+'</p>'+(p.n?stars(p.ca):'')+'</div>'+
   (p.n?'<dl><div><dt>현재 능력(CA)</dt><dd>'+p.ca+'<small> / 200</small></dd></div></dl>':'')+'</section>'+
   '<div class="photo"><button class="quiet" id="changePhoto">사진 바꾸기</button><button class="quiet" id="resetPhoto">기본 사진으로</button><small id="photoNote">'+photoNote(p)+'</small><input type="file" id="upload" accept="image/png,image/jpeg,image/webp" aria-label="선수 사진" hidden></div>'+
+  '<form id="figureForm"><canvas id="figurePreview" width="448" height="488" aria-label="선수의 앞모습과 뒷모습"></canvas><div><h2>3D 선수 외형</h2><small>가상 외형 · '+appearance.get(p.name).style+'</small>'+
+  '<label>키 <input type="number" name="heightCm" min="120" max="230" step="0.1" inputmode="decimal" placeholder="미입력"> cm</label>'+
+  '<label>몸무게 <input type="number" name="weightKg" min="30" max="200" step="0.1" inputmode="decimal" placeholder="미입력"> kg</label>'+
+  '<button type="button" class="quiet" id="figureReset">초기화</button><button class="primary">저장</button></div>'+
+  '<small id="figureNote" role="status">이 기기의 3D 외형에만 적용됩니다. 경기 능력치는 그대로 유지됩니다.</small></form>'+
   (p.n?'<section class="cols">'+group('기술')+group('정신')+group('신체')+'</section><section class="pair"><div><h2>능력 분포</h2>'+radar(p)+'</div><div>'+report(p)+'<h2>역할 적합도</h2>'+p.roles.map(r=>'<div class="role"><span>'+r.name+'</span><b>'+r.score.toFixed(1)+'</b><i style="--w:'+r.score*5+'%"></i></div>').join('')+'</div><div><h2>2026 시즌 기록</h2><div class="rows">'+
     row('경기',p.n)+row('골',p.g)+row('도움',p.a)+row('경기당 공격포인트',((p.g+p.a)/p.n).toFixed(2))+row('승·무·패',p.w+'·'+p.d+'·'+p.l)+row('승률',pct(p.w/p.n))+row('출전 경기 평균 실점',(p.ga/p.n).toFixed(2))+row('공격포인트를 올린 날',p.scoring+'일')+row('MOM',p.mom+'회')+row('최근 폼',form)+'</div><p class="note">'+formWhy+'. 기준일 '+RECORD_DATE+'</p></div></section>'
   :'<p class="note">아직 풋살 경기 기록이 없어 능력치를 매기지 않았습니다. 첫 경기 기록이 올라오면 평가할 수 있습니다.</p>')
   $('player').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>location.hash=b.dataset.go)
+  appearance.editor(p)
   $('changePhoto').onclick=()=>$('upload').click()
   $('upload').onchange=e=>savePhoto(e.target.files[0],id)
   $('resetPhoto').onclick=()=>{for(const key of photoKeys(p))try{localStorage.removeItem(key)}catch{};temporary.set(id,null);playerPage(id)}

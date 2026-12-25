@@ -111,13 +111,11 @@ function arena(field){
  }
  const players=[]
  // Six more bodies, three a side, wait off the pitch for substitutions.
- for(let j=0;j<18;j++){
- const extra=j>=12,root=joint(scene,0,0,0),side=extra?+(j>=15):+(j>=6),i=extra?j%3:j%6-1,gk=i<0
+ function makeBody(root,side,gk,look){
+ const {skin,hair,boot,cut,width,h}=look
+ root.scale.set(width,h,Math.sqrt(width))
  const shirt=gk?(side?0x24282c:0xe5b44c):side?0xa30016:0x2c6a3b
  const shorts=gk?shirt:0xf3f1ea,trim=0xf4d99f
- const skin=[0xe0a37b,0xc98862,0xeeb993,0xd3956c][j%4]
- const hair=[0x201b1c,0x33251e,0x171719][j%3]
- const boot=[0xffffff,0x1d1f21,0xd0402b,0xf0c95e][j%4]
  const limbs=[],body=joint(root,0,.93,0),torso=joint(body,0,0,0),head=joint(torso,0,.69,.025)
  const oval=(parent,color,x,y,z,w,h,d)=>part(parent,color,x,y,z,w,h,d,orb)
  // Pelvis, fitted jersey and shoulder line
@@ -131,10 +129,28 @@ function arena(field){
  loft(head,skin,[[-.075,.016,.025,.069],[-.06,.069,.079,.04],[-.007,.102,.106,.022],[.063,.113,.121,.008],[.137,.117,.119],[.2,.08,.095],[.218,.014,.014]])
  oval(head,skin,0,.023,.126,.018,.03,.021)
  oval(head,0x934f40,0,-.017,.123,.031,.005,.004)
- oval(head,hair,0,.13,-.039,.124,.12,.11)
- oval(head,hair,0,.177,-.003,.132,.071+(j%3)*.012,.145)
- if(j%3!==0)oval(head,hair,.045,.178,.072,.097,.065,.083).rotation.z=.25
- if(j%3===2)oval(head,hair,-.06,.151,.087,.071,.048,.046)
+ head.scale.set(look.face/Math.sqrt(width),1/Math.sqrt(h),1)
+ const lock=(x,y,z,w,r,d,tilt=0)=>{oval(head,hair,x,y,z,w,r,d).rotation.z=tilt}
+ lock(0,.122,-.048,.122,.113,.097)
+ lock(0,.176,0,.129,cut===1?.052:.072,.139)
+ if(cut===0||cut===7){
+   lock(-.045,.188,.068,.113,.061,.096,.28)
+   lock(.081,.171,.055,.063,.054,.095,-.4)
+ }
+ if(cut===2||cut===7)for(let n=0;n<10;n++){
+   const angle=n*Math.PI/5
+   lock(Math.cos(angle)*.101,.19+.017*Math.sin(3*angle),Math.sin(angle)*.109,.061,.062,.059)
+ }
+ if(cut===2)lock(0,.224,0,.113,.079,.121)
+ if(cut===3)lock(0,.222,.008,.124,.072,.157)
+ if(cut===4){
+   lock(0,.22,-.135,.076,.08,.077)
+   lock(0,.092,-.091,.116,.108,.066)
+ }
+ if(cut===5)for(let n=-2;n<=2;n++)lock(n*.043,.16+.015*Math.abs(n),.104,.046,.068,.049,.24)
+ if(cut===6)for(let n=-1;n<=1;n++)lock(n*.054,.216,.03,.055,.083-Math.abs(n)*.025,.105,-n*.2)
+ if(look.band)oval(head,trim,0,.145,0,.146,.022,.157)
+ if(look.beard)lock(0,-.048,.058,.084,.044,.064)
  for(const sign of [-1,1]){
    oval(head,skin,sign*.108,.038,-.002,.018,.039,.024)
    oval(head,hair,sign*.107,.105,-.011,.016,.054,.071)
@@ -144,12 +160,12 @@ function arena(field){
    oval(arm,shirt,0,-.02,0,.091,.095,.107)
    loft(arm,shirt,[[-.165,.078,.083],[-.05,.089,.098],[.039,.074,.08]])
    loft(arm,trim,[[-.18,.078,.083],[-.159,.08,.085]])
-   oval(arm,skin,0,-.217,0,.065,.129,.073)
-   loft(elbow,skin,[[-.256,.038,.04],[-.153,.049,.057],[-.078,.06,.067],[0,.05,.057]])
+   oval(arm,look.sleeve?shirt:skin,0,-.217,0,.065,.129,.073)
+   loft(elbow,look.sleeve?shirt:skin,[[-.256,.038,.04],[-.153,.049,.057],[-.078,.06,.067],[0,.05,.057]])
    const glove=gk?white:skin
    oval(elbow,glove,0,-.296,.013,gk?.072:.045,gk?.11:.087,gk?.078:.058)
    oval(elbow,glove,-sign*.031,-.284,.055,.022,.046,.026)
-   loft(elbow,gk?navy:white,[[-.253,.044,.047],[-.22,.045,.046]])
+   loft(elbow,gk?navy:look.tape?white:look.sleeve?trim:skin,[[-.253,.044,.047],[-.22,.045,.046]])
    const leg=joint(body,sign*.102,0,0),knee=joint(leg,0,-.421,0),foot=joint(knee,0,-.421,0)
    oval(leg,skin,0,-.286,.012,.078,.183,.092)
    loft(leg,shorts,[[-.253,.101,.114],[-.161,.104,.132],[-.06,.106,.135],[.036,.086,.113]])
@@ -170,9 +186,50 @@ function arena(field){
  const print=new T.CanvasTexture(plate);print.colorSpace=T.SRGBColorSpace
  const back=new T.Mesh(new T.PlaneGeometry(.27,.27),new T.MeshBasicMaterial({map:print,transparent:true,depthWrite:false}))
  back.position.set(0,.36,-.163);back.rotation.y=Math.PI;torso.add(back)
- const label=document.createElement('span');field.append(label);label.className='tag t'+side
- root.rotation.y=side?-1.2:1.2
- players.push({root,body,torso,head,phase:j*2.4,limbs,side,i,label,plate,print,number:null,leanX:0,leanZ:0,px:0,pz:0})
+ return {body,torso,head,limbs,plate,print,back,look,number:null}
+ }
+ function disposeBody(q){
+   if(!q.body)return
+   q.body.traverse(o=>{if(o.isMesh)o.geometry.dispose()})
+   q.back.material.dispose();q.print.dispose();q.body.removeFromParent()
+ }
+ function numberKit(q,number){
+   if(q.number===number)return
+   q.number=number
+   const c=q.plate.getContext('2d')
+   c.clearRect(0,0,96,96);c.fillStyle='#fff';c.font='800 70px system-ui,sans-serif'
+   c.textAlign='center';c.fillText(number,48,74);q.print.needsUpdate=true
+ }
+ // Use the same mesh and lights for the profile without opening another WebGL context.
+ function portrait(canvas,look,side,no){
+   const studio=new T.Scene(),root=joint(studio,0,0,0)
+   const q=makeBody(root,side,false,look)
+   numberKit(q,no)
+   for(const {arm,elbow,leg,sign} of q.limbs){
+     arm.rotation.z=.18*sign;elbow.rotation.x=-.24;leg.rotation.z=.093*sign
+   }
+   const key=sun.clone();key.position.set(4,6,7);key.castShadow=false
+   studio.add(scene.children[0].clone(),key)
+   studio.background=new T.Color(0x1e3026)
+   const cam=new T.OrthographicCamera(-1.12,1.12,1.22,-1.22,.1,20)
+   cam.position.set(0,1.14,6);cam.lookAt(0,1.14,0)
+   const old=renderer.getSize(new T.Vector2())
+   const out=canvas.getContext('2d')
+   renderer.setSize(448,488,false)
+   for(const sign of [-1,1]){
+     root.position.x=sign*.49;root.rotation.y=sign<0?.32:Math.PI+.42
+     renderer.render(studio,cam)
+     const w=renderer.domElement.width/2
+     out.drawImage(renderer.domElement,sign<0?0:w,0,w,renderer.domElement.height,sign<0?0:224,0,224,488)
+   }
+   renderer.setSize(old.x,old.y,false)
+   disposeBody(q)
+ }
+ for(let j=0;j<18;j++){
+   const extra=j>=12,root=joint(scene,0,0,0),side=extra?+(j>=15):+(j>=6),i=extra?j%3:j%6-1
+   const label=document.createElement('span');field.append(label);label.className='tag t'+side
+   root.rotation.y=side?-1.2:1.2
+   players.push({root,phase:j*2.4,side,i,label,leanX:0,leanZ:0,px:0,pz:0})
  }
  const ball=b(white,0,.25,0,BALL_R,BALL_R,BALL_R,new T.IcosahedronGeometry(1,2))
  const panels=new T.IcosahedronGeometry(1,0).attributes.position
@@ -238,10 +295,16 @@ function arena(field){
  ball.rotation.x+=(bz-v.z)/BALL_R
  v.set(bx,by,bz)
  for(let j=0;j<18;j++){
- const player=players[j],{root,body,torso,head,limbs,side,i,label}=player,change=j<12?live.subs?.find(v=>v.p===live.all[j]):live.subs?.find(v=>v.s===side&&v.n===i),p=j<12?live.all[j]:change?.ghost
+ const player=players[j],{root,side,i,label}=player,change=j<12?live.subs?.find(v=>v.p===live.all[j]):live.subs?.find(v=>v.s===side&&v.n===i),p=j<12?live.all[j]:change?.ghost
  player.idle=!p;if(!p){root.visible=false;continue}
- label.classList.toggle('on',carrier===p);const number=i<0?1:p.no??p.info?.no??''
- if(player.number!==number){player.number=number;const c=player.plate.getContext('2d');c.clearRect(0,0,96,96);c.fillStyle='#fff';c.font='800 70px system-ui,sans-serif';c.textAlign='center';c.fillText(number,48,74);player.print.needsUpdate=true}
+ const appearanceSpec=appearance.get(p.name)
+ if(player.look!==appearanceSpec){
+   disposeBody(player)
+   Object.assign(player,makeBody(root,side,i<0,appearanceSpec))
+ }
+ const {body,torso,head,limbs}=player
+ label.classList.toggle('on',carrier===p)
+ numberKit(player,i<0?1:p.no??p.info?.no??'')
  const cond=i<0?undefined:p.cond??p.info?.cond,shown=cond===undefined||cond===2?'':String(cond);if(label.dataset.cond!==shown)label.dataset.cond=shown
  const heard=p.info?.react&&heardNow(p.info),text=heard?p.name+' · '+heard:carrier===p&&i<0?'GK · 확보':p.move?p.name+' · '+p.move:p.name;if(label.textContent!==text)label.textContent=text
  const spot=at(p,j),step=Math.hypot(spot.x-player.px,spot.z-player.pz);player.px=spot.x;player.pz=spot.z
@@ -338,7 +401,7 @@ function arena(field){
      if(l){to(leg.rotation,'x',l[0]);to(leg.rotation,'z',sign*l[1]);to(knee.rotation,'x',l[2]);to(foot.rotation,'x',pose.y<-.4?.9:-(l[0]+l[2]))}
    }
  }
- for(const q of players)if(!q.mix)q.head.rotation.z=0
+ for(const q of players)if(!q.idle&&!q.mix)q.head.rotation.z=0
  follow.lerp(v,1-Math.exp(-3.2*dt))
  if(live.flight?.kind==='shot'&&!live.flight.wind&&Math.abs(v.x)<20.2){
    tail.push(v.clone());if(tail.length>9)tail.shift()
@@ -383,12 +446,12 @@ function arena(field){
  renderer.render(scene,camera)
  const width=field.clientWidth,height=field.clientHeight,placed=[];for(let {root,label,i} of [...players].sort((a,b)=>a.root.position.distanceToSquared(v)-b.root.position.distanceToSquared(v))){
  if(!root.visible){label.hidden=true;continue}
- const pt=root.position.clone();pt.y=2.02;pt.project(camera)
+ const pt=root.position.clone();pt.y=2.02*root.scale.y;pt.project(camera)
  label.style.left=(pt.x+1)*50+'%';let ly=(1-pt.y)*height/2,lx=(pt.x+1)*width/2;const overlaps=()=>placed.some(([x,y])=>Math.abs(x-lx)<(width<510?52:56)&&Math.abs(y-ly)<17);if(overlaps())ly-=17;label.style.top=ly+"px"
  label.hidden=overlaps()||ly<16||Math.abs(pt.x)>.95||Math.abs(pt.y)>.93||(width<510&&i<0&&label.textContent!=='GK · 확보');if(!label.hidden)placed.push([lx,ly])
  }
  }
  resize()
- return {draw,set cam(v){cam=v;previous=0},get cam(){return cam},set routes(v){routes=v},
+ return {draw,portrait,set cam(v){cam=v;previous=0},get cam(){return cam},set routes(v){routes=v},
   set enabled(v){enabled=v;renderer.domElement.hidden=!v;players.forEach(p=>p.label.hidden=true);if(v)resize()}}
 }
