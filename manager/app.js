@@ -1,7 +1,7 @@
 // Match screen: clock, coaching desk, commentary and 2D board.
 const $=id=>document.getElementById(id),P=PLAYERS
 const TEAM=['그린 FC','레드 FC'],TICKS=480 // engine steps per minute on the match clock
-let halfMinutes=10,HALF=10*TICKS,TOTAL=2*HALF
+let halfMinutes=15,HALF=halfMinutes*TICKS,TOTAL=2*HALF
 const FORMATIONS=[['2-2-1','수비 수비 미드 미드 공격'],['2-1-2','수비 수비 미드 공격 공격'],['1-2-2','수비 미드 미드 공격 공격']].map(([name,roles])=>({name,roles:roles.split(' ')}))
 const STYLES=[['균형','하프라인 근처에서 압박을 시작하고 체력을 고르게 씁니다.'],['압박','상대 진영부터 따라붙고 사이드라인에서 두 명이 가둡니다. 체력이 빨리 줄어듭니다.'],['역습','물러서서 기다리다 공을 빼앗으면 두 명이 바로 침투합니다.'],['점유','짧은 패스로 공을 오래 지키고 확실할 때 슛합니다.']]
 const PATTERNS=[['auto','자유',''],['pivot','피보','전방 공격수가 등을 지고 받아 내주거나 돌아섭니다.'],['para','파라','측면에 준 선수가 수비 뒤로 뛰어 라인 패스를 받습니다.']]
