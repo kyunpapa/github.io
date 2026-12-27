@@ -36,3 +36,69 @@ NIGHTS.push(
 // One made it and the other scored: the bench has something to say.
 const KINGOAL={bro:['형제가 합작했습니다. 하이파이브는 안 합니다. 집에서도 안 합니다.','형제 골입니다. 가족 단톡방에 먼저 올라갑니다.'],serve:['사장님이 차려 주고 알바생이 넣었습니다. 메뉴는 골입니다.','사장님 도움, 알바생 골. 오늘은 시급이 오를 것 같습니다.'],carry:['알바생이 나르고 사장님이 넣었습니다. 주문 나왔습니다.','알바생 도움에 사장님 골입니다. 마감은 사장님이 하기로 했습니다.']}
 const kinGoal=(who,help)=>{const k=bothIn([who,help],BROS)?'bro':who===SHOP[1]&&help===SHOP[0]?'serve':who===SHOP[0]&&help===SHOP[1]?'carry':'';return k?pickOne(KINGOAL[k]):''}
+/* ---------- 응원 팀, 전 회장님, 무리수, 더블체크 ----------
+   강민우 was president of the club in 2026 and supports Chelsea; 이도원 supports Manchester United and is the one who checks twice that everybody knows when to be where;
+   나호상 supports Tottenham and suffers for it; 최정주 goes for the joke even when it is a bad idea, and is quick to say sorry.
+   Nothing here says how a real club has played: only how its supporter feels about it. */
+const PREZ='강민우',UNITED='이도원',SPURS='나호상',PUNNER='최정주'
+Object.assign(CHATTERS,{
+  spurs:{own:true,name:'토트넘 팬형',note:'주말이 지나면 말수가 줄어듭니다. 이유는 묻지 않습니다.',say:.9,re:{any:['저는 괜찮습니다. 단련돼 있습니다','그 정도는 아무것도 아닙니다. 저 토트넘 팬입니다','월요일에는 작게 말해 주세요'],plan:['이기는 축구가 보고 싶습니다. 제가 뛰어서라도요','내일은 제 주말을 구해 주세요'],w:['이기는 기분이 이런 거였죠','이 팀 응원하길 잘했습니다. 이 팀이요'],l:['괜찮습니다. 저는 익숙합니다','지는 주말은 제가 선배입니다. 물부터 드세요'],food:['축구 안 틀어 주는 집이면 갑니다'],sad:['저도 월요일마다 그렇습니다. 지나갑니다']}},
+  muri:{own:true,name:'무리수형',note:'던지고 나서 생각합니다. 사과는 아주 빠릅니다.',say:1.2,re:{any:['방금 하나 떠올랐는데 참겠습니다','이건 아니었나 봅니다. 죄송합니다','무리수 하나만 던져도 될까요','참으려고 했는데 손이 먼저 쳤습니다'],plan:['내일 드립은 세 개까지만 준비하겠습니다'],w:['이겼으니까 하나만 봐주세요'],l:['오늘은 조용히 있겠습니다. 하나 있긴 합니다'],food:['고기 앞에서는 안 하겠습니다. 아마도요'],sad:['웃겨 드리고 싶은데 지금 있는 게 다 별로입니다']}}})
+// These two were given a habit later than the rest. Nobody else's is dealt anew because of it.
+const LATEFOLK={[SPURS]:['spurs','mood'],[PUNNER]:['muri','pun']}
+const presOf=c=>yearOf(c.season)===2027?'작년':'2026년',two2=n=>String(n).padStart(2,'0')
+// The gathering before the next match: ten minutes to the hour. The other time is the slip of the finger the club still laughs about.
+const gather=c=>{const d=dateOf(c),h=hourOf(c);return {dd:(d.getMonth()+1)+'/'+d.getDate(),gp:groundOf(c).name,gt:two2(h-1)+':50',lt:two2(h+1)+':50',lx:two2(h+1)+':49'}},inSeason=f=>f.month<5||f.month>6
+BOOK.push(
+  /* 이도원 */
+  {id:'kCheck',at:'eve',k:'squad',rest:3,if:c=>gather(c),say:[
+    'D 내일 {dd} {gp} {gt} 집합입니다!! 지각 체크는 {lt}부터 할게요!! / a 두 시간 봐주시는 거예요? / b 그럼 저는 {lx}에 가겠습니다 / D {gt}입니다!! 손이 미끄러졌습니다!! 늦지 마세요!!',
+    'D 내일 {gt} {gp} 집합, 한 번 더 확인드립니다!! / a 아까 공지에 있던데요 / D 더블체크입니다!! / b 그럼 세 번째 확인은 누가 해요? / D 그것도 저입니다!!',
+    'a 내일 몇 시 집합이에요? / D {gt}입니다!! 벌써 세 번 올렸습니다!! / a 트레이너님만 믿고 안 읽었습니다 / D 그럼 네 번째입니다!! {gt}입니다!!']},
+  {id:'kCheckCold',at:'eve',k:'squad',rest:5,if:c=>isCold(c)&&gather(c),say:['D 내일 {gt} 집합입니다!! 날씨가 떨어졌으니 따뜻하게 입고 오시고 늦지마세ㅕ요!! / a 세ㅕ요? / D 손이 얼었습니다!! / b 장갑부터 끼세요']},
+  {id:'kThanks',at:'after',k:'squad',rest:7,say:['L 어제도 집합 확인은 이도원 트레이너가 다 했습니다 / a 감사합니다 / b 감사합니다 / D 별말씀을요!! 그럼 다음 주 집합은!! / a 벌써요?']},
+  {id:'kUnited',at:'mid',k:'daily',rest:6,if:(c,f)=>inSeason(f)&&hereIs(PREZ,f),say:[
+    'D 맨유는 돌아옵니다!! / z 작년에도 들었습니다 / D 올해도 말씀드립니다!! / a 첼시는요? ^raw / z 저희는 조용히 응원합니다 / b 지금 유니폼 입고 계시잖아요',
+    'a {z} 님 파란 목도리 하고 오셨던데요 / D 빨간 게 더 따뜻합니다!! / z 색이랑 상관없습니다 / b 두 분은 같은 편으로 뛰셔도 돼요? / K 같은 편이다. 할라피뇨다']},
+  /* 셋이 모이면 */
+  {id:'kEpl',at:'mid three',k:'daily',rest:5,if:(c,f)=>inSeason(f)&&hereIs(PREZ,f,SPURS),say:[
+    'D 다들 주말에 맨유 경기 보셨습니까!! / z 저는 첼시 봤습니다 / y 저는 일찍 잤습니다 / a 토트넘도 하지 않았어요? / y 그래서 일찍 잤습니다',
+    'a 저희 팀이 프리미어리그 팀이면 어디 같아요? / D 맨유입니다!! / z 첼시입니다 ^raw / y 토트넘만 아니면 됩니다 / K 망원유수지다',
+    'L 회식 자리 배치입니다. 첼시 테이블, 맨유 테이블 / a {y} 님은요? / L 회복 테이블입니다 / y 감사합니다. 거기 앉겠습니다',
+    'z {y} 님, 첼시로 오세요. 자리 있습니다 / y 그건 선 넘으셨습니다 / D 맨유도 있습니다!! / y 저 그냥 아플게요']},
+  /* 나호상 */
+  folk(SPURS,{id:'kSpurs',at:'mid three',if:(c,f)=>inSeason(f),say:[
+    'a {z} 님 주말에 축구 보셨어요? / z 봤는데 안 봤습니다 / b 토트넘이요? / z 그 단어는 수요일부터 써 주세요',
+    'a 요즘 스트레스 어떻게 푸세요? / z 풋살이요 / a 그럼 어디서 받으세요? / z 토트넘이요 / b 축구로 받아서 풋살로 푸시네요',
+    'z 저 오늘부터 축구 끊습니다 / a 토트넘 다음 경기 언제예요? / z 토요일 밤 11시 반이요 / b 바로 나오시네요',
+    'a {z} 님 요즘 말씀이 없으시네요 / b 토트넘 팬이시잖아요 / a 아 / z 다들 그 "아"를 하시더라고요']}),
+  folk(SPURS,{id:'kSpursWon',at:'after',rest:7,if:lastRes('w'),say:['z 이기는 축구가 이렇게 좋은 거였네요 / a {z} 님 지금 우세요? / z 응원하는 팀이 이긴 게 오랜만이라서요 / b 저희가 더 잘하겠습니다']}),
+  folk(SPURS,{id:'kSpursLost',at:'after',rest:7,if:lastRes('l'),say:['a 어제 너무 아쉬웠습니다 / z 괜찮습니다. 저는 지는 주말에 단련돼 있습니다 / b 위로가 되네요 / z 토트넘 얘기는 아니었습니다 / a 아무도 안 했는데요']}),
+  /* 강민우 */
+  folk(PREZ,{id:'kPrez',at:'mid three',rest:6,if:c=>({pr:presOf(c)}),say:[
+    'a {pr} 회장님, 조끼 어디 있는지 아세요? / z 저 이제 평회원입니다 / b 인수인계는 하셨죠? / z 조끼가 있다는 것까지는 했습니다',
+    'L {pr} 회의록 정리했습니다 / a 뭐라고 적혀 있어요? / L "회장님 불참"이 제일 많습니다 / z 위임하고 있었습니다',
+    'a 회장님! / z 네 / b 아직도 대답하시네요 / z 습관입니다. 안 그래야 하는데요',
+    'a {z} 님이 회장님이셨어요? / b 네. 2026년이요 / a 업적이 뭐예요? / z 아무도 안 나갔습니다 / b 그거 큰 겁니다']}),
+  /* 최정주 */
+  folk(PUNNER,{id:'kMom',at:'after',k:'match',rest:2,if:(c,f)=>!!f.mom&&f.mom!==PUNNER&&f.pool.includes(f.mom)&&{y:f.mom},say:[
+    'z 어제의 우리 팀 엄마, {y}..! ^raw / y 저 아들인데요 / z MOM이시잖아요. Mom으로 좀 꾸며봤읍니다 ^raw / * 14초 동안 답이 없습니다. / z 죄송.. ^raw',
+    'z 어제 경기 엄마 발표하겠습니다. {y} 님입니다 ^raw / a 또 엄마예요? / z MOM이니까요 / y 그럼 다들 밥은 먹고 다니세요 / z 받아 주신 분은 처음입니다',
+    'a 어제 MOM 누구예요? / z {y} 님이요. 저희 엄마요 / y 그렇게 부르지 말아 주세요 / z 네, 어머님 ^raw']}),
+  folk(PUNNER,{id:'kMomSelf',at:'after',k:'match',rest:2,if:(c,f)=>f.mom===PUNNER,say:['a 어제 MOM {z} 님이에요 / b 그럼 {z} 님이 엄마네요 / z 제가 당하니까 이상하네요 / a 이제 아셨죠? / z 죄송합니다. 다음에 또 하겠습니다']}),
+  folk(PUNNER,{id:'kMuri',at:'mid three eve',rest:4,say:[
+    'z 저희 팀이 왜 강한지 아세요? / a 왜요? / z 할라피노(No) 패배니까요 / K 하체 열 개 / z 네, 죄송합니다',
+    'z 골대가 왜 골대인지 아세요? / a 모르겠는데요 / z 골이 대기하는 곳이라서요 / * 21초 동안 답이 없습니다. / z 이번 건 제가 좀 무리했습니다',
+    'z 수비수가 제일 좋아하는 계절이 뭘까요 / a 뭔데요? / z 아직 답을 못 정했습니다 / b 완성하고 올려 주세요',
+    'a {z} 님, 방금 그건 무리수예요 / z 무리수는 원래 끝이 없습니다 / b 그래서 걱정입니다 / z 소수점 아래까지 준비했습니다',
+    'L {z} 님 드립 심의 결과입니다. 다섯 건 중 한 건 통과입니다 / z 어떤 게 통과됐어요? / L "죄송합니다"요']}))
+EVENTS.push(
+  {of:[SPURS],t:'{a} 선수가 멍하니 앉아 있습니다. 새벽에 토트넘 경기를 봤답니다. 결과는 아무도 묻지 않습니다.',c:[['말없이 어깨를 두드린다','lift','"감독님, 오늘 우리는 이기죠?" 다들 웃었고 {a} 선수도 조금 웃었습니다.'],['그 마음을 공에 담으라고 한다','drill','{a} 선수의 슛이 평소보다 셌습니다. 골키퍼가 무슨 일 있느냐고 물었습니다.']]},
+  {of:[UNITED],t:'{a} 선수가 명단을 들고 인원을 셉니다. 집합 시간 10분 전인데 벌써 세 번째입니다.',c:[['같이 센다','lift','둘이 셌는데 숫자가 다릅니다. 다시 보니 감독을 빼고 셌습니다.'],['오늘은 앉아서 쉬라고 한다','rest','{a} 선수가 앉았다가 30초 만에 일어났습니다. "한 명이 화장실에 있습니다!!" 그래도 나머지는 푹 쉬었습니다.']]},
+  {of:[PREZ],t:'상대 팀이 {a} 선수를 보고 "회장님"이라고 불렀습니다. 2026년에 회장이었습니다.',c:[['회장님께 한 말씀 부탁한다','lift','"평회원으로 열심히 하겠습니다." 말은 짧았고 박수는 길었습니다.'],['조끼를 나눠 달라고 한다','humble','{a} 선수가 조끼를 나눠 줬습니다. 회장일 때도 이건 직접 했답니다.']]},
+  {of:[PUNNER],t:'작전 회의 중에 {a} 선수가 손을 들었습니다. "오늘은 골 때리게 이기시죠." 3초 동안 조용했습니다.',c:[['웃어 준다','lift','{a} 선수가 "하나 더 있는데요"라고 했습니다. 다들 서둘러 몸을 풀러 나갔습니다.'],['골로 보여 달라고 한다','star','"네, 죄송합니다." 사과는 빨랐고 눈빛은 진지했습니다.']]})
+Object.assign(FOLKWHY,{[PREZ]:[...FOLKWHY[PREZ],'새벽까지 첼시 경기를 봄'],[SPURS]:['새벽 축구를 보고 못 일어남','축구를 잠시 쉬고 싶다고 함','주말의 충격이 아직 남음'],[PUNNER]:['드립 사과문 작성 중','늦잠, 변명은 준비 중']})
+for(const [k,o] of Object.entries({event:{[SPURS]:'토트넘 얘기 금지라고 함',[PUNNER]:'드립 세 개 준비했다고 함',[UNITED]:'명단 들고 인원 세 번째 세는 중'},train:{[SPURS]:'공에 화풀이하는 중',[PUNNER]:'방금 드립에 사과하고 다니는 중'},ready:{[SPURS]:'"우리는 이기죠?"라고 물어봄',[PUNNER]:'파이팅 구호로 말장난하는 중'},after:{[SPURS]:'토트넘 경기 시간 확인 중',[PUNNER]:'"엄마" 뽑는 중',[UNITED]:'다음 주 집합 시간 벌써 공지함'},maybe:{[SPURS]:'새벽 경기 결과에 달렸다고 함',[PUNNER]:'"갈까 말까 말까말까"라고 답함'}}))Object.assign(FOLKCLAIMS[k],o)
+NIGHTS.push(
+  {id:'eplTable',at:'grill chicken',if:(c,p)=>[PREZ,SPURS,UNITED].every(n=>p.who.includes(n))&&{z:PREZ,y:SPURS},t:'가게 텔레비전에서 축구가 나옵니다. {z} 선수는 첼시, 이도원 선수는 맨유, {y} 선수는 채널을 돌리고 싶어 합니다.',say:'y 사장님, 혹시 야구는 안 하나요 / z 조금만 더 보시죠 / a {y} 님 눈 감고 계시는데요',pick:[['그냥 본다','{z} 선수와 이도원 선수가 번갈아 일어났습니다. {y} 선수는 묵묵히 고기를 구웠습니다. 제일 잘 구웠습니다.',{warm:4,mood:.07}],['채널을 돌려 준다','바둑이 나왔습니다. {y} 선수가 제일 집중해서 봤습니다.',{who:{y:.14},mood:.04}],['오늘 우리 경기 영상을 튼다','{n}명이 조용히 봤습니다. 옆 테이블도 같이 봤습니다. 박수가 조금 나왔습니다.',{know:2,mood:.06}]]},
+  {id:'punRound',at:'grill soup chicken store',if:(c,p)=>p.who.includes(PUNNER)&&{z:PUNNER},t:'{z} 선수가 숟가락을 마이크처럼 들었습니다. 다들 말리려고 했지만 늦었습니다.',say:'z 오늘의 엄마를 발표하겠습니다 / a 하지 마세요 / b 벌써 일어나셨어요',pick:[['끝까지 듣는다','네 개를 했고 하나가 웃겼습니다. {z} 선수는 세 번 사과했습니다.',{warm:4,mood:.08,who:{z:.1}}],['한 개만 허락한다','고르는 데 7분이 걸렸습니다. 고른 게 제일 별로였습니다.',{mood:.1}],['{a} 선수에게 심사를 맡긴다','{a} 선수가 옐로카드를 들었습니다. {z} 선수가 깨끗이 인정했습니다.',{mood:.07,who:{z:.04,a:.04}}]]})

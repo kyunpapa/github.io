@@ -20,6 +20,7 @@ function chattersOf(c){
   for(const k of mix(kinds.filter(k=>!Object.values(STAFF_CHAT).some(s=>s[0]===k)),seeded(c.id+'deal')).sort((a,b)=>spare.includes(a)-spare.includes(b))){const n=names.filter(n=>!out[n]).sort((a,b)=>like(b,k)-like(a,k))[0];if(n)out[n]=[k]}
   for(const n of names){const own=out[n]??=[[...kinds].sort((a,b)=>like(n,b)-like(n,a))[0]];own[1]=kinds.filter(k=>k!==own[0]&&!(/lurk|sleep|ace/.test(own[0])&&/hype|mood/.test(k))).sort((a,b)=>like(n,b)-like(n,a))[0]}
   for(const n in own)if(member(n)?.on)out[n]=own[n]
+  if(typeof LATEFOLK!=='undefined')for(const n in LATEFOLK)if(member(n)?.on)out[n]=LATEFOLK[n]
   for(const n in STAFF_CHAT)if(member(n)?.on)out[n]=STAFF_CHAT[n]
   chatterCache.set('id',c.id).set('all',out);return out
 }

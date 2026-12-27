@@ -70,3 +70,5 @@ html[data-page=worldend],html[data-page=worldend] body{--bg:#05070b;--card:#151e
 .wPick{grid-template-columns:auto 1fr!important}.wPick .dockNote{grid-column:1/-1;margin:0;text-align:center}
 .calledUp{margin-top:12px}.calledUp h2{font-size:16px;color:#d6b46c}.calledUp ul{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 8px}.calledUp li{display:grid;justify-items:center;gap:6px;opacity:0;animation:wRise .5s var(--d) both}.calledUp .face{width:100%;max-width:72px;height:auto;aspect-ratio:1;border-radius:14px}.calledUp b{font-size:15px;font-weight:650}
 @media(min-width:700px){.cabin{grid-template-columns:repeat(14,minmax(0,1fr))}.calledUp ul{grid-template-columns:repeat(7,minmax(0,1fr))}}@media(prefers-reduced-motion:reduce){.calledUp li{animation:none!important;opacity:1!important}}
+.wfcc dialog .quiet{color:#f0d69c}
+html.wfcc[data-page=chat]:has(.roomBar){--bg:#060a12;--sheet:#1a2538;--slot:#28364f}

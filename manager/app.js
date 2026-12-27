@@ -848,12 +848,12 @@ let dutyFor=''
 function openDuty(name){dutyFor=name;drawDuty();if(!$('duty').open)$('duty').showModal()}
 function drawDuty(){
   const p=teams[desk].find(p=>p.name===dutyFor);if(!p){$('duty').close();return}
-  const own=desk&&tie?null:manNamed(p.name),on=teams[desk].indexOf(p)<5,live=k>0&&k<TOTAL,left=shoutWait(desk)
+  const at=$('duty').open?$('duty').querySelector('.dutyBody')?.scrollTop||0:0,own=desk&&tie?null:manNamed(p.name),on=teams[desk].indexOf(p)<5,live=k>0&&k<TOTAL,left=shoutWait(desk)
   $('duty').innerHTML='<header>'+(own?photo(own):'')+'<h2 id="dutyTitle">'+p.name+'<small>'+posTag(p.pos)+(dutyCount(plans[desk],p.name)?'개인 지침 '+dutyCount(plans[desk],p.name)+'개':'지침 없음')+'</small></h2>'+(own&&!own.merc?'<a class="quiet" href="#player-'+p.id+'">프로필</a>':'')+'<button class="quiet" id="dutyClose">닫기</button></header><div class="dutyBody">'
     +(live&&on&&editable()?'<button class="second full" id="dutyShout"'+(left?' disabled':'')+'>'+(left?'외침은 '+clockOf(left)+' 뒤 가능':'이 선수에게만 외치기')+'</button>':'')
-    +dutyRows(plans[desk],p.name,teams[1-desk].slice(0,5).map(q=>q.name))+(dutyCount(plans[desk],p.name)?'<button class="second full" data-undo>모두 보통으로 되돌리기</button>':'')+'</div>'
+    +dutyRows(plans[desk],p.name,teams[1-desk].slice(0,5).map(q=>q.name))+'<button class="second full" data-undo'+(dutyCount(plans[desk],p.name)?'':' disabled')+'>모두 보통으로 되돌리기</button></div>';$('duty').querySelector('.dutyBody').scrollTop=at
   $('dutyClose').onclick=()=>$('duty').close();$('duty').querySelector('a')?.addEventListener('click',()=>$('duty').close())
-  wireDuty($('duty'),()=>plans[desk],p.name,(key,v)=>{giveCards();if(k)log(TEAM[desk]+' 개인 지침, '+p.name+': '+(dutyText(plans[desk],p.name)||'지침 없음'));render();drawDuty();(key?$('duty').querySelector('[data-do="'+key+'"][data-v="'+v+'"]'):$('dutyClose'))?.focus()})
+  wireDuty($('duty'),()=>plans[desk],p.name,(key,v)=>{giveCards();if(k)log(TEAM[desk]+' 개인 지침, '+p.name+': '+(dutyText(plans[desk],p.name)||'지침 없음'));render();drawDuty();(key?$('duty').querySelector('[data-do="'+key+'"][data-v="'+v+'"]'):$('dutyClose'))?.focus({preventScroll:true})})
   if($('dutyShout'))$('dutyShout').onclick=()=>{$('duty').close();picked=teams[desk].indexOf(p);if(phone.matches||document.documentElement.classList.contains('full'))openShout();else{render();$('shout').scrollIntoView({block:'nearest',behavior:'smooth'})}}
 }
 $('bench').onclick=e=>{const b=e.target.closest('button');if(b){const i=b.dataset.i;choose(+i);$('bench').querySelector('[data-i="'+i+'"]')?.focus({preventScroll:true})}}
