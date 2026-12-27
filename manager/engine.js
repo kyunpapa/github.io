@@ -8,6 +8,14 @@ function goalPlane(z,y){
  if(Math.abs(lateral-1.9)<=BALL_R+.07)return 'post'
  return 'goal'
 }
+// Off the frame and in, or back into play? The ball bounces off a round bar: where it strikes and how it comes in decide, not a throw of dice.
+// off: how far inside the middle of the bar it would cross the line; out: its speed from the middle of the goal towards the bar; ahead: its speed at the goal.
+// It turns away by a little less than a hard ball would (spin, a wet post), so one that comes off almost square can still creep over the line.
+function offAndIn(off,out,ahead){
+ if(off<=0)return false
+ const a=Math.atan2(out,ahead),turn=.85*(Math.PI-2*Math.asin(Math.min(1,off*Math.cos(a)/(BALL_R+.07))))
+ return Math.cos(turn-a)>0
+}
 function shotHeight(f,time){
  const u=Math.min(1,time/f.total)
  return GROUND+u*f.rise+4.905*f.total*f.total*u*(1-u)+(f.high||0)*(1-u)
@@ -705,7 +713,7 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
  // ---------------------------------------------------------------- movement
  // Players choose a destination a few times a second, then their body has to
  // get there: acceleration falls with speed, braking and turning are limited.
- let scene=null,free=false,opening=false,cueAt=0
+ let scene=null,free=false,opening=false,cueAt=0,shoot=null
  // After the ball has gone out over the goal line the other side walks back over halfway, and the keeper waits for it.
  let goalKick=null
  const behindBall=s=>sidePlayers(1-s).every(q=>forward(q)<-.2)
@@ -1165,6 +1173,7 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
          if(p.slide)slideOn(p);else{p.fallT+=dt;const k=Math.max(0,1-4.5*dt);p.vx*=k;p.vz*=k;p.ax=p.az=0;p.x=clamp(p.x+p.vx*dt,-19.4,19.4);p.z=clamp(p.z+p.vz*dt,-9.8,9.8);if(p.fallT>1.75){p.fallT=0;p.next=0}}
          p.kick=Math.max(0,p.kick-dt);p.leap=Math.max(0,(p.leap||0)-dt);p.beat-=dt;continue}
        if(flight?.wind&&flight.by===p)continue
+       if(shoot){shootMove(p);turnBody(p);p.kick=Math.max(0,p.kick-dt);p.dive*=.94;continue}
        if(scene?.subs?.some(v=>v.p===p&&v.stage!=='done'))continue
        if(scene?.style&&p===scene.p&&celebrate(p)){p.kick=Math.max(0,p.kick-dt);continue}
        if(scene?.style?.row&&p.i>=0&&p.s===scene.p.s&&p!==scene.p&&clock-scene.at>.45&&lineUp(p)){p.kick=Math.max(0,p.kick-dt);continue}
@@ -1345,15 +1354,16 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
  }
  let verdict=null
  function result(f,kind,z,y){
-   verdict={kind,z,y,d:f.by.d,at:clock,name:f.name,pen:f.pen||'',fk:!!f.fk}
+   verdict={kind,z,y,d:f.by.d,at:clock,name:f.name,pen:f.pen||'',fk:!!f.fk};if(shoot&&!shoot.end){shoot.end=kind;shoot.at=clock}
  }
  function finishShot(f){
    const {s,d}=f.by
    if(!f.line&&ball.x*d>=20){
      const u=(ball.x*d-20)/(d*f.vx)
      const z=ball.z-u*f.vz,y=shotHeight(f,f.age-u)
-     const kind=goalPlane(z,y)
-     f.line={z,y,kind}
+     const wood=goalPlane(z,y),rises=(y-shotHeight(f,f.age-u-.02))/.02
+     const inOff=wood==='post'?offAndIn(1.9-Math.abs(z),Math.sign(z)*f.vz,Math.abs(f.vx)):wood==='bar'&&Math.abs(z)<1.75&&offAndIn(2.2-y,rises,Math.abs(f.vx)),kind=inOff?'goal':wood
+     f.line={z,y,kind};if(inOff){f.line.off=wood;emit(f.name+' · '+(wood==='bar'?'크로스바':'골포스트')+' 맞고…','inoff',s)}
      if(kind==='post'||kind==='bar'){
        result(f,kind,z,y);stats[s].wood++
        mode=kind==='bar'?'크로스바':'골포스트'
@@ -1364,14 +1374,15 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
      }
    }
    if(ball.x*d<20+BALL_R)return false
-   const {kind,z,y}=f.line
-   result(f,kind,z,y)
+   const {kind,z,y,off}=f.line
+   result(f,kind,z,y);if(off)verdict.off=off
+   if(shoot){if(kind==='goal')Object.assign(ball,{x:d*(20+BALL_R),z,y});stop(99,()=>{},'승부차기');return true}
    if(kind==='goal'){
-     stats[s].goals++;if(f.one)stats[s].oneGoals++;if(f.touched)stats[s].tapGoals++;mark(f.by,1.1);if(assist&&assist!==f.name){const q=group[s].find(q=>q.name===assist);mark(q,.6);if(q?.info)q.info.helped=(q.info.helped||0)+1}
+     stats[s].goals++;if(off)stats[s].inOff=(stats[s].inOff||0)+1;if(f.one)stats[s].oneGoals++;if(f.touched)stats[s].tapGoals++;mark(f.by,1.1);if(assist&&assist!==f.name){const q=group[s].find(q=>q.name===assist);mark(q,.6);if(q?.info)q.info.helped=(q.info.helped||0)+1}
      if(f.pen)stats[s][f.pen+'Goals']++;if(f.fk)stats[s].fkGoals++;evenUp(s)
      sidePlayers(1-s).forEach(q=>mark(q,-.16))
      Object.assign(ball,{x:d*(20+BALL_R),z,y})
-     emit('⚽ '+sideName[s]+' 골! '+f.name+(f.pen?' · '+(f.pen==='pen'?'페널티킥':'10m 킥'):f.fk?' · 프리킥':assist&&assist!==f.name?' · 도움 '+assist:''),'goal',s)
+     emit('⚽ '+sideName[s]+' 골! '+f.name+(off?' · '+(off==='bar'?'크로스바':'골대')+' 맞고 들어갑니다':'')+(f.pen?' · '+(f.pen==='pen'?'페널티킥':'10m 킥'):f.fk?' · 프리킥':assist&&assist!==f.name?' · 도움 '+assist:''),'goal',s)
      // party(name) picks the celebration; without it the restart is quick.
      // Still two or more behind after scoring: nobody dances. The scorer digs the ball out of the net and runs it back.
      const hurry=!!party&&stats[1-s].goals-stats[s].goals>=2,style=hurry?null:party?.(f.by.name)
@@ -1389,7 +1400,8 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
    const {kind,d,y,z,at}=verdict,t=clock-at
    if(kind==='goal'){
      const depth=t<.14?BALL_R+(.99-BALL_R)*(1-(1-t/.14)**2):.99-.34*(1-Math.exp(-5*(t-.14)))
-     ball.x=d*(20+depth);ball.z=z*(1-.12*Math.min(t*2,1));ball.y=GROUND+(y-GROUND)*Math.max(0,1-t*t*3.1)
+     // Off the post it runs across the goal, off the bar it drops straight down.
+     ball.x=d*(20+depth*(verdict.off?.8:1));ball.z=z*(1-(verdict.off==='post'?.62:.12)*Math.min(t*2,1));ball.y=GROUND+(y-GROUND)*Math.max(0,1-t*t*(verdict.off==='bar'?7:3.1))
    }else if(kind==='wide'||kind==='high'){
      ball.x=d*(20+BALL_R+2.32*(1-Math.exp(-4.5*t)))
      ball.z=z+Math.sign(z)*(kind==='wide'?.75:0)*Math.min(1,t*2)
@@ -1429,6 +1441,7 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
  if(l>reach||ball.y>(gk?2.14:1.13))continue
  if(f.kind==='shot'){
  result(f,gk?'save':'block',ball.z,ball.y)
+ if(shoot){loose(p);return}
  if(!gk){mark(p,.25);out(p,'몸으로 슛 차단!','block');loose(p);return}
  const record=stats[p.s]
  record.saves++;mark(f.by,.12)
@@ -1517,6 +1530,28 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
    if(show.endsWith('r'))q.off={left:TWO,info}
    all.forEach(o=>{o.next=0;o.run=null})
    emit((q.i<0?'':sideName[us]+' · ')+q.name+' '+({slide:behind?'뒤에서 들어간 태클, 반칙입니다':'태클이 늦었습니다. 반칙입니다',trip:'다리를 걸었습니다. 반칙입니다',pull:'유니폼을 잡아 역습을 끊습니다. 영리한 반칙입니다',keeper:'골키퍼가 넘어뜨렸습니다. 반칙입니다'}[how]),'foul',us)
+ }
+ /* ---------- a shoot-out ----------
+    kickOff the spot, one at a time: the ball on the mark, one man, one keeper, and everybody else on the halfway line. The kick itself is the same as for any penalty in a match.
+    spot(s,i) sets one up for the i-th man of side s; shoot tells who takes it and, once it is decided, how it went: goal, save, wide, high, post or bar. */
+ function spot(s,i){
+   clearPlay();resetTrick();verdict=null;goalKick=null;hold=null;free=false;assist=null;chain=0;attack=s;turn=clock
+   // Every kick goes to the same end, so for every other one the match is turned round.
+   if(group[s][0].d<0)all.forEach(o=>o.d=-o.d)
+   const p=group[s][i+1],k=group[1-s][0],c={kind:'restart',foul:'pen',shoot:true,how:'',touch:false,p,x:13.25,z:0,spot:{x:14,z:0},from:{x:14,z:0,y:GROUND},at:clock-2,q:{},on:p,card:'',s:1-s,name:'',count:0},place=new Map()
+   for(const g of [0,1]){let n=0;for(const o of group[g]){if(o.i<0||o===p)continue;place.set(o,[(g?1:-1)*.12,(g?1:-1)*(1.05+n++*.78)])}}
+   place.set(group[s][0],[12.6,-8.7]);place.set(k,[19.55,0]);place.set(p,[9.4,.5])
+   for(const o of all){const [x,z]=place.get(o);if(o.off&&!o.gone){o.off.t=99;o.z=13;walkOff(o)}if(o.off)continue
+     Object.assign(o,{x,z,vx:0,vz:0,ax:0,az:0,kick:0,prep:0,dive:0,leap:0,slide:null,slideT:0,fallT:0,beat:0,round:null,run:null,goal:null,next:0,back:false,out:false,hands:false,thrown:false,through:-9});o.heading=Math.atan2(14-x,-z)}
+   Object.assign(ball,{...c.spot,y:GROUND});shoot={p,k,place,c,at:clock,end:''}
+   stop(1.5,()=>{Object.assign(ball,{...c.spot,y:GROUND});take(p,'restart');assist=null;free=true;hold=c;c.ready=clock;decision=.75+random()*.5;p.back=false},'승부차기');scene=c;marks[0]=marks[1]=null
+ }
+ // Nobody runs in for the rebound. The two who matter do what they always do.
+ function shootMove(p){
+   const c=shoot
+   if(p===c.k&&!c.end){if(scene)drive(p,19.55,.3*Math.sin(clock*5),2.4,false);else guard(p);return}
+   const [x,z]=p===c.p&&!c.end?[c.c.x,0]:p===c.p||p===c.k?[p.x,p.z]:c.place.get(p),dx=x-p.x,dz=z-p.z,l=hyp(dx,dz),v=p===c.p&&(hold||flight)?0:l>.12?Math.min(p===c.p?2.4:1.3,l*2.4):0
+   const wx=l?dx/l*v:0,wz=l?dz/l*v:0,k=Math.min(1,dt*6);p.vx+=(wx-p.vx)*k;p.vz+=(wz-p.vz)*k;p.ax=p.az=0;p.x+=p.vx*dt;p.z+=p.vz*dt
  }
  // While the whistle has gone: the ball is brought to the spot, and a man sent off is given time to leave.
  function deadTime(){
@@ -1656,7 +1691,7 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
  }
  kickoff(0)
  // After half-time the teams change ends. Every direction comes from p.d, so turning that turns the whole match.
- const secondHalf=()=>{all.forEach(p=>p.d=-p.d);fouls[0]=fouls[1]=0;kickoff(1)}
+ const secondHalf=(first=1)=>{all.forEach(p=>p.d=-p.d);fouls[0]=fouls[1]=0;kickoff(first)}
  // From the foul until the ball is played, and for a kick from the spot until it is decided, the clock stands still.
  const whistle=()=>scene?.foul?scene:hold&&free?hold:flight?.spot||null
  // Everyone in place at once, for those who do not want to wait.
@@ -1665,5 +1700,5 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
    for(const p of all)if(!p.off&&p.i>=0){const [x,z]=foulPlan(p,c);p.x=x*p.d;p.z=z;p.vx=p.vz=0;p.next=0;p.heading=Math.atan2(c.spot.x-p.x,c.spot.z-p.z)}
    c.at=Math.min(c.at,clock-2);delay=Math.min(delay,.1)
  }
- return {step,kickoff,secondHalf,get ends(){return group[0][0].d},all,ball,stats,get flight(){return flight},get result(){return verdict},get play(){return play},get party(){return scene?.style?{p:scene.p,style:scene.style,t:scene.pose?clock-scene.pose:-1,since:clock-scene.at}:null},get hurry(){return scene?.hurry?{p:scene.p,got:!!scene.got,down:!!scene.down}:null},skip(){if(scene?.style||scene?.hurry)delay=Math.min(delay,.05);else if(scene?.subs)skipSubs();else if(scene?.foul)hurryFoul()},substitute,get subs(){return scene?.subs??null},get subbing(){return !!scene?.subs?.some(v=>v.stage!=='done')},get touch(){return scene?.kind==='restart'&&!(scene.foul&&clock-scene.at<(scene.card?2.9:1.8))},get whistle(){return whistle()},get fouls(){return fouls},short(s){return outOf(s)},benched(s,i){const p=group[s][i+1];return p?.off||null},get mode(){return mode},get attack(){return attack},get owner(){return owner},get empty(){return !!flight?.empty},get elapsed(){return clock}}
+ return {step,kickoff,secondHalf,spot,get shoot(){return shoot},get clock(){return clock},get keepers(){return [group[0][0],group[1][0]]},get ends(){return group[0][0].d},all,ball,stats,get flight(){return flight},get result(){return verdict},get play(){return play},get party(){return scene?.style?{p:scene.p,style:scene.style,t:scene.pose?clock-scene.pose:-1,since:clock-scene.at}:null},get hurry(){return scene?.hurry?{p:scene.p,got:!!scene.got,down:!!scene.down}:null},skip(){if(scene?.style||scene?.hurry)delay=Math.min(delay,.05);else if(scene?.subs)skipSubs();else if(scene?.foul)hurryFoul()},substitute,get subs(){return scene?.subs??null},get subbing(){return !!scene?.subs?.some(v=>v.stage!=='done')},get touch(){return scene?.kind==='restart'&&!(scene.foul&&clock-scene.at<(scene.card?2.9:1.8))},get whistle(){return whistle()},get fouls(){return fouls},short(s){return outOf(s)},benched(s,i){const p=group[s][i+1];return p?.off||null},get mode(){return mode},get attack(){return attack},get owner(){return owner},get empty(){return !!flight?.empty},get elapsed(){return clock}}
 }

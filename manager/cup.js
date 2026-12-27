@@ -5,13 +5,18 @@ const CUP='코리아 풋살컵',CUP_ROUNDS=['예선','16강','8강','4강','결�
 const cupRound=(c,s)=>Math.max(1,Math.round(c.days.length*CUP_AT[s]))
 const leagueOf=(c,id)=>id===US?c.league:CLUBS.findIndex(l=>l.some(x=>x.id===id))
 /* ---------- which day is it? ---------- */
+/* The world championship borrows the machinery of a cup night: c.cupDay={stage,id,home,grade:3,world:true}. These few questions are asked all over the place,
+   so they are answered here; everything else about it is in world.js. nowRound() on such a day is WORLD_AT plus the stage. */
+const WORLD_AT=900,onWorld=c=>!!c?.cupDay?.world,worldNow=c=>c?.world?.cur&&!c.world.cur.over?c.world.cur:null
+// The league year is over in both cases: its table, its prizes and its books are closed.
+const seasonShut=c=>c.phase==='end'||onWorld(c)
 // A cup night lies half a round before the league round that follows it, so weather, crowd and all other luck of the day come out different.
-const nowRound=c=>c.cupDay?c.round-.5:c.round
+const nowRound=c=>onWorld(c)?WORLD_AT+c.cupDay.stage:c.cupDay?c.round-.5:c.round
 const gradeNow=c=>c.cupDay?c.cupDay.grade:c.league
-const dayTag=c=>c.po?'po':c.cupDay?'cup':''
-// Kept in letters and bills: 0 is the play-off, below zero the cup.
-const roundNo=c=>c.po?0:c.cupDay?-1-c.cupDay.stage:c.round+1
-const roundText=r=>r>0?r+'라운드':r<0?CUP+' '+CUP_ROUNDS[-r-1]:'플레이오프'
+const dayTag=c=>c.po?'po':onWorld(c)?'wfcc'+c.cupDay.stage:c.cupDay?'cup':''
+// Kept in letters and bills: 0 is the play-off, below zero the cup, below a hundred the world cup.
+const roundNo=c=>onWorld(c)?-101-c.cupDay.stage:c.po?0:c.cupDay?-1-c.cupDay.stage:c.round+1
+const roundText=r=>r>0?r+'라운드':r<-100?'세계대회 '+['조별리그 1차전','조별리그 2차전','조별리그 3차전','준결승','결승'][-r-101]:r<0?CUP+' '+CUP_ROUNDS[-r-1]:'플레이오프'
 /* ---------- the draw ---------- */
 function openCup(c,r=Math.random){
   const all=[US,...CLUBS.flat().map(x=>x.id)],strength=id=>leagueOf(c,id)*100+(id===US?50:levelOf(id)),order=mix(all,r).sort((a,b)=>strength(a)-strength(b))
@@ -43,7 +48,7 @@ function cupNight(c,r=Math.random){
   const vs=m.find(x=>x!==US);c.cupDay={stage:q.at,id:vs,home:m[0]===US,grade:q.at===4?2:Math.min(leagueOf(c,US),leagueOf(c,vs))};return true
 }
 // Clubs from higher up save their best for Sunday, until the last four.
-const easeOf=c=>c.cupDay&&c.cupDay.stage<3?0.3*Math.max(0,leagueOf(c,c.cupDay.id)-c.league):0
+const easeOf=c=>c.cupDay&&!onWorld(c)&&c.cupDay.stage<3?0.3*Math.max(0,leagueOf(c,c.cupDay.id)-c.league):0
 // Our night is over. Returns what the result page needs to know.
 function closeCup(c,score,pens,r=Math.random){
   const d=c.cupDay,q=c.cup,won=pens?pens[0]>pens[1]:score[0]>score[1],flip=(a,b)=>d.home?[a,b]:[b,a],up=leagueOf(c,d.id)-c.league

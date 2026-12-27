@@ -33,6 +33,7 @@ let trainMode='drill',goingTo=null
 const modeSwitch=()=>'<div class="seg wide" role="group" aria-label="오늘 할 것" id="trainMode"><button data-mode2="drill" aria-pressed="'+(trainMode==='drill')+'">훈련</button><button data-mode2="outing" aria-pressed="'+(trainMode==='outing')+'">활동</button></div>'
 function wireMode(box){box.querySelectorAll('[data-mode2]').forEach(b=>b.onclick=()=>{trainMode=b.dataset.mode2;goingTo=null;trainingPage(box);toY(0)})}
 function outingChoice(box){
+  if(onWorld(career))return worldOutings(box)
   const c=career,o=goingTo&&outingById(goingTo.id),pick=o?.picks[goingTo.n],poor=pick&&pick.cost>Math.max(0,c.money)
   const word=p=>[p.cost>0?p.cost+'만원':p.cost<0?'운영비 +'+-p.cost+'만원':'무료',p.keys?p.keys.map(k=>NAME_OF[k]).join(', ')+' 성장, 참가자만 지침':'',p.mood>.35?'사기 크게 오름':p.mood>.12?'사기 오름':p.mood?'사기 조금 오름':'',p.fit>2?'체력 +'+p.fit:p.fit<-2?'체력 '+p.fit:'',p.hype?'관중 관심 오름':'',{'4-4-2':'균형 잡힌 기본형','4-3-3':'앞이 많고 뒤가 빈다','3-5-2':'가운데를 채운다'}[p.t]||''].filter(Boolean).join(', ')
   box.innerHTML=pageTop('훈련')+'<p class="under">오늘 '+c.day.come.length+'명이 나왔습니다. 훈련 대신 활동을 하나 할 수 있습니다. 운영비 '+won(c.money)+'</p>'+modeSwitch()

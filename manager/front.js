@@ -11,9 +11,11 @@ const lifeReady=c=>{
 // One season is one calendar year, from January to December.
 const yearOf=s=>2026+s,seasonName=s=>yearOf(s)+' 시즌'
 // The rounds are spread over forty-eight weeks of Sundays from the second Sunday of the year. A play-off follows a week later. The nudge keeps a round in March and June, when there is football.
-function dateOf(c,round=nowRound(c)){if(round%1){const d=dateOf({...c,cupDay:null},Math.ceil(round));d.setDate(d.getDate()-4);return d}const d=new Date(yearOf(c.season),0,1),n=c.days?.length||10;d.setDate(8+(7-d.getDay())%7+7*(c.po?49:(w=>w===11||w===24?w-1:w)(Math.floor(Math.min(round,n-1)*48/(n-1)))));return d}
+function dateOf(c,round=nowRound(c)){if(round>=WORLD_AT)return worldDate(c,round-WORLD_AT);if(round%1){const d=dateOf({...c,cupDay:null},Math.ceil(round));d.setDate(d.getDate()-4);return d}const d=new Date(yearOf(c.season),0,1),n=c.days?.length||10;d.setDate(8+(7-d.getDay())%7+7*(c.po?49:(w=>w===11||w===24?w-1:w)(Math.floor(Math.min(round,n-1)*48/(n-1)))));return d}
 const dayText=d=>(d.getMonth()+1)+'월 '+d.getDate()+'일 '+'일월화수목금토'[d.getDay()]+'요일'
 function weatherOf(c,round=nowRound(c)){
+  // December is high summer over there, and the matches are under a roof.
+  if(round>=WORLD_AT){const r=seeded(c.id+'w'+c.season+'-'+round),rain=r()<.35;return {temp:Math.round(25+r()*6),rain:false,text:rain?'소나기':'맑음',look:'clear',name:rain?'소나기 뒤 갬':'맑음'}}
   const r=seeded(c.id+'w'+c.season+'-'+round),m=dateOf(c,round).getMonth(),mean=[-2,0,7,14,19,24,27,27,22,16,8,1][m],wet=[.08,.1,.16,.2,.2,.3,.42,.34,.24,.14,.14,.1][m],v=r()
   const temp=Math.round(mean+(r()+r()-1)*5),rain=v<wet
   const base={temp,rain,text:rain?(temp<1?'눈':'비'):v<wet+.3?'흐림':'맑음'},look=lookOf(c,round,m,base);return {...base,look,name:SKIES[look]}
@@ -46,10 +48,12 @@ const HOLDS=[40,320,1000],GROUNDS=['망원유수지','시민체육관','아레�
 const variedFrom=(c,round)=>{const v=c.sky||[1,0];return c.season>v[0]||c.season===v[0]&&round>=v[1]}
 // Home is Mangwon. In January and February the committee tries for an indoor court, and now and then the usual hour is taken.
 function groundOf(c,round=nowRound(c)){
+  if(round>=WORLD_AT)return {name:'상파울루 WFCC 아레나',inside:true,planB:false}
   const at=round%1?gradeNow(c):c.league;if(at)return {name:GROUNDS[at],inside:false,planB:false}
   const r=seeded(c.id+'g'+c.season+'-'+round),inside=dateOf(c,round).getMonth()<2&&r()<.72;return {name:inside?'실내 풋살장':GROUNDS[0],inside,planB:!inside&&r()<(variedFrom(c,round)?.58:.22)}
 }
 function crowdOf(c){
+  if(onWorld(c))return Math.round(WORLD_CROWD[c.cupDay.stage]*(.93+.07*seeded(c.id+'c'+c.season+dayTag(c))()))
   const r=seeded(c.id+'c'+c.season+'-'+c.round+dayTag(c)),at=gradeNow(c),wet=weatherOf(c).rain&&at===0&&!groundOf(c).inside?.6:1,push=(c.hype+Math.max(0,c.foes?.[c.phase==='end'?'':rivalOf(c)]?.v||0)*.12)*(1+.1*(c.staff.press||0)),big=c.po?1.35:c.cupDay?1.2+.12*c.cupDay.stage+.25*Math.max(0,leagueOf(c,c.cupDay.id)-c.league):1
   const n=[1.5+push*.33,46+push*2.5,250+push*6][at]*(.88+.24*r())*wet*big
   return Math.round(limit(n,at?20:0,HOLDS[at]))
@@ -94,7 +98,14 @@ function ask(c,id,r=Math.random){
 }
 /* ---------- after every match ---------- */
 const FIRST_FANS=[[1,'지나가던 동네 주민이 멈춰 서서 구경했습니다.'],[5,'단골 관중이 생겼습니다. 이름을 부르며 응원합니다.'],[12,'철망 밖이 북적입니다. 누가 응원가를 만들었습니다.'],[25,'구장 사장님이 의자를 더 내놨습니다.']]
+// How often he has played, scored, been the best and set one up, over all the years. Assists are counted from the day this line was written.
+function countEver(c,squad){
+  const l=c.last;c.asFrom??=c.past.length||c.results?.length>1?c.season:1
+  for(const p of squad)if((p.minutes||0)>0&&member(p.name)){const e=c.ever[p.name]??=[0,0,0,0];e[0]++;e[3]=(e[3]||0)+(p.helped||0)}
+  l.goals.forEach(x=>{if(x.side===0&&member(x.name)){const e=c.ever[x.name]??=[0,0,0,0];e[1]++}});if(l.mom&&l.mom.side===0&&member(l.mom.name))(c.ever[l.mom.name]??=[0,0,0,0])[2]++
+}
 function settle(c,squad){
+  if(onWorld(c))return settleWorld(c,squad)
   const l=c.last,g=l.score,w=l.pens?l.pens[0]>l.pens[1]:g[0]>g[1],d=!l.pens&&g[0]===g[1],fans=crowdOf(c),was=c.money,gap=gapOf(c,l.vs),rows=[]
   l.fans=fans;l.result=w?'w':d?'d':'l'
   const at=gradeNow(c)
@@ -107,8 +118,7 @@ function settle(c,squad){
   if(at===c.league)c.topFans=Math.max(c.topFans||0,fans);c.hype=limit(c.hype+(w?7+Math.max(0,g[0]-g[1]-1)*1.5:d?2.5:-3.5)*(w||d?1+.25*staffOf(c,'press'):1),0,100)
   c.run=w?Math.max(1,c.run+1):Math.min(0,c.run<0||!d?c.run-1:0)
   const before=c.trust;c.trust=limit(c.trust+(w?3.2+limit(gap,0,2):d?.4:(c.cupDay?-1.4:-3.2)+limit(gap,0,c.cupDay?1.4:2))+(l.po||c.cupDay?0:l.after>goalOf(c)?(goalOf(c)-l.after)*.35:(goalOf(c)-l.after)*.35+.5),0,100);l.trust=Math.round(c.trust)-Math.round(before)
-  for(const p of squad)if((p.minutes||0)>0&&member(p.name)){const e=c.ever[p.name]??=[0,0,0];e[0]++}
-  l.goals.forEach(x=>{if(x.side===0&&member(x.name)){const e=c.ever[x.name]??=[0,0,0];e[1]++}});if(l.mom&&l.mom.side===0&&member(l.mom.name))(c.ever[l.mom.name]??=[0,0,0])[2]++
+  countEver(c,squad)
   if(c.money<0){c.trust=limit(c.trust-2,0,100);tell(c,'운영비가 마이너스입니다. 운영진이 걱정합니다.','bad')}
   medals(c)
 }
@@ -121,7 +131,7 @@ function closeSeason(c){
 }
 function freshSeason(c){lifeReady(c);c.att={};c.help={};c.washed={};c.went={};c.issues=[];c.spoke=undefined;c.awards=null;c.book={};c.eased=0;c.topFans=0;if(c.season>1)c.hype=Math.round(c.hype*(c.past.at(-1)?.kind==='up'?.3:.6))}
 /* ---------- the manager's record ---------- */
-function recordOf(c){const t={n:0,w:0,d:0,l:0,gf:0,ga:0},add=r=>{for(const k of ['w','d','l','gf','ga'])t[k]+=r[k]};c.past.forEach(add);if(c.cupTally)add(c.cupTally);if(c.phase!=='end'&&c.results?.length)add(table(c).find(r=>r.id===US));t.n=t.w+t.d+t.l;return t}
+function recordOf(c){const t={n:0,w:0,d:0,l:0,gf:0,ga:0},add=r=>{for(const k of ['w','d','l','gf','ga'])t[k]+=r[k]};c.past.forEach(add);if(c.cupTally)add(c.cupTally);if(c.world?.tally)add(c.world.tally);if(!seasonShut(c)&&c.results?.length)add(table(c).find(r=>r.id===US));t.n=t.w+t.d+t.l;return t}
 const MEDALS=[
   ['merc','마당발','용병 다섯 명과 같이 뛴다',c=>Object.values(c.mercs||{}).filter(x=>x.met).length>=5],
   ['first','첫 승','커리어 첫 승리',c=>recordOf(c).w>0],
@@ -153,11 +163,11 @@ const level8=l=>l.map(craft).sort((a,b)=>b-a).slice(0,8).reduce((a,b)=>a+b)/8
 // Set so that 0 on this scale is a match either side wins as often: measured over a few hundred of them.
 const EVEN=.2
 // Each club has its own way: a shape, a way to attack and a way to defend.
-const SHAPES=['2-2-1','2-1-2','1-2-2','1-3-1','3-1-1','2-3-0'],shapeOf=id=>Math.floor(seeded(id+'shape6')()*6)
-const attackOf=id=>['auto','auto','pivot','para','rotate','wing','direct'][Math.floor(seeded(id+'attack')()*7)],defenceFor=id=>['man','man','zone','mix'][Math.floor(seeded(id+'defence')()*4)]
+const SHAPES=['2-2-1','2-1-2','1-2-2','1-3-1','3-1-1','2-3-0'],shapeOf=id=>clubOf(id)?.way?clubOf(id).way.shape:Math.floor(seeded(id+'shape6')()*6)
+const attackOf=id=>clubOf(id)?.way?clubOf(id).way.pattern:['auto','auto','pivot','para','rotate','wing','direct'][Math.floor(seeded(id+'attack')()*7)],defenceFor=id=>clubOf(id)?.way?clubOf(id).way.defence:['man','man','zone','mix'][Math.floor(seeded(id+'defence')()*4)]
 function scoutOf(c,id){
   const mean=(l,keys)=>l.reduce((a,p)=>a+keys.reduce((x,k)=>x+(p.at[k]??11),0)/keys.length,0)/l.length,squad=rivalSquad(clubOf(id)),five=squad.slice(0,8)
-  const field=[...new Set([...(c.roster||[]),id])].filter(x=>x!==US).map(x=>rivalSquad(clubOf(x)).slice(0,8)),areas=AREAS.map(([name,keys])=>{const v=mean(five,keys);return {name,v,d:v-field.reduce((a,f)=>a+mean(f,keys),0)/field.length}}).sort((a,b)=>b.d-a.d)
+  const field=(clubOf(id).men?WORLD_IDS:[...new Set([...(c.roster||[]),id])]).filter(x=>x!==US).map(x=>rivalSquad(clubOf(x)).slice(0,8)),areas=AREAS.map(([name,keys])=>{const v=mean(five,keys);return {name,v,d:v-field.reduce((a,f)=>a+mean(f,keys),0)/field.length}}).sort((a,b)=>b.d-a.d)
   const edge=level8(MEMBERS.map(p=>careerPlayer(c,p.name)))-level8(squad)+EVEN
   const say=edge>1.1?'할라피뇨가 확실히 앞섭니다.':edge>.4?'할라피뇨가 조금 앞섭니다.':edge>-.4?'팽팽한 경기가 예상됩니다.':edge>-1.1?'상대가 조금 앞섭니다.':'상대가 한 수 위입니다. 버티다 한 방을 노려야 합니다.'
   return {squad,key:[...five].sort((a,b)=>b.ca-a.ca)[0],strong:areas.slice(0,2),weak:areas.slice(-2).reverse(),shape:SHAPES[shapeOf(id)],say,edge}

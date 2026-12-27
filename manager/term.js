@@ -19,7 +19,7 @@ function seasonFeel(c){
 function weighOf(c,n){
   const t=c.term||{},at=cameTo(c,n),share=at?playedOf(c,n)/at:0,s=c.stats[n]||{},temper=temperOf(c,n),issue=c.issues.find(i=>!i.vow&&i.who.includes(n)),out=[],add=(k,v)=>{if(Math.abs(v)>.02)out.push({k,v})}
   add('result',seasonFeel(c)*(temper==='frank'?1.2:.95));add('play',at<3?0:limit((share-.42)*1.15,-.5,.42));add('spirit',spiritOf(c,n)*.6)
-  add('issue',issue?-.32*issue.heat:0);add('goal',Math.min(.3,(s.g||0)*.05));add('award',(c.awards||[]).some(a=>a.who===n)?.3:0);add('trust',(c.trust-50)*.007);add('cup',cupReach(c.cup)==='우승'?.35:0)
+  add('issue',issue?-.32*issue.heat:0);add('goal',Math.min(.3,(s.g||0)*.05));add('award',(c.awards||[]).some(a=>a.who===n)?.3:0);add('trust',(c.trust-50)*.007);add('cup',cupReach(c.cup)==='우승'?.35:0);if(typeof worldFeel==='function')add('world',worldFeel(c))
   const old=c.pledge;if(old&&c.verdict)add('pledge',old.kept===undefined?0:old.kept?.4:-.5)
   if(t.pledge)add('promise',({all:share<.4?.5:share>.8?-.12:.12,feast:temper==='meal'?.6:DADS.includes(n)?-.1:.16,win:(temper==='frank'?.35:0)+(bestOf(c).indexOf(n)<10?.25:0),peace:(temper==='listen'?.35:.05)+(issue?.4:0)})[t.pledge]*.4)
   add('push',(t.push?.[n]||0)+(t.all||0));return out.sort((a,b)=>Math.abs(b.v)-Math.abs(a.v))
@@ -30,7 +30,7 @@ const habitOf=(c,n)=>(seeded(c.id+n+'ballot'+c.season)()-.5)*1.35+.06
 // Results and moods can only push so far; what he hears in person comes on top.
 const leanOf=(c,n)=>{const w=weighOf(c,n),sum=f=>w.reduce((a,x)=>a+(f(x.k)?x.v:0),0),late=k=>k==='push'||k==='promise';return habitOf(c,n)+.98*Math.tanh(.8*sum(k=>!late(k)))+sum(late)}
 const STANCES=[['no','반대'],['mid','고민 중'],['yes','찬성']],stanceOf=v=>v>=.38?2:v>-.38?1:0
-const REASONS={result:['성적이 아쉬움','성적에 만족'],play:['못 뛴 날이 많음','많이 뛰었음'],spirit:['기운이 없음','요즘 기분이 좋음'],issue:['안 풀린 일이 있음',''],goal:['','골 맛을 봤음'],award:['','상을 받았음'],trust:['운영진 눈치를 봄','운영진이 믿으니 믿음'],cup:['','우승컵을 들어 봤음'],pledge:['지난 공약이 안 지켜짐','지난 공약을 지켰음'],promise:['공약이 별로임','공약이 마음에 듦'],push:['만나고 더 멀어짐','이야기하고 풀림']}
+const REASONS={result:['성적이 아쉬움','성적에 만족'],play:['못 뛴 날이 많음','많이 뛰었음'],spirit:['기운이 없음','요즘 기분이 좋음'],issue:['안 풀린 일이 있음',''],goal:['','골 맛을 봤음'],award:['','상을 받았음'],trust:['운영진 눈치를 봄','운영진이 믿으니 믿음'],cup:['','우승컵을 들어 봤음'],world:['','브라질에 데려가 줬음'],pledge:['지난 공약이 안 지켜짐','지난 공약을 지켰음'],promise:['공약이 별로임','공약이 마음에 듦'],push:['만나고 더 멀어짐','이야기하고 풀림']}
 // Nothing in particular to say, which never stopped anybody.
 const HUNCH=[['그냥 새 얼굴이 궁금함','첫인상이 별로였음','감독님 신발이 마음에 안 듦','원래 반대하는 성격임','작년에도 바꾸자고 했음'],['투표 있는 줄 몰랐음','생각해 본 적 없음','집에 가서 물어보겠다고 함','반반이라고 함','감독님 이름이 갑자기 생각 안 남'],['바꾸기 귀찮음','감독님 인사가 좋음','정들었음','단톡방 이모티콘이 마음에 듦','감독님이 커피를 사 줬음']]
 function whyOf(c,n){

@@ -1,7 +1,7 @@
 /* Neighbourhood life around the match: who stopped to watch, where everyone goes to eat, and what the commentator notices. Words and small rules, no page code. */
 // Kick-off depends on when the court was free.
 // Plan A at Mangwon: ten in the morning in the cold months, eight in summer.
-function hourOf(c,round=nowRound(c)){const r=seeded(c.id+'h'+c.season+'-'+round)();if(round%1)return c.cupDay?.stage===4?19:pickOne([19,20,21],()=>r);if(!c.league){const m=dateOf(c,round).getMonth();if(!groundOf(c,round).planB)return m>9||m<3?10:8}return pickOne((variedFrom(c,round)?[[6,7,9,12,14,16,17,18,19,20,21,22],[11,14,16,17,18,19,20],[14,17,18,19,20]]:[[17,19,20,21,22],[15,18,19],[19,20]])[c.league],()=>r)}
+function hourOf(c,round=nowRound(c)){if(round>=WORLD_AT)return round-WORLD_AT>3?18:round-WORLD_AT>2?20:[19,20,19][round-WORLD_AT];const r=seeded(c.id+'h'+c.season+'-'+round)();if(round%1)return c.cupDay?.stage===4?19:pickOne([19,20,21],()=>r);if(!c.league){const m=dateOf(c,round).getMonth();if(!groundOf(c,round).planB)return m>9||m<3?10:8}return pickOne((variedFrom(c,round)?[[6,7,9,12,14,16,17,18,19,20,21,22],[11,14,16,17,18,19,20],[14,17,18,19,20]]:[[17,19,20,21,22],[15,18,19],[19,20]])[c.league],()=>r)}
 const hourText=h=>(h<12?'오전 ':h>=20?'밤 ':h>=18?'저녁 ':'오후 ')+(h>12?h-12:h)+'시'
 function moodOf(c){const w=weatherOf(c);return moodFrom(partOf(hourOf(c),dateOf(c).getMonth()),groundOf(c).inside?'clear':w.look)}
 // skyWant: what was asked for in the match settings; empty means whatever comes.

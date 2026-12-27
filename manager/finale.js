@@ -4,7 +4,7 @@ let show=null,flowOf=[],finaleBack=null
 const BENCH=6.2,FILE=.56
 // Tiny state per player: where he is, where he is heading, how he feels about it.
 function startShow(kind){
-  const [a,b]=sim.stats.map(s=>s.goals),won=a===b?-1:a>b?0:1
+  const won=winnerNow()
   const men=sim.all.map((p,j)=>({x:p.x,z:p.z,vx:p.vx,vz:p.vz,heading:p.heading||0,s:j>5?1:0,n:j%6,r:Math.random(),mood:0,ax:0,az:0}))
   // The nearest man of the winning side to the middle of the pitch opens the scene.
   const mates=men.filter(m=>m.s===(won<0?0:won)&&m.n),star=mates.sort((p,q)=>Math.hypot(p.x,p.z-2)-Math.hypot(q.x,q.z-2))[0]
@@ -86,7 +86,7 @@ function showShot(dt){
   stepShow(dt)
   const S=show,wide=$('field').clientWidth>$('field').clientHeight*1.05,panel=!$('finale').hidden
   const all=sim.all.map((p,j)=>{const m=S.men[j];return {name:p.name,info:p.info,x:m.x,z:m.z,vx:m.vx,vz:m.vz,ax:m.ax,az:m.az,heading:m.heading,kick:0,dive:0,prep:0,power:0,foot:1,lean:0,sweep:0,move:'',out:p.i<0}})
-  if(S.kind==='half'){const f=$('flash'),on=S.t<4.2;const text='전반 종료 '+sim.stats.map(s=>s.goals).join(' : ');if(on&&f.textContent!==text){f.textContent=text;f.className=''}if(f.hidden===on)f.hidden=!on}
+  if(S.kind==='half'){const f=$('flash'),on=S.t<4.2;const text=(clock2.part===2?'연장 전반 종료 ':clock2.part?'후반 종료 ':'전반 종료 ')+sim.stats.map(s=>s.goals).join(' : ');if(on&&f.textContent!==text){f.textContent=text;f.className=''}if(f.hidden===on)f.hidden=!on}
   const subs=S.sub?.map((m,n)=>({s:0,n,stage:'done',ghost:{name:m.p.name,info:m.p,no:m.p.no,x:m.x,z:m.z,vx:m.vx,vz:m.vz,ax:m.ax,az:m.az,heading:m.heading,kick:0,dive:0,prep:0,power:0,foot:1,lean:0,sweep:0,move:''}}))
   return {live:{all,subs,ball:S.ball,result:null,elapsed:sim.elapsed+S.t,owner:null,play:null,stats:sim.stats,show:{pose:showPose,prize:S.trophy?podiumState():null,cam:showCamera(wide),shift:panel?(wide?[.23,0]:[0,.29]):null}},before:null,alpha:1,started:true,scale:1}
 }
@@ -126,6 +126,7 @@ function matchStory(goals,stats,names,total,flow=[],mid=total/2){
   const tally=byScorer(goals,0).concat(byScorer(goals,1)).sort((x,y)=>y[1].length-x[1].length)[0],keeper=a.saves>=b.saves?0:1
   if(tally&&tally[1].length>=3)out.push(josa(tally[0],'이','가')+' 혼자 '+tally[1].length+'골을 넣었습니다.')
   else if(stats[keeper].saves>=8)out.push(names[keeper]+' 골키퍼가 '+stats[keeper].saves+'번을 막았습니다.')
+  else if(goals.some(g=>g.off))out.push('골대를 맞고 들어간 골이 있었습니다. 골대도 한 골 도왔습니다.')
   else if(goals.some(g=>g.empty))out.push('빈 골대에 들어간 골도 있었습니다.')
   return out
 }
@@ -137,7 +138,7 @@ function flowChart(){
   const plus=n=>clock2.mins[n]?' <small>추가 '+clock2.mins[n]+'분</small>':'',bars=flowBars(),n=Math.max(1,Math.round(TOTAL/TICKS)),W=320,H=92,mid=46,step=W/n
   const rects=bars.map((v,i)=>{const h=Math.max(1.5,Math.abs(v)*30);return '<rect class="s'+(v>=0?0:1)+'" x="'+(i*step+step*.16).toFixed(1)+'" y="'+(v>=0?mid-h:mid).toFixed(1)+'" width="'+(step*.68).toFixed(1)+'" height="'+h.toFixed(1)+'" rx="1.5"/>'}).join('')
   const dots=goals.map(g=>'<circle class="s'+g.side+'" cx="'+Math.min(W-5,Math.max(5,g.k/TOTAL*W)).toFixed(1)+'" cy="'+(g.side?H-7:7)+'" r="5"/>').join('')
-  return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="분마다 어느 팀이 밀어붙였는지 보여주는 그래프. 위가 '+TEAM[0]+', 아래가 '+TEAM[1]+'"><line x1="0" x2="'+W+'" y1="'+mid+'" y2="'+mid+'"/><line class="half" x1="'+HALF/TOTAL*W+'" x2="'+HALF/TOTAL*W+'" y1="0" y2="'+H+'"/>'+rects+dots+'</svg><div class="axis"><span>전반'+plus(0)+'</span><span>후반'+plus(1)+'</span></div>'
+  return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="분마다 어느 팀이 밀어붙였는지 보여주는 그래프. 위가 '+TEAM[0]+', 아래가 '+TEAM[1]+'"><line x1="0" x2="'+W+'" y1="'+mid+'" y2="'+mid+'"/><line class="half" x1="'+HALF/TOTAL*W+'" x2="'+HALF/TOTAL*W+'" y1="0" y2="'+H+'"/>'+rects+dots+'</svg><div class="axis"><span>전반'+plus(0)+'</span><span>후반'+plus(1)+'</span>'+(clock2.x0!==undefined?'<span>연장</span>':'')+'</div>'
 }
 // Who went into the referee's book.
 function bookings(){const l=teams.flatMap((t,s)=>t.filter(p=>p.card).map(p=>'<li><i class="cardMark '+(p.card===2?'r':'y')+'"></i>'+p.name+'<small>'+SHORT[s]+'</small></li>'));return l.length?'<ul class="booked" aria-label="경고와 퇴장">'+l.join('')+'</ul>':''}
@@ -145,7 +146,7 @@ function openFinale(){
   const [a,b]=sim.stats,w=a.goals===b.goals?-1:a.goals>b.goals?0:1,m=manOfMatch(teams,sim.stats),pens=tie?.c.last?.pens,share=a.pos/(a.pos+b.pos||1),crest=[tie?crestSrc('jalapeno'):'green.svg',tie?tie.src:'red.svg'],face=m&&manNamed(m.p.name)
   const team=s=>'<div class="s'+s+(w===s?' won':'')+'"><img src="'+crest[s]+'" alt=""><b>'+TEAM[s]+'</b></div>',lists=[0,1].map(s=>byScorer(goals,s))
   const row=(name,x,y,f=v=>v)=>{const t=x+y||1;return '<div class="duel"><b>'+f(x)+'</b><span>'+name+'</span><b>'+f(y)+'</b><i style="--w:'+(x/t*100).toFixed(1)+'%"></i></div>'}
-  $('finale').innerHTML='<div class="sheet" role="document"><div class="roll"><p class="kind">경기 종료</p><h2 id="finaleTitle">'+(show?.trophy?'우승!':w<0?pens?'승부차기 '+(pens[0]>pens[1]?'승리':'패배'):'무승부':tie?(w?'패배':'승리'):TEAM[w]+' 승리')+'</h2>'
+  $('finale').innerHTML='<div class="sheet" role="document"><div class="roll"><p class="kind">'+(tie&&onWorld(tie.c)?roundText(roundNo(tie.c))+(clock2.x0!==undefined&&!pens?', 연장 끝에':''):'경기 종료')+'</p><h2 id="finaleTitle">'+(show?.trophy?'우승!':w<0?pens?'승부차기 '+(pens[0]>pens[1]?'승리':'패배'):'무승부':tie?(w?'패배':'승리'):TEAM[w]+' 승리')+'</h2>'
     +'<div class="final">'+team(0)+'<output>'+a.goals+' : '+b.goals+(pens?'<small>승부차기 '+pens.join(' : ')+'</small>':'')+'</output>'+team(1)+'</div>'
     +(goals.length?'<div class="nets">'+lists.map(l=>'<ul>'+l.map(([n,at])=>'<li>'+n+' <small>'+at.join(', ')+'</small></li>').join('')+'</ul>').join('')+'</div>':'')
     +'<div class="story">'+(tie?'<small>'+staffName('analyst')+'의 총평</small>':'')+matchStory(goals,sim.stats,TEAM,TOTAL,[],HALF).map(t=>'<p>'+t+'</p>').join('')+'</div>'
@@ -171,7 +172,7 @@ function endOfHalf(){
   startShow(half?'half':'full')
   if(half)return
   const prize=tie?trophyOf(tie.c):'';if(prize){if(flat&&stage){finaleBack='flat';setCamera(0)}beginPodium(prize)}
-  const [a,b]=sim.stats.map(s=>s.goals),people=typeof soundPlace==='function'?soundPlace().people:0
+  const [a,b]=winnerNow()===1?[0,1]:[1,0],people=typeof soundPlace==='function'?soundPlace().people:0
   setTimeout(()=>{if(typeof audible==='function'&&audible())court.cheer(people,tie&&b>a?.35:1)},2600)
   setTimeout(()=>{if(show?.kind==='full'&&k===TOTAL&&view==='match'&&!show.trophy&&!document.querySelector('dialog[open]'))openFinale()},1900)
 }

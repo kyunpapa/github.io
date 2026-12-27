@@ -70,6 +70,14 @@ function buildVenue(scene,renderer,T,crisp){
   // Six places on the fence for whoever pays. Shared by both neighbourhood courts, empty until a sponsor comes.
   const SLOTS3=[-3.4,3.4,-10,10,-16.4,16.4],banners=SLOTS3.map(()=>paper(1024,192,()=>{})),frames=[]
   const banner=(g,z)=>SLOTS3.forEach((x,i)=>{const o=sign(g,banners[i],x,3.66,z,5.9,1.1);o.visible=false;const b=put(g,0x2a2f2d,x,3.66,z-.03,6.05,1.25,.03);b.visible=false;frames.push([i,o,b])})
+  // The neighbours have put up a banner of their own: only at home, and only once the world championship has been won.
+  const kingCloth=paper(2048,190,()=>{}),kingSigns=[];let kingKey=''
+  const kingSign=(g,z)=>{const o=sign(g,kingCloth,0,2.62,z+.05,12.4,1.15);o.visible=!!kingKey;kingSigns.push(o);for(const x of [-6.25,6.25]){const r=put(g,0xd9d4c6,x,2.62,z,.06,1.35,.05);r.visible=!!kingKey;kingSigns.push(r)}}
+  function kings(){
+    const l=typeof homeKings==='function'?homeKings():[],key=l.join();if(key===kingKey)return;kingKey=key;for(const o of kingSigns)o.visible=!!key;if(!key)return
+    const c=kingCloth.image.getContext('2d'),F='Pretendard Title,Apple SD Gothic Neo,Malgun Gothic,Noto Sans KR,sans-serif';c.fillStyle='#fbfaf4';c.fillRect(0,0,2048,190);c.fillStyle='#1c3f8f';c.fillRect(0,0,2048,12);c.fillRect(0,178,2048,12);c.textAlign='center';c.textBaseline='middle'
+    c.fillStyle='#d2232a';c.font='800 104px '+F;c.fillText('경축',170,100);c.fillStyle='#14306f';c.font='800 78px '+F;c.fillText('할라피뇨 FC 세계 풋살 챔피언스컵 우승',1010,98);c.fillStyle='#d2232a';c.font='800 50px '+F;const y=l.slice(-3).join(', ');c.fillText(y,1830,72);c.fillStyle='#333';c.font='700 38px '+F;c.fillText('망원동 이웃 일동',1830,128);kingCloth.needsUpdate=true
+  }
   let plain=null
   function cage(){const g=group();plain??=trim(paintTurf(false,'rgba(246,248,240,.9)'),46,26);ground(g,plain,46,26,.008,1);put(g,0x24482d,0,-.1,20,90,.2,16.2).receiveShadow=true
     // Mesh fence right behind the lines, padded at the foot, with a net above it.
@@ -81,7 +89,7 @@ function buildVenue(scene,renderer,T,crisp){
     sign(g,words(1024,128,'#17191b',[['JALAPEÑO FC  2016-2026',512,66,64,'#ffffff']]),-15.6,1.55,-12.58,8.6,1.08)
     // Pavement, a vending machine, bicycles' rack and a floodlight on each side.
     for(const x of [-21.5,21.5]){put(g,0x8d9593,x,5.4,-13.6,.22,10.8,.22);const o=new T.Mesh(box,new T.MeshBasicMaterial({color:0xe9ece8}));o.position.set(x,10.8,-13.4);o.scale.set(2.2,.9,.3);g.add(o);near.lamps.push(o)}
-    near.dress(g,false);banner(g,-12.5)
+    near.dress(g,false);banner(g,-12.5);kingSign(g,-12.52)
     put(g,0xb02a2f,-20.9,1,-14.4,1.15,2,.8);put(g,0xdfe7ea,-20.9,1.25,-13.98,.9,1.1,.04);put(g,0x2d5f9a,-22.2,1,-14.4,1.15,2,.8);put(g,0xe3ebed,-22.2,1.25,-13.98,.9,1.1,.04)
     return g}
   function shed(){const g=group();plain??=trim(paintTurf(false,'rgba(246,248,240,.9)'),46,26);ground(g,plain,46,26,.008,1);put(g,0x24482d,0,-.1,20,90,.2,16.2).receiveShadow=true
@@ -97,7 +105,7 @@ function buildVenue(scene,renderer,T,crisp){
     wall(0,-12.7,45.6,0);wall(-22.8,0,25.4,Math.PI/2);wall(22.8,0,25.4,-Math.PI/2)
     const roof=new T.Mesh(new T.PlaneGeometry(46,40),new T.MeshBasicMaterial({color:0x211f20}));roof.rotation.x=Math.PI/2;roof.position.set(0,7.5,-32.7);g.add(roof)
     bench(g,-6.2,-11.9);bench(g,6.2,-11.9)
-    sign(g,words(1024,150,'#1a1b1d',[['JALAPEÑO FC',512,54,58,'#ffffff'],['2016-2026',512,112,36,'#e8cd94']]),-15.4,2.4,-12.6,7.6,1.12);near.dress(g,true);banner(g,-12.5)
+    sign(g,words(1024,150,'#1a1b1d',[['JALAPEÑO FC',512,54,58,'#ffffff'],['2016-2026',512,112,36,'#e8cd94']]),-15.4,2.4,-12.6,7.6,1.12);near.dress(g,true);banner(g,-12.5);kingSign(g,-12.52)
     return g}
 
   /* ---------- goals, boards, stands and the crowd ---------- */
@@ -147,11 +155,11 @@ function buildVenue(scene,renderer,T,crisp){
   let mood={},size=0,fans=3,tint=['#1c4a40','#e2334f'],turned=false
   function crowd(){
     let r=11;const n=()=>(r=(r*16807)%2147483647)/2147483647,c=new T.Color(),grey=new T.Color(0x6c706c),at=[0,0,0]
-    const seats=size===0?[...dugout,...(place==='in'?wallside:yard).slice(0,fans)]:size===1?gym.slice(0,Math.round(gym.length*Math.min(1,fans/320))):full.slice(0,Math.round(full.length*Math.min(1,fans/1000)))
+    const seats=size===3?grand.seats.slice(0,Math.round(grand.seats.length*grand.part())).concat(dugout):size===0?[...dugout,...(place==='in'?wallside:yard).slice(0,fans)]:size===1?gym.slice(0,Math.round(gym.length*Math.min(1,fans/320))):full.slice(0,Math.round(full.length*Math.min(1,fans/1000)))
     for(const [x,y,z,turn,kind,,b] of seats){
       const i=at[kind];if(i>=MOST[kind])continue;at[kind]++
       const s=.94+n()*.14;m4b.compose(new T.Vector3(x,y,z),qb.setFromAxisAngle(yb,turn+(n()-.5)*.5),new T.Vector3(s,s,s));for(const m of bodies[kind])m.setMatrixAt(i,m4b)
-      const v=n(),loyal=[.12,.28,.44][size],side=x>7+n()*8?tint[1]:tint[0];c.set(b!==undefined?tint[turned?1-b:b]:v<loyal?side:v<loyal+.08?'#f4f2ea':casual[n()*casual.length|0]);if(v<loyal&&b===undefined)c.lerp(grey,.2)
+      const v=n(),loyal=[.12,.28,.44,.5][size],side=x>7+n()*8?tint[1]:tint[0];c.set(b!==undefined?tint[turned?1-b:b]:v<loyal?side:v<loyal+.08?'#f4f2ea':casual[n()*casual.length|0]);if(v<loyal&&b===undefined)c.lerp(grey,.2)
       const dim=size?.55+n()*.35:.8+n()*.2;bodies[kind][0].setColorAt(i,c.multiplyScalar(dim));bodies[kind][1].setColorAt(i,c.setScalar(size?.8:1))
     }
     // Whoever stands outside in the wet has brought an umbrella.
@@ -163,6 +171,8 @@ function buildVenue(scene,renderer,T,crisp){
   const colours=(home,away)=>{tint=[home,away];crowd()}
   // list: what sponsor.js hands over, [{name,sub,col,ink}]. The biggest contract hangs in the middle.
   const hang=list=>{
+    kings()
+    if(cast){cast.sponsors=list;if(size===3)grand.set(cast)}
     banners.forEach((t,i)=>{const s=list[i],c=t.image.getContext('2d');if(!s)return;bannerArt(c,1024,192,s);t.needsUpdate=true});for(const [i,o,b] of frames)o.visible=b.visible=!!list[i]
     const paid=list.map(s=>[s.name,s.col,s.ink]);strip(board.image.getContext('2d'),2048,72,paid.length?[OWN[0],...paid.slice(0,2),OWN[2],...paid.slice(2,5)]:OWN);board.needsUpdate=true;boards.forEach(m=>m.needsUpdate=true)}
   // The people on the benches change over with the ends.
@@ -170,17 +180,24 @@ function buildVenue(scene,renderer,T,crisp){
 
   let boom=null;const still=matchMedia('(prefers-reduced-motion:reduce)').matches
   const hemi=new T.HemisphereLight(0xffffff,0x888888,1),sun=new T.DirectionalLight(0xffffff,2);scene.add(hemi,sun);sun.castShadow=true;sun.shadow.mapSize.set(crisp?2048:1536,crisp?2048:1536);sun.shadow.radius=crisp?4:3;sun.shadow.bias=-.0007;sun.shadow.normalBias=.03;Object.assign(sun.shadow.camera,{left:-25,right:25,top:17,bottom:-17,near:2,far:70})
-  const dark=new T.Color(0x18211d)
+  const dark=new T.Color(0x18211d),night3=new T.Color(0x070b14)
   let place='',tubes=0,air=null,bolt=0,next=0,snowy=null
   const fade=(a,b,d)=>paper(16,256,(c)=>{const q=c.createLinearGradient(0,0,0,256);q.addColorStop(0,a);q.addColorStop(.6,b);q.addColorStop(1,d);c.fillStyle=q;c.fillRect(0,0,16,256)}),airs={}
   const build={
     out0:()=>{const p=groups.park||=park();return [p,cage()]},in0:()=>[shed()],
     out1:()=>{const p=groups.park||=park(),t=group();ground(t,groups.turf||=paintTurf(true,'rgba(246,248,240,.92)'),52,30,.006,.95);return [p,groups.lawn||=t]},in1:()=>[hall()]}
   const sets={}
+  /* The hall of the world championship comes in a file of its own (worldhall.js). Until that has arrived the biggest ground we have will do. */
+  let grand=null,cast=null
+  const sink=()=>{if(!grand)return;grand.drop();grand=null}
   function show(){
+    for(const l of Object.values(sets))for(const g of l)g.visible=false;if(grand)grand.group.visible=false
+    if(size===3){
+      if(!grand){grand=worldHall(T,{scene,group,paper,put,lines,box,crisp});order(grand.seats)}
+      grand.set(cast||{});grand.group.visible=true;ads.visible=low.visible=high.visible=false;posts.forEach((m,i)=>m.color.set(grand.posts()[i]));air=null;scene.background=night3;scene.fog=new T.Fog(0x0b111c,80,150);near.weather(null);turfs.forEach(m=>m.color.setRGB(1,1,1));frost(0)
+      const [c,k]=grand.light();hemi.color.set(0xffffff);hemi.groundColor.set(0x5f86b8);hemi.intensity=1.5;sun.color.set(c);sun.intensity=k;sun.position.set(-6,30,10);sun.shadow.radius=crisp?4:3;tubes=bolt=next=0;crowd();return}
     const key=(place==='in'?'in':'out')+(size?1:0),set=sets[key]||=build[key](),out=place==='out',small=!size
-    for(const l of Object.values(sets))for(const g of l)g.visible=false
-    for(const g of set)g.visible=true
+    for(const g of set)g.visible=true;if(small)kings()
     if(groups.park)groups.park.far.visible=!small
     ads.visible=!small;low.visible=size===1;high.visible=size===2
     posts[0].color.set(small?0xc22630:0xffffff);posts[1].color.set(small?0xc22630:0xb3202b)
@@ -207,14 +224,19 @@ function buildVenue(scene,renderer,T,crisp){
   }
   // Thick air keeps its distance: d is how far the camera stands from the ball.
   function haze(d,at){if(place!=='out')return;near.aim(at.x,at.z,d);const t=air?.thick;if(!t)return;d=Math.max(7,Math.min(56,d));const f=scene.fog;f.near+=(d*t[0]-f.near)*.12;f.far+=(d*t[1]+6-f.far)*.12}
-  function go(v){place=v==='in'?'in':'out';show()}
+  function go(v){place=v==='in'||size===3?'in':'out';show()}
   // How big a ground, and how many came: 0 neighbourhood court, 1 town gym, 2 arena.
   // mood: played under the lights, in rain or in snow.
-  function gate(level,n,m={}){if(size===level&&fans===n&&mood.part===m.part&&mood.look===m.look)return;size=level;fans=n;mood=m;if(place)show()}
-  return {nets,go,gate,haze,colours,hang,turn,get place(){return place},get size(){return [size,fans,mood]},score:near.score,set thunder(fn){boom=fn},tick(now,cheer){clock.value=now/1000;jump.value+=((cheer?1:.05)-jump.value)*.06;near.tick(now,cheer,!size);
+  // more: for the world championship only, how far it has come and which flags are flown.
+  function gate(level,n,m={},more=null){
+    if(level===3&&typeof worldHall!=='function'){level=2;place='in'}
+    if(level!==3&&grand&&!(typeof career!=='undefined'&&worldNow(career)))sink()
+    if(level===3){cast=more;size=level;fans=n;mood=m;place='in';show();return}
+    if(size===level&&fans===n&&mood.part===m.part&&mood.look===m.look)return;size=level;fans=n;mood=m;if(place)show()}
+  return {screen(v){if(size===3)grand.face(v)},nets,go,gate,haze,colours,hang,turn,get place(){return place},get size(){return [size,fans,mood]},score:near.score,set thunder(fn){boom=fn},tick(now,cheer){clock.value=now/1000;jump.value+=((cheer?1:.05)-jump.value)*.06;near.tick(now,cheer,!size);
     // One tube in the shed has been about to go for years.
     if(!size&&tubes){const f=now%23000;sun.intensity=tubes*(f<700&&Math.sin(now/19)*Math.sin(now/47)>.25?.72:1)}
     // One soft flash every ten to twenty seconds, never a flicker, and none at all for people who asked for less motion.
     if(air?.flash&&!still){if(!next)next=now+4000+Math.random()*6000;if(now>next){bolt=now;next=now+10000+Math.random()*11000;boom?.()}if(bolt){const f=(now-bolt)/520;hemi.intensity=air.hemi[2]*(f<1?1+.9*(1-f)*(1-f):1);if(f>=1)bolt=0}}
-    if(size===2)boards.forEach((m,i)=>m.offset.x=(i*.25+now/42000)%1)}}
+    if(size===3)grand?.tick(now,cheer);if(size===2)boards.forEach((m,i)=>m.offset.x=(i*.25+now/42000)%1)}}
 }

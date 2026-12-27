@@ -135,6 +135,6 @@ function route(){
   for(const id of ['home','career','match','squad','player'])$(id).hidden=id!==view
   document.querySelectorAll('[data-view]').forEach(a=>a.dataset.view===(view==='match'?'match':'squad')?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))
   if(view==='home')homePage();if(view==='career')careerPage(hash);if(view==='squad')squadPage();if(view==='player')playerPage(+m[1])
-  settleIn(old);clockAt=performance.now()
+  if(view!=='career')wfccSkin();settleIn(old);clockAt=performance.now()
 }
 addEventListener('hashchange',route)

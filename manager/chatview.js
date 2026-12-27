@@ -174,10 +174,10 @@ ONSTEP.push((c,what)=>{
   clearTimeout(pinged);pinged=setTimeout(()=>showPing(c,m,fresh.length-1),700)
 })
 function showPing(c,m,more){
-  if(view!=='career'||career!==c||away||document.querySelector('#ping')||/^#(chat|meeting|term|talk|hire)/.test(location.hash)||tiePlaying(c)||document.querySelector('dialog[open]'))return
+  if(view!=='career'||career!==c||away||document.querySelector('#ping')||/^#(chat|meeting|term|talk|hire|worldletter|worldwin|worldend)/.test(location.hash)||tiePlaying(c)||document.querySelector('dialog[open]'))return
   document.body.insertAdjacentHTML('beforeend','<a id="ping" href="#chat" role="status">'+faceIn(m.n)+'<div><b>'+esc(m.n)+'</b><span>'+esc(m.x)+'</span></div>'+(more>0?'<em>외 '+badge99(more)+'개</em>':'')+'</a>');const el=$('ping'),gone=()=>el.remove();el.onclick=()=>setTimeout(gone,0)
   setTimeout(()=>el.classList.add('out'),3000);setTimeout(gone,3400)
 }
-addEventListener('hashchange',()=>{if(/^#chat/.test(location.hash))$('ping')?.remove()})
+addEventListener('hashchange',()=>{if(/^#(chat|worldletter|worldwin|worldend)/.test(location.hash))$('ping')?.remove()})
 /* ---------- on the result page ---------- */
 // Somebody is already typing tomorrow's first line. Reading the talk here counts as reading it.

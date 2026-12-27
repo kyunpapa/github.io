@@ -155,7 +155,7 @@ const shortHanded=c=>leaksOf(c).filter(x=>x.bad).length>2
 const bigNight=c=>!!(c.po||c.cupDay&&c.cupDay.stage>1||c.round+1>=c.days.length-1&&placeOf(c)<4)
 
 /* ---------- the conversation ---------- */
-const CALLS=3,mercRoom=c=>c.league&&!c.cupDay?1:2,hiresOf=c=>c.day?.mercs||[],callsLeft=c=>CALLS-(c.day?.calls||0)
+const CALLS=3,mercRoom=c=>onWorld(c)?0:c.league&&!c.cupDay?1:2,hiresOf=c=>c.day?.mercs||[],callsLeft=c=>CALLS-(c.day?.calls||0)
 const hireOpen=c=>['event','train','ready'].includes(c.phase)
 // The scene is the evening before: '내일 오전 10시'.
 const whenText=c=>'내일 '+hourText(hourOf(c))

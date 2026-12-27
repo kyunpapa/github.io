@@ -1,6 +1,6 @@
 /* Career: menu, manager creation, saved games and the manager's office. Saves live on this device. */
 const SAVE_KEY='jfc-careers',SLOTS=3,LEAGUE_NOTES=['6팀 10경기, 1위 바로 승격','8팀 14경기, 1위 바로 승격','6팀 15경기, 우승이 최종 목표']
-const CAREER_PAGES=['career','manager','load','office','team','member','training','table','league']
+const CAREER_PAGES=['career','manager','load','office','team','member','training','table','league','world','worldletter','worldwin','worldend']
 let spare=[],career=null,draftBoss=null,eraseId=null
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 function saves(){
@@ -10,7 +10,10 @@ function saves(){
 }
 function keep(list){spare=list;try{localStorage.setItem(SAVE_KEY,JSON.stringify(list));return true}catch{return false}}
 const when=at=>{const d=new Date(at);return (d.getMonth()+1)+'월 '+d.getDate()+'일 저장'}
-const ladder=here=>'<ol class="ladder">'+[2,1,0].map(i=>'<li'+(i===here?' class="here" aria-current="step"':'')+'><i></i><a href="#league-'+i+'"><b>'+LEAGUES[i]+'</b><span>'+LEAGUE_NOTES[i]+'</span></a></li>').join('')+'</ol>'
+// Something sits on top of the ladder. What it is, nobody is told until he gets there.
+const LOCK='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.500" width="14" height="10" rx="2.500"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500"/></svg>'
+const topRung=()=>{const all=saves(),won=all.some(worldChampion);return all.some(c=>c.world?.n)?'<li class="topRung'+(won?' won':'')+'"><i></i><span class="rung"><b>'+WFCC+'</b><span>8팀, 브라질 상파울루'+(won?', 세계 챔피언':'')+'</span></span></li>':'<li class="topRung shut"><i>'+LOCK+'</i><span class="rung"><b aria-label="아직 알 수 없는 대회">???</b></span></li>'}
+const ladder=here=>'<ol class="ladder">'+topRung()+[2,1,0].map(i=>'<li'+(i===here?' class="here" aria-current="step"':'')+'><i></i><a href="#league-'+i+'"><b>'+LEAGUES[i]+'</b><span>'+LEAGUE_NOTES[i]+'</span></a></li>').join('')+'</ol>'
 // The way back is the page the user came from, under its own name. 'to' is only for when there is none.
 const back=(to,text,fixed)=>{const p=fixed?null:cameFrom();return '<a class="back" href="#'+to+'"'+(fixed?'':' data-back')+'><span>'+esc(p?.title||text)+'</span></a>'}
 
@@ -23,7 +26,7 @@ const TAB_ICONS={
   table:'<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 5.5H3.5C3.5 9 5 11 7.5 11M17 5.5h3.5C20.5 9 19 11 16.5 11M12 14v4M8 20.5h8"/>'}
 const TABS=[['office','감독실'],['team','선수단'],['training','훈련'],['table','리그'],['menu','메뉴']]
 let tabWas=0
-const tabbar=on=>{const i=TABS.findIndex(t=>t[0]===on),from=tabWas;tabWas=i;return '<nav class="ctabs pillbar'+(from===i?'':' slide')+'" aria-label="커리어" style="--n:'+TABS.length+';--i:'+i+';--from:'+from+'">'+TABS.map(([id,t])=>'<a href="#'+id+'"'+(id===on?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+TAB_ICONS[id]+'</svg>'+t+'</a>').join('')+'</nav>'}
+const tabbar=on=>{const i=TABS.findIndex(t=>t[0]===on),from=tabWas;tabWas=i;return '<nav class="ctabs pillbar'+(from===i?'':' slide')+'" aria-label="커리어" style="--n:'+TABS.length+';--i:'+i+';--from:'+from+'">'+TABS.map(([id,t])=>[id,id==='table'&&worldNow(career)?'대회':t]).map(([id,t])=>'<a href="#'+id+'"'+(id===on?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+TAB_ICONS[id]+'</svg>'+t+'</a>').join('')+'</nav>'}
 const pageTop=(title)=>'<div class="topline">'+roomLink(career)+'<a class="post" href="#inbox" aria-label="받은 편지함'+(unread(career)?', 새 소식 '+unread(career)+'개':'')+'">'+icon('mail')+(unread(career)?'<i>'+count9(unread(career))+'</i>':'')+'</a><a class="who" href="#boss" aria-label="감독 프로필">'+faceOf(career.look)+'</a></div><h1 class="large">'+title+'</h1>'
 // Nobody needs to know it is thirty.
 const count9=n=>n>9?'9+':n
@@ -34,17 +37,19 @@ function careerPage(hash){
   const [page,at]=hash.split('-'),box=$('career');box.dataset.page=page;document.documentElement.dataset.page=page
   if(page==='manager')return managerPage(box)
   if(page==='load')return loadPage(box)
-  if(PAGES[page]){
+  if(PAGES[page]||/^world/.test(page)){
     career=career||saves().find(x=>!x.over)||saves()[0]||null
     if(!career){swapTo('career');return}
     ready(career);if(!career.days){openSeason(career);saveCareer(career)}
+    wfccSkin()
+    if(needsWorld(career,page)&&!worldHere()){const c=career;return worldWait(box,()=>{if(career===c&&view==='career'&&location.hash.slice(1)===hash)careerPage(hash)})}
     return PAGES[page](box,at)
   }
-  const n=saves().length
-  box.innerHTML='<div class="topline">'+back('home','처음으로',true)+'</div><h1 class="large">커리어</h1><p class="lead">할라피뇨 FC 감독이 되어 세 리그를 올라갑니다.</p>'+ladder(career?career.league:0)+(canInstall()&&!n?'<div class="addHome">'+installRow()+'</div>':'')
+  wfccSkin();const n=saves().length
+  box.innerHTML='<div class="topline">'+back('home','처음으로',true)+'</div><h1 class="large">커리어</h1><p class="lead">할라피뇨 FC 감독이 되어 세 리그를 올라갑니다.</p>'+ladder(career?career.league:0)+(canInstall()&&!n?'<div class="addHome">'+installRow()+'</div>':'')+labCard()
     +'<div class="foot"><button class="primary" id="newCareer">새 커리어 시작</button><button class="second" id="loadCareer">불러오기</button></div>'
   $('newCareer').onclick=()=>{draftBoss=null;location.hash='manager'}
-  $('loadCareer').onclick=()=>location.hash='load'
+  $('loadCareer').onclick=()=>location.hash='load';wireLab(box)
 }
 function managerPage(box){
   draftBoss=draftBoss||{name:'',mode:'photo',look:{who:0}}
@@ -108,7 +113,7 @@ function loadPage(box){
   const list=saves()
   box.innerHTML='<div class="topline">'+back('career','뒤로')+'</div><h1 class="large">불러오기</h1><p class="lead">이 기기에 저장된 커리어입니다. '+SLOTS+'개까지 저장됩니다.</p><ul class="saves">'
     +list.map(c=>'<li>'+(swapIn?.id===c.id?swapAsk(c):eraseId===c.id?'<div class="sure"><p><b>'+esc(c.name)+'</b> 감독의 커리어를 지울까요? 되돌릴 수 없습니다.</p><div><button class="second" data-keep>그대로 두기</button><button class="wipe" data-wipe="'+c.id+'">지우기</button></div></div>'
-      :'<button class="save" data-open="'+c.id+'">'+faceOf(c.look)+'<span><b>'+esc(c.name)+' 감독</b><small>'+LEAGUES[c.league]+' '+seasonName(c.season)+''+(c.over?', 임기 종료':c.days?', '+Math.min(c.round+1,c.days.length)+'라운드':'')+'</small><small>'+when(c.at)+'</small></span></button><div class="saveTools"><button data-send="'+c.id+'" aria-label="'+esc(c.name)+' 감독 커리어를 파일로 내보내기">내보내기</button><button data-erase="'+c.id+'" aria-label="'+esc(c.name)+' 감독 커리어 지우기">지우기</button></div>')+'</li>').join('')
+      :'<button class="save" data-open="'+c.id+'">'+faceOf(c.look)+'<span><b>'+esc(c.name)+' 감독</b><small>'+LEAGUES[c.league]+' '+seasonName(c.season)+''+(whereNow(c)?', '+whereNow(c):'')+(worldChampion(c)?', 세계 챔피언':'')+'</small><small>'+when(c.at)+'</small></span></button><div class="saveTools"><button data-send="'+c.id+'" aria-label="'+esc(c.name)+' 감독 커리어를 파일로 내보내기">내보내기</button><button data-erase="'+c.id+'" aria-label="'+esc(c.name)+' 감독 커리어 지우기">지우기</button></div>')+'</li>').join('')
     +'</ul>'+(list.length?'':'<p class="none">저장된 커리어가 없습니다.</p>')+(loadNote?'<p class="fileNote" role="status" tabindex="-1">'+esc(loadNote)+'</p>':'')+fileCard()+(list.filter(x=>!x.over).length<SLOTS?'<div class="foot"><button class="second" id="newCareer">새 커리어 시작</button></div>':'')
   loadNote='';wireFiles(box)
   if($('newCareer'))$('newCareer').onclick=()=>{draftBoss=null;location.hash='manager'}
@@ -120,7 +125,8 @@ function loadPage(box){
     else if(d.wipe){keep(saves().filter(c=>c.id!==d.wipe));if(career?.id===d.wipe){leaveTie();career=null};eraseId=null;loadPage(box)}
   }
 }
-function saveCareer(c){c.at=Date.now();c.unsaved=!keep([c,...saves().filter(x=>x.id!==c.id)])}
+// A trial run of the manager's own is never written down.
+function saveCareer(c){if(c.lab)return;c.at=Date.now();c.unsaved=!keep([c,...saves().filter(x=>x.id!==c.id)])}
 const face=c=>'<div class="strip">'+faceOf(c.look)+'<div><b>'+esc(c.name)+' 감독</b><small>'+LEAGUES[c.league]+' '+seasonName(c.season)+'</small></div></div>'
 const sidesOf=(c,l=c.last)=>l.home?[US,l.vs]:[l.vs,US]
 const badge=(id,note)=>'<div>'+crest(id)+'<b>'+clubName(id)+'</b>'+(note?'<small>'+note+'</small>':'')+'</div>'
@@ -134,7 +140,7 @@ const trendMark=v=>v?'<span class="rise '+(v>0?'good':'bad')+'"><svg viewBox="0 
 const spiritTone=v=>v>=.15?'good':v>-.15?'':v>-.5?'warn':'bad'
 const meter=(v,t='')=>'<i class="meter '+t+'" style="--v:'+Math.round(v)+'%"></i>'
 const sign1=v=>(v>0?'+':v<0?'−':'')+Math.abs(v)
-const dayState=(c,n)=>c.hurt[n]?['부상','bad']:c.ban[n]?['출전 정지','bad']:c.phase==='result'||c.phase==='end'?['','']:tipsyNames(c).includes(n)?[c.day.tipsy.eased?'해장함':'숙취','warn']:c.day.come.includes(n)?['참석','good']:['불참','']
+const dayState=(c,n)=>c.hurt[n]?['부상','bad']:c.ban[n]?['출전 정지','bad']:c.phase==='result'||c.phase==='end'?['','']:tipsyNames(c).includes(n)?[c.day.tipsy.eased?'해장함':'숙취','warn']:c.day.come.includes(n)?onWorld(c)?['원정','good']:['참석','good']:onWorld(c)?['한국','']:['불참','']
 // near: only the places round our own.
 function standings(c,upto,near=false){
   const t=table(c,upto),last=t.length,up=c.league<2,at=Math.max(0,Math.min(t.findIndex(r=>r.id===US)-1,last-3)),seen=i=>!near||i>=at&&i<at+3
@@ -146,22 +152,23 @@ function standings(c,upto,near=false){
 /* ---------- office ---------- */
 function officePage(box){
   const c=career;if(c.meet&&!c.meet.done){swapTo('meeting');return}
+  wfccSkin();if(needsWorld(c)&&!worldHere())return worldWait(box,()=>{if(career===c&&view==='career')officePage(box)})
   if(c.phase==='result')return resultPage(box,c)
   if(c.over){swapTo('term');return}
   if(c.phase==='end')return endPage(box,c)
-  const vs=rivalOf(c),[h,a]=ourTie(c),t=table(c),rank=id=>c.cupDay?LEAGUES[leagueOf(c,id)]:c.results.length&&!c.po?1+t.findIndex(r=>r.id===id)+'위':'',playing=tiePlaying(c)
+  const vs=rivalOf(c),[h,a]=ourTie(c),t=table(c),rank=id=>onWorld(c)?worldRank(c,id):c.cupDay?LEAGUES[leagueOf(c,id)]:c.results.length&&!c.po?1+t.findIndex(r=>r.id===id)+'위':'',playing=tiePlaying(c)
   const at=c.phase==='event'?0:c.phase==='train'?1:2
   // The next thing to do waits at the foot of the page: the day's event first, then training, then the match.
   let foot='',note=''
   if(playing)foot='<a class="primary" href="#match">경기로 돌아가기</a>'
-  else if(at===0){const e=eventOf(c);foot='<p class="eventAsk" id="eventAsk">'+esc(e.text)+'</p>'+e.choices.map((x,i)=>'<button class="second" data-answer="'+i+'">'+esc(x)+'</button>').join('')}
+  else if(at===0){const e=eventOf(c);foot='<div class="eventAsk" id="eventAsk">'+(e.text?'<p>'+esc(e.text)+'</p>':'')+(e.say||[]).map(([n,x])=>'<p class="askLine"><b>'+esc(n)+'</b>"'+esc(x)+'"</p>').join('')+'</div>'+e.choices.map((x,i)=>'<button class="second" data-answer="'+i+'">'+esc(x)+'</button>').join('')}
   else if(at===1){note=c.day.note;foot='<a class="second" href="#training" data-go="outing">활동하기</a><a class="primary" href="#training" data-go="drill">훈련 정하기</a>'}
   else{note=c.day.trained;foot='<button class="second" id="quick">빠른 결과</button><button class="primary" id="direct">직접 지휘</button>'}
   const todo=deskTodo(c,playing)
-  box.innerHTML=pageTop('감독실')+'<p class="under">'+dayText(dateOf(c))+' '+hourText(hourOf(c))+', '+LEAGUES[c.league]+' '+seasonName(c.season)+'</p>'
+  box.innerHTML=pageTop('감독실')+'<p class="under">'+dayText(dateOf(c))+' '+hourText(hourOf(c))+', '+(onWorld(c)?worldWhere(c):LEAGUES[c.league]+' '+seasonName(c.season))+'</p>'
     +deskSteps(c,at,note)+deskMatch(c,{vs,h,a,rank,playing})+deskTodoCard(c,todo)
     +(c.unsaved?card('','<p class="caution">이 브라우저에서는 저장이 막혀 있어, 창을 닫으면 사라집니다.</p>'):'')
-    +deskSquad(c,at,todo)+deskClub(c)+newsCard(chatLine2(c)+feedLine2(c))
+    +deskSquad(c,at,todo)+deskClub(c)+cupShelf(c)+newsCard(chatLine2(c)+feedLine2(c))
     +(foot?'<div class="foot dock'+(playing?'':at?' two':' two asking')+'"'+(at||playing?'':' role="group" aria-labelledby="eventAsk"')+'>'+foot+'</div>':'')+tabbar('office')
   foeJust=foeOpen=false
   box.querySelector('.foeRow')?.addEventListener('toggle',e=>{foeOpen=e.target.open})
@@ -250,7 +257,8 @@ function trainingPage(box){
   if($('goTrain'))$('goTrain').onclick=()=>{train(c,plan1.id,load);plan1.load=null;saveCareer(c);location.hash='office'}
 }
 /* ---------- league ---------- */
-function tablePage(box){
+function tablePage(box,at){
+  if(worldNow(career)&&at!=='league')return worldPage(box)
   const c=career,line=(d,i)=>{const m=d.find(x=>x.includes(US)),o=m.find(x=>x!==US),r=c.results[i]?.find(x=>x[0]===US||x[1]===US),us=r&&(r[0]===US?[r[2],r[3]]:[r[3],r[2]]),w=us&&(us[0]>us[1]?['승','good']:us[0]<us[1]?['패','bad']:['무',''])
     return '<li'+(i===c.round&&!r?' class="cur"':'')+'><small>'+(i+1)+'R</small>'+crest(o)+'<b>'+clubName(o)+'</b><small>'+(m[0]===US?'홈':'원정')+'</small><strong class="'+(w?w[1]:'')+'">'+(r?w[0]+' '+us.join(':'):'')+'</strong></li>'}
   const top=Object.entries(c.stats).filter(([,s])=>s.g).sort((a,b)=>b[1].g-a[1].g).slice(0,5)
@@ -264,9 +272,9 @@ const ENDINGS={
 function endPage(box,c){
   const v=c.verdict,[title,text]=ENDINGS[v.kind],to=v.kind==='up'?c.league+1:v.kind==='down'?c.league-1:c.league,r=v.row
   const cell=(a,b)=>'<div><dt>'+a+'</dt><dd>'+b+'</dd></div>'
-  box.innerHTML='<section class="ending '+v.kind+'">'+crest(US)+'<h1>'+title+'</h1><p>'+text.replace('{next}',LEAGUES[to]).replace('{now}',LEAGUES[c.league])+'</p></section>'
+  box.innerHTML=(c.world?.cur?.s===c.season&&c.world.cur.over?worldBack(c):'')+'<section class="ending '+v.kind+'">'+crest(US)+'<h1>'+title+'</h1><p>'+text.replace('{next}',LEAGUES[to]).replace('{now}',LEAGUES[c.league])+'</p></section>'
     +card('시즌 정리','<dl class="season">'+cell('최종 순위',v.place+'위')+cell('전적',r.w+'승 '+r.d+'무 '+r.l+'패')+cell('득점 : 실점',r.gf+' : '+r.ga)+(v.top?cell('팀 내 득점왕',v.top.name+' '+v.top.n+'골'):'')+(v.po?cell('플레이오프',v.po.won?'승리':'패배'):'')+(cupReach(c.cup)?cell(CUP,cupReach(c.cup)):'')+(v.goal?cell('운영진 목표',v.goal+(v.met?' 달성':' 실패')):'')+(v.prize?cell('상금',won(v.prize)):'')+(c.titles.length?cell('통산 리그 우승',c.titles.length+'회'):'')+'</dl>')+galaCard(c)+(galaOf(c)?'':prizeCard(c))
-    +card('최종 순위표',standings(c))+(galaOpen(c)?'<div class="foot dock low two">'+SEASONEND(c)+'</div>':'<div class="foot dock low"><p class="dockNote">'+(c.term?.votes?'투표는 끝났습니다.':'다음 시즌에도 맡을지는 선수들이 투표로 정합니다.')+'</p><a class="primary" id="onward" href="#term">'+(c.term?.votes?'투표 결과 보기':'연임 투표 준비하기')+'</a></div>')
+    +card('최종 순위표',standings(c))+(galaOpen(c)?'<div class="foot dock low two">'+SEASONEND(c)+'</div>':worldOwed(c)?'<div class="foot dock low"><a class="primary" id="onward" href="#worldletter">시즌 마무리하기</a></div>':'<div class="foot dock low"><p class="dockNote">'+(c.term?.votes?'투표는 끝났습니다.':'다음 시즌에도 맡을지는 선수들이 투표로 정합니다.')+'</p><a class="primary" id="onward" href="#term">'+(c.term?.votes?'투표 결과 보기':'연임 투표 준비하기')+'</a></div>')
 }
 function leaguePage(box,i){
   const clubs=[...(i===(career?career.league:0)?[{id:US,name:'할라피뇨 FC',note:'우리 팀. 작아도 맵다'}]:[]),...CLUBS[i]]

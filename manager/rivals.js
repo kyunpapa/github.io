@@ -31,7 +31,9 @@ const CLUBS=[
     {id:'yongin',name:'용인 롤러코스터 FS',short:'용인',kit:'#6a2c86',note:'잘하는 날과 못하는 날의 낙차가 큼',play:1,level:14.2,edge:{fin:2,con:-4},squad:'급하강 안전바 비명수 대기줄'}
   ]
 ]
-const clubOf=id=>CLUBS.flat().find(c=>c.id===id)
+const clubOf=id=>CLUBS.flat().find(c=>c.id===id)||(typeof worldClub==='function'?worldClub(id):undefined)
 /* Crests are drawn as files in crests/, lettering included. */
-const crestSrc=id=>'crests/'+id+'.svg'
+// World champions wear a gold star over the crest, up to three.
+const starsOn=()=>typeof career!=='undefined'&&career?.world?Math.min(3,worldStars(career)):0
+const crestSrc=id=>'crests/'+id+(id==='jalapeno'&&starsOn()?'-s'+starsOn():'')+'.svg'
 const crest=id=>'<img class="crest" src="'+crestSrc(id)+'" alt="">'

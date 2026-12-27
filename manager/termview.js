@@ -14,6 +14,7 @@ let counting=0
 function termPage(box,id){
   clearTimeout(counting);const c=career
   if(c.phase!=='end')return pollPage(box,c)
+  if(worldOwed(c)){swapTo('worldletter');return}
   const t=termReady(c);if(id)return visitPage(box,c,+id)
   if(t.votes)return t.step==='count'?countPage(box,c):c.over?overPage(box,c):stayPage(box,c)
   const draw={talk:hubPage,pledge:pledgePage,speech:lastWord}[t.step];draw(box,c)

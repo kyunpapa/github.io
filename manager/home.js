@@ -1,9 +1,11 @@
 /* First screen. The latest career is one tap away; the two modes sit under the thumb. */
 function homePage(){
-  const on=!tie&&sim&&k>0&&!document.documentElement.classList.contains('over'),c=(career&&!career.over?career:null)||saves().find(x=>!x.over),el=$('resume')
+  const on=!tie&&sim&&k>0&&!document.documentElement.classList.contains('over'),c=(career&&!career.over&&!career.lab?career:null)||saves().find(x=>!x.over),el=$('resume')
   $('casualNote').textContent=on?'진행 중 '+$('score').textContent+', '+$('time').textContent:'멤버끼리 팀을 나눠 한 경기'
-  el.hidden=!c
-  if(c){career=c;ready(c);el.innerHTML=faceOf(c.look)+'<div><b>이어하기</b><span>'+esc(c.name)+' 감독, '+LEAGUES[c.league]+(c.phase==='end'?' 연임 투표':c.days?' '+Math.min(c.round+1,c.days.length)+'라운드':'')+'</span>'+homePeek(c)+'</div>'+(c.days&&!['end'].includes(c.phase)?crest(c.phase==='result'?c.last.vs:rivalOf(c)):'')}
+  el.hidden=!c;wfccSkin();if(career?.lab){leaveTie();career=null}
+  // One world champion on this device, and the front page says so.
+  {const w=anyChampion();$('worldMark').hidden=!w;if(w)$('worldMark').innerHTML='<i class="goldStar" aria-hidden="true"></i>WORLD CHAMPIONS<small>'+esc(w.name)+' 감독</small>'}
+  if(c){career=c;ready(c);el.innerHTML=faceOf(c.look)+'<div><b>이어하기</b><span>'+esc(c.name)+' 감독, '+LEAGUES[c.league]+' '+whereNow(c)+'</span>'+homePeek(c)+'</div>'+(c.days&&!['end'].includes(c.phase)?crest(c.phase==='result'?c.last.vs:rivalOf(c)):'')}
 }
 // Five quick taps on the mark: exact numbers on or off, for the manager of the real club.
 {const mark=document.querySelector('#home h1'),show=()=>mark.textContent=insider?'FM27 관리자':'FM27';let taps=[];show()

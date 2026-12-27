@@ -23,14 +23,21 @@ const MINDS={
   defender:{name:'수비 지향형',read:62,judge:66,flex:52,calm:74,stay:.02,brave:.3,likes:{press:-.2,flank:.14,middle:.18,mark:.08,long:.12,wide:-.14,pace:-.12,hold:.26,push:-.12},subs:[62,20],power:.92},
   stubborn:{name:'고집불통형',read:48,judge:44,flex:20,calm:66,stay:.13,brave:.5,likes:{press:0,flank:-.02,middle:0,mark:.02,long:-.04,wide:0,pace:0,hold:0,push:.06},subs:[52,26],power:.93},
   practical:{name:'실리추구형',read:68,judge:78,flex:64,calm:84,stay:0,brave:.25,likes:{press:-.08,flank:.06,middle:.08,mark:.04,long:.04,wide:0,pace:.06,hold:.24,push:.02},subs:[70,14],power:.86},
-  emotional:{name:'감정파형',read:46,judge:40,flex:74,calm:18,stay:-.05,brave:1,likes:{press:.14,flank:0,middle:-.02,mark:.12,long:0,wide:.02,pace:.12,hold:-.1,push:.2},subs:[60,22],power:.8}
+  emotional:{name:'감정파형',read:46,judge:40,flex:74,calm:18,stay:-.05,brave:1,likes:{press:.14,flank:0,middle:-.02,mark:.12,long:0,wide:.02,pace:.12,hold:-.1,push:.2},subs:[60,22],power:.8},
+  // The seven who only turn up at the world championship.
+  perfect:{name:'완벽주의자',read:84,judge:84,flex:66,calm:62,stay:.04,brave:.6,likes:{press:.2,flank:.08,middle:.08,mark:.08,long:-.1,wide:.06,pace:.12,hold:-.06,push:.12},subs:[66,18],power:.86},
+  possess:{name:'점유율 철학자',read:76,judge:70,flex:34,calm:82,stay:.12,brave:.4,likes:{press:.02,flank:.02,middle:.12,mark:-.04,long:-.3,wide:.1,pace:-.04,hold:.12,push:.02},subs:[62,20],power:.9},
+  allout:{name:'공격 지상주의자',read:58,judge:58,flex:58,calm:44,stay:.02,brave:.96,likes:{press:.12,flank:-.08,middle:-.1,mark:-.04,long:.04,wide:.18,pace:.16,hold:-.4,push:.28},subs:[60,20],power:.78},
+  freehand:{name:'자유방임형',read:44,judge:52,flex:40,calm:88,stay:.1,brave:.7,likes:{press:0,flank:-.04,middle:-.04,mark:-.08,long:0,wide:.12,pace:0,hold:-.12,push:.1},subs:[54,24],power:.9},
+  datum:{name:'데이터 신봉자',read:92,judge:76,flex:72,calm:78,stay:-.02,brave:.45,likes:{press:.02,flank:.16,middle:.12,mark:.24,long:.06,wide:.04,pace:.02,hold:.08,push:.02},subs:[70,16],power:.87},
+  rulebook:{name:'원칙주의자',read:72,judge:74,flex:30,calm:80,stay:.13,brave:.45,likes:{press:.12,flank:.06,middle:.08,mark:.02,long:-.08,wide:.04,pace:.16,hold:.02,push:.04},subs:[68,18],power:.9}
 }
 // Who sits on which bench. It follows what each club is known for and never changes.
 const FOE_BOSSES={mara:'attacker',cream:'stubborn',pulppang:'tactician',yubu:'defender',toast:'emotional',jeonju:'tactician',gumi:'stubborn',daegu:'attacker',gunsan:'emotional',namdong:'practical',cheongju:'defender',jecheon:'practical',eunpyeong:'stubborn',gyeonggi:'practical',nowon:'tactician',goyang:'emotional',gangwon:'defender',hwaseong:'attacker',yongin:'emotional'}
 const bench01=(x,a,b)=>Math.max(0,Math.min(1,(x-a)/(b-a)))
 // A little better the higher the league, a little different from the next man of his kind.
 function bossOf(id,grade=0){
-  const kind=FOE_BOSSES[id]||'practical',m=MINDS[kind],r=seeded(id+'boss'),one=k=>Math.round(Math.max(5,Math.min(97,m[k]+(r()+r()-1)*14+grade*3)))
+  const kind=FOE_BOSSES[id]||(typeof clubOf==='function'?clubOf(id)?.boss:'')||'practical',m=MINDS[kind],r=seeded(id+'boss'),one=k=>Math.round(Math.max(5,Math.min(97,m[k]+(r()+r()-1)*14+grade*3)))
   return {id,kind,read:one('read'),judge:one('judge'),flex:one('flex'),calm:one('calm')}
 }
 
