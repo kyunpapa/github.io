@@ -23,6 +23,16 @@
 }
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
+/* iPhone home-screen app (iOS 26 and later): the system lays a blur about 38px deep under the status bar.
+   --lift moves the first row below it. .edge paints nothing: a fixed, full-width box with a colour at the top edge is what tells the system to leave the blur out. */
+:root{--lift:0px;--headLift:0px}.edge{display:none}
+@media(display-mode:standalone){@supports (-webkit-touch-callout:none) and (anchor-name:--a){
+  :root{--lift:30px}:root.live[data-view=match]{--headLift:var(--lift)}
+  .edge{display:block;position:fixed;inset:0 0 auto;height:12px;z-index:2147483647;pointer-events:none;background-color:var(--bg);-webkit-background-clip:text;background-clip:text}
+  html[data-view=home] .edge{background-color:#010508}
+  .turned .edge{inset:0 auto 0 0;width:12px;height:auto}
+}}
+@media(orientation:landscape) and (max-height:540px){:root{--lift:0px}}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--font);-webkit-font-smoothing:antialiased;word-break:keep-all}
 html{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--bg)}
 body{position:relative;height:100%;overflow:hidden auto;overscroll-behavior:none;-webkit-overflow-scrolling:touch}
@@ -489,7 +499,7 @@ dialog>footer b{flex:1;font-size:14px}
   #match{display:flex;flex-direction:column;padding:0 14px calc(var(--bar) + 104px)}
   #match[hidden]{display:none}
   .floor,.play{display:contents}
-  .top{grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:0 -14px;padding:7px 14px;height:62px;top:0}
+  .top{grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:0 -14px;padding:calc(7px + var(--headLift)) 14px 7px;height:calc(62px + var(--headLift));top:0}
   .live[data-view=match] .top{top:0}
   .top::after{display:none}
   .score{grid-template-columns:auto auto auto;justify-content:start;gap:10px}
@@ -504,7 +514,7 @@ dialog>footer b{flex:1;font-size:14px}
   .transport .primary{flex:none;min-width:84px;min-height:44px;font-size:14px;padding:0 10px}
   .over .transport{display:none}.over .score{justify-content:center;gap:18px}.over .top{grid-template-columns:1fr}
   .scorers{display:none}
-  .stage{position:sticky;top:62px;z-index:19;margin:0 -14px;padding-bottom:8px;background:var(--bg);box-shadow:0 1px 0 var(--line)}
+  .stage{position:sticky;top:calc(62px + var(--headLift));z-index:19;margin:0 -14px;padding-bottom:8px;background:var(--bg);box-shadow:0 1px 0 var(--line)}
   #field{margin:0;aspect-ratio:auto;height:min(70vw,38svh);transition:height .3s var(--ease)}
   #match:not([data-tab=game]) #field{height:max(132px,21svh)}
   #match:not([data-tab=game]) .tag{font-size:9px;padding:0 3px}
@@ -574,7 +584,7 @@ dialog>footer b{flex:1;font-size:14px}
 
 /* Phone held sideways: the pitch fills the screen and the controls float over it */
 body{padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
-.bar{padding-top:max(12px,env(safe-area-inset-top))}
+.bar{padding-top:calc(max(12px,env(safe-area-inset-top)) + var(--lift))}
 .hud,.hudBar,#expand{display:none}
 @media(orientation:landscape) and (max-height:540px) and (pointer:coarse){
   #expand{display:block;position:absolute;top:10px;right:10px;z-index:4;min-height:40px;font-size:14px}
@@ -603,7 +613,7 @@ body{padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
 
 /* ---------- line-ups before kick-off ---------- */
 dialog#lineup{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border-radius:0;box-shadow:none;cursor:pointer;overflow:hidden;color:#fff;background:radial-gradient(60% 26% at -6% 13%,#0f6a42a8,#0000),radial-gradient(48% 20% at 106% 3%,#0f6a4299,#0000),radial-gradient(56% 24% at 104% 62%,#0b4a30a8,#0000),radial-gradient(60% 22% at -4% 84%,#0d5a3999,#0000),linear-gradient(#06130f,#081a14 55%,#050f0c)}
-#lineup[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:6px;padding:calc(10px + env(safe-area-inset-top)) max(16px,calc(50vw - 230px)) calc(14px + env(safe-area-inset-bottom));animation:none}
+#lineup[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:6px;padding:calc(10px + var(--lift) + env(safe-area-inset-top)) max(16px,calc(50vw - 230px)) calc(14px + env(safe-area-inset-bottom));animation:none}
 #lineup h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #lineup .club{display:flex;align-items:center;gap:12px;min-height:44px;animation:clubIn .5s var(--ease) both}#lineup .club img{width:42px;height:42px;object-fit:contain;filter:drop-shadow(0 4px 8px #0008)}#lineup .club b{font:800 21px/1.2 var(--title,"Pretendard Title",sans-serif)}#lineup .club span{margin-left:auto;padding-left:16px;border-left:1px solid #ffffff40;color:#c4d0c9;font-size:16px;line-height:1.3;font-variant-numeric:tabular-nums;white-space:nowrap}
 #lineup .club.s1{grid-row:1}#lineup .turf{grid-row:2;position:relative;margin:0 -12px;padding:0;border:0;background:none;animation:courtIn .7s cubic-bezier(.2,.8,.25,1) both}#lineup canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -636,7 +646,7 @@ dialog#lineup{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;
 @media(max-width:679px){#turnKey{display:grid}#match:not([data-tab=game]) :is(.keys,#turnKey,#moreKey,#soundNote){display:none}}
 .full .keys{display:flex!important;left:max(12px,var(--sl));bottom:max(12px,var(--sb))}.full #turnKey{display:none!important}.full #soundNote{left:max(12px,var(--sl));bottom:calc(max(12px,var(--sb)) + 52px)}
 /* The match on its side while the phone is upright: the whole page box turns a quarter to the right. */
-.turned{--st:env(safe-area-inset-right);--sr:env(safe-area-inset-bottom);--sb:env(safe-area-inset-left);--sl:max(env(safe-area-inset-top),var(--host,0px))}
+.turned{--st:env(safe-area-inset-right);--sr:env(safe-area-inset-bottom);--sb:env(safe-area-inset-left);--sl:calc(max(env(safe-area-inset-top),var(--host,0px)) + var(--lift))}
 .turned body{position:fixed;left:100vw;top:0;width:100vh;width:100dvh;height:100vw;transform-origin:0 0;transform:rotate(90deg);overflow:hidden}
 .turned :is(.tabs,.thumb,.dock){display:none!important}
 .turned :is(dialog#lineup,dialog#sheet,dialog#duty,dialog#huddle){position:fixed;inset:0 auto auto 100vw;width:100vh;width:100dvh;height:100vw;transform-origin:0 0;transform:rotate(90deg)}
@@ -817,7 +827,7 @@ html{--amber:light-dark(#a45a00,#f0bf70)}
 dialog#huddle{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;overflow:hidden;color:var(--ink);background:radial-gradient(70% 24% at 50% 0,#12402b8c,#0000),#0d1412;--card:#1b2320;--raise:#26302c;--amber:#f0bf70;--coral:#f19a8e;--hot:#ff6f61}
 #huddle[open]{display:grid;grid-template-rows:minmax(0,1fr) auto;animation:none}
 #huddle::backdrop{background:#0d1412}
-.hTop{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:calc(10px + env(safe-area-inset-top)) max(16px,calc(50vw - 240px)) 8px;scrollbar-width:none}.hTop::-webkit-scrollbar,.hBottom::-webkit-scrollbar{display:none}
+.hTop{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:calc(10px + var(--lift) + env(safe-area-inset-top)) max(16px,calc(50vw - 240px)) 8px;scrollbar-width:none}.hTop::-webkit-scrollbar,.hBottom::-webkit-scrollbar{display:none}
 .hBottom{padding:11px max(16px,calc(50vw - 240px)) calc(14px + env(safe-area-inset-bottom));background:var(--card);border-radius:22px 22px 0 0;max-height:64dvh;overflow-y:auto;scrollbar-width:none}
 #huddle header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}#huddle h2{margin:0;font:800 22px/1.25 var(--title,"Pretendard Title",sans-serif);outline:none}#huddle header p{margin:2px 0 0;font-size:14px;color:var(--ink2)}
 #huddle header .quiet{flex:none;min-height:40px;margin:-4px -10px 0 0;padding:0 12px;font-size:15px;color:var(--ink2)}

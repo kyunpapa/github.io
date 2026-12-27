@@ -14,7 +14,7 @@ main{scroll-margin-top:200px}
 
 /* ---------- first screen ---------- */
 [data-view=home] body{padding:0}
-#home{position:relative;display:grid;grid-template-rows:auto minmax(180px,1fr) auto auto;max-width:520px;min-height:100%;margin:auto;padding:calc(22px + env(safe-area-inset-top)) 20px calc(10px + env(safe-area-inset-bottom));font-family:var(--title);overflow:hidden}
+#home{position:relative;display:grid;grid-template-rows:auto minmax(180px,1fr) auto auto;max-width:520px;min-height:100%;margin:auto;padding:calc(max(22px,var(--lift) + 14px) + env(safe-area-inset-top)) 20px calc(10px + env(safe-area-inset-bottom));font-family:var(--title);overflow:hidden}
 #home>header{display:flex;align-items:baseline;justify-content:space-between;position:relative;z-index:2}#home>.modes2,#home>.homeNav{position:relative;z-index:1}
 #home>header p{font-weight:600;font-size:17px}#home h1{font-size:17px;font-weight:800;color:var(--ink2)}
 /* The shirt fills the screen. The patch is centred in the space above the buttons, and the cloth always reaches the top edge. */
@@ -40,14 +40,14 @@ html[data-view=home],[data-view=home] body{background:#010508}[data-view=home] b
 @media(min-width:900px) and (min-height:601px){.modes2{align-self:center}.homeNav{align-self:start}}
 
 /* ---------- career shell ---------- */
-#career{display:flex;flex-direction:column;gap:14px;max-width:560px;min-height:100%;margin:auto;padding:calc(6px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));font-size:15px}
+#career{display:flex;flex-direction:column;gap:14px;max-width:560px;min-height:100%;margin:auto;padding:calc(6px + var(--lift) + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));font-size:15px}
 #career:has(.ctabs){padding-bottom:calc(var(--bar) + 22px)}
 #career:has(.ctabs):has(.dock){padding-bottom:calc(var(--bar) + 100px)}
 #career:has(.dock.low){padding-bottom:calc(104px + env(safe-area-inset-bottom))}
 .topline{display:flex;align-items:center;justify-content:space-between;min-height:44px}
 .topline .who{display:flex;align-items:center;min-height:44px;color:var(--act);font-weight:550;text-decoration:none;background:none;padding:0}
 /* The way back is a pill that stays in reach while the page scrolls under it. */
-.topline:has(.back){position:sticky;top:8px;z-index:20;margin-bottom:12px;pointer-events:none}.topline:has(.back)>*{pointer-events:auto}
+.topline:has(.back){position:sticky;top:calc(8px + var(--lift));z-index:20;margin-bottom:12px;pointer-events:none}.topline:has(.back)>*{pointer-events:auto}
 :is(.topline,.pager) a.back{display:flex;align-items:center;gap:6px;min-height:44px;max-width:72vw;padding:0 18px 0 12px;border:1px solid var(--rule,var(--line));border-radius:99px;background:var(--raise,var(--track));color:var(--ink);font-weight:650;text-decoration:none;box-shadow:0 4px 14px #0000003d}
 :is(.topline,.pager) a.back span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 :is(.topline,.pager) a.back::before{content:"";flex:none;width:20px;height:20px;background:var(--act,var(--ink));-webkit-mask:var(--i) center/18px no-repeat;mask:var(--i) center/18px no-repeat}
@@ -367,7 +367,7 @@ i.come{background:var(--act)}i.maybe{background:var(--amber)}i.no{background:var
 #podium button{pointer-events:auto;min-height:48px;padding:0 26px;border-radius:99px;font-weight:700;position:static}
 .full #podium{padding:calc(16px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom))}
 .ceremony,.ceremony body{overflow:hidden}.ceremony #field{position:fixed;inset:0;z-index:60;width:100%;height:100%!important;margin:0;border-radius:0;aspect-ratio:auto;transition:none}.ceremony .stage{z-index:60}.ceremony #field>:not(canvas,#podium,.tag),.ceremony #expand,.ceremony .more{display:none!important}
-.ceremony #podium{padding:calc(28px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom))}.ceremony #podium.up>div{animation:drop .5s .15s both var(--ease)}
+.ceremony #podium{padding:calc(28px + var(--lift) + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom))}.ceremony #podium.up>div{animation:drop .5s .15s both var(--ease)}
 .shelf .trophyArt{width:92px;height:92px}.podiumCard .trophyArt{width:96px;height:96px}
 /* Shouting on the full screen: a strip over the grass, not a sheet over the match. */
 #yell,#hudShout{display:none}.full #hudShout:not([hidden]){display:block}.full #hudShout{font-weight:700;font-variant-numeric:tabular-nums}.full #hudShout[aria-expanded=true]{background:var(--act);color:var(--onAct)}.full #hudShout:disabled{opacity:.72}
@@ -412,7 +412,7 @@ a.second.full{min-height:50px;border-radius:14px;font-weight:650;display:flex;al
 /* ---------- the first meeting ---------- */
 html[data-page=meeting],[data-page=meeting] body{--bg:#0a0f0e;--card:#151c1a;--raise:#1e2724;background:var(--bg)}
 #career[data-page=meeting]{padding-top:env(safe-area-inset-top);gap:12px}
-.meetTop{position:sticky;top:0;z-index:12;margin:0 -16px -12px;padding:10px 16px 8px;background:linear-gradient(var(--bg) 88%,#0a0f0e00)}
+.meetTop{position:sticky;top:0;z-index:12;margin:0 -16px -12px;padding:calc(10px + var(--lift)) 16px 8px;background:linear-gradient(var(--bg) 88%,#0a0f0e00)}
 .meetTop>div{display:flex;align-items:center;min-height:44px}#career .meetTop h1{margin:0;font-size:26px;line-height:44px}.meetTop .quiet,.stepNo{margin-left:auto}#meetSkip{min-height:44px;padding:0;color:var(--ink2);font-weight:500}
 .meetBack{display:grid;place-items:center;width:44px;height:44px;margin:0 2px 0 -12px;padding:0;border:0;background:none;color:var(--ink)}.meetBack .ic{width:26px;height:26px;margin:0}
 .stepNo{color:var(--act);font:600 17px var(--title);font-variant-numeric:tabular-nums}.stepNo b{font-weight:800}
@@ -437,7 +437,7 @@ html[data-page=meeting],[data-page=meeting] body{--bg:#0a0f0e;--card:#151c1a;--r
 @media(prefers-reduced-motion:reduce){.pop,.meetTop .on::after{animation:none}}
 /* ---------- the vote on the manager ---------- */
 html[data-page=term],[data-page=term] body{--bg:#0a0f0e;--card:#151c1a;--raise:#1e2724;background:var(--bg)}
-#career[data-page=term]{padding-top:env(safe-area-inset-top);gap:12px}
+#career[data-page=term]{padding-top:env(safe-area-inset-top);gap:12px}#career[data-page=term]:has(.topline){padding-top:calc(var(--lift) + env(safe-area-inset-top))}
 #career .dockNote{margin:0 4px 4px;color:var(--ink2);font-size:14px;line-height:1.45;text-align:center;text-wrap:balance}
 .stance{flex:none;padding:4px 10px;border-radius:99px;font-size:13px;font-style:normal;font-weight:650;white-space:nowrap;background:color-mix(in srgb,var(--amber) 18%,transparent);color:var(--amber)}.stance.s2{background:color-mix(in srgb,var(--act) 18%,transparent);color:var(--act)}.stance.s0{background:color-mix(in srgb,var(--coral) 18%,transparent);color:var(--coral)}
 .chance{color:var(--act);font-style:normal;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}#career .hint.first{margin:0 0 4px}
@@ -491,7 +491,7 @@ html[data-page=term],[data-page=term] body{--bg:#0a0f0e;--card:#151c1a;--raise:#
 .homePeek{display:flex;align-items:center;gap:7px;margin-top:5px;min-width:0;font-size:14px}.homePeek i{flex:none;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#8a1f3a;color:#fff;font:700 12px/20px var(--font);font-style:normal;text-align:center}.homePeek em{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-style:normal;color:#6d3b46}.resume>div:not(.face){min-width:0}
 /* ---------- the room ---------- */
 html[data-page=chat]{scroll-padding:0}#career[data-page=chat]:has(.roomBar){gap:0;padding-top:0;padding-bottom:calc(var(--barH,90px) + 14px)}
-.roomTop{position:sticky;top:0;z-index:14;margin:0 -16px;padding:calc(6px + env(safe-area-inset-top)) 16px 6px;background:var(--bg);border-bottom:1px solid var(--rule)}.roomTop>div:first-child{display:flex;align-items:center;min-height:44px}
+.roomTop{position:sticky;top:0;z-index:14;margin:0 -16px;padding:calc(6px + var(--lift) + env(safe-area-inset-top)) 16px 6px;background:var(--bg);border-bottom:1px solid var(--rule)}.roomTop>div:first-child{display:flex;align-items:center;min-height:44px}
 #career .roomTop h1{margin:0;font:800 19px/44px var(--title);letter-spacing:-.02em}.roomTop small{margin-left:8px;color:var(--act);font:650 15px var(--font);font-variant-numeric:tabular-nums}
 #roomMore{display:grid;place-items:center;width:44px;height:44px;margin:0 -10px 0 auto;padding:0;border:0;background:none;color:var(--ink)}#roomMore svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .roomMenu{position:absolute;right:12px;top:calc(100% - 4px);z-index:3;display:grid;min-width:190px;padding:6px;border-radius:16px;background:var(--raise);box-shadow:0 12px 32px #0009}.roomMenu[hidden]{display:none}.roomMenu>*{display:flex;align-items:center;min-height:46px;padding:0 14px;border:0;border-radius:11px;background:none;color:var(--ink);font:550 16px var(--font);text-decoration:none;text-align:left}.roomMenu>*:active{background:var(--rule)}
@@ -518,7 +518,7 @@ html[data-page=chat]{scroll-padding:0}#career[data-page=chat]:has(.roomBar){gap:
 .typing.soon{opacity:.75}.chat .typing p{padding:0 14px;border-radius:4px 16px 16px;background:var(--raise);width:max-content;min-height:38px}
 .rankTag{margin-left:4px;padding:2px 7px;border-radius:6px;background:var(--raise);color:var(--ink2);font-size:12px;font-style:normal;font-weight:500}.cntOf{flex:none;color:var(--ink2);font-variant-numeric:tabular-nums}.dmList p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .case small{color:var(--ink2)}.case h2{margin:2px 0 6px!important}.case p{line-height:1.5}.case.going{background:color-mix(in srgb,var(--gold) 12%,var(--card))}.case.going small{color:var(--gold);font-weight:700}.quotes{list-style:none;margin:0;padding:0;display:grid;gap:14px}.quotes li{line-height:1.5}.quotes small{display:block;margin-top:2px;color:var(--ink2)}
-#ping{position:fixed;z-index:40;left:50%;top:calc(10px + env(safe-area-inset-top));display:flex;align-items:center;gap:11px;width:min(calc(100% - 24px),420px);padding:10px 14px 10px 10px;border:1px solid var(--rule);border-radius:18px;background:#2a322eF2;color:#f4f6f3;text-decoration:none;box-shadow:0 14px 36px #000a;transform:translateX(-50%);animation:pingIn .32s cubic-bezier(.2,.9,.3,1.1)}#ping.out{opacity:0;transform:translate(-50%,-14px);transition:.3s}
+#ping{position:fixed;z-index:40;left:50%;top:calc(10px + var(--lift) + env(safe-area-inset-top));display:flex;align-items:center;gap:11px;width:min(calc(100% - 24px),420px);padding:10px 14px 10px 10px;border:1px solid var(--rule);border-radius:18px;background:#2a322eF2;color:#f4f6f3;text-decoration:none;box-shadow:0 14px 36px #000a;transform:translateX(-50%);animation:pingIn .32s cubic-bezier(.2,.9,.3,1.1)}#ping.out{opacity:0;transform:translate(-50%,-14px);transition:.3s}
 #ping .face{flex:none;width:38px;height:38px;border-radius:13px;background-size:cover}#ping div:not(.face){flex:1;min-width:0}#ping b,#ping span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ping span{font-size:14px;opacity:.85}#ping em{flex:none;font-style:normal;font-size:13px;color:#22d389}@keyframes pingIn{from{opacity:0;transform:translate(-50%,-20px)}}
 @media(max-width:350px){.topline .chatPost+.post{margin-right:0}.storyLine b{max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.picker button{width:38px}}
 @media(max-height:600px){.answer2{min-height:42px;padding:7px 13px;font-size:15px}.roomAsk{gap:5px}}
