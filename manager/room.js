@@ -56,11 +56,15 @@ function stir(c,squad,length,r=Math.random){
   const list=pool.filter(x=>!(c.lately||[]).includes(x[0]));let at=r()*list.reduce((a,x)=>a+x[2],0);const hit=list.find(x=>(at-=x[2])<0)||list[0]
   if(raise(c,hit[0],hit[1],r))c.lately=[hit[0],...(c.lately||[])].slice(0,4)
 }
-// Left alone, most things get worse. A few blow over.
+// Left alone, most things get worse. A few blow over, and not in the same words as the last few times.
+const BLOWN=[' 일은 저절로 풀렸습니다. 아무도 이유를 모릅니다.',' 일은 없던 일이 됐습니다. 물어보면 다들 다른 얘기를 합니다.',' 일은 끝났습니다. 끝났다는 말도 없이 끝났습니다.']
+const BLOWN2=['가 편의점에서 같은 음료를 집었습니다. 그걸로 끝났습니다.','가 다시 말을 합니다. 첫마디는 "조끼 어디 있어요?"였습니다.','가 카풀을 같이 탔습니다. 내릴 때는 웃고 있었습니다.','가 단톡방에 같은 이모티콘을 동시에 올렸습니다. 화해로 치기로 했습니다.','는 왜 다퉜는지 이제 기억하지 못합니다. 그래서 끝났습니다.',' 사이가 풀렸습니다. 한 명이 먼저 물을 건넸다는데, 둘 다 자기라고 합니다.']
+const BLOWN1=['의 마음이 풀렸습니다. 어제 먹은 국밥이 좋았답니다.','가 더는 그 얘기를 안 합니다. 잊은 건지 참는 건지는 모릅니다.','가 먼저 와서 괜찮다고 했습니다. 아무도 안 물어봤습니다.','의 불만이 사라졌습니다. 새 양말을 신고 온 날이었습니다.','가 다시 웃습니다. 최정주 선수의 드립 때문은 아니라고 합니다.']
+const blownOver=(c,i,r)=>{const old=c.news.slice(0,40).map(n=>n.text||''),l=[...BLOWN,...i.who.length>1?BLOWN2:BLOWN1].filter(t=>!i.who.includes('최정주')||!t.includes('최정주')),fresh=l.filter(t=>!old.some(o=>o.includes(t)));return duoText(i)+pickOne(fresh.length?fresh:l,r)}
 function simmer(c,r=Math.random){
   for(const i of [...c.issues]){
     if(i.vow)continue
-    if(i.heat===1&&r()<.16){resolved(c,i,duoText(i)+' 일은 저절로 풀렸습니다. 아무도 이유를 모릅니다.');continue}
+    if(i.heat===1&&r()<.16){resolved(c,i,blownOver(c,i,r));continue}
     if(r()<.55&&i.heat<3){i.heat++;if(i.heat===3)tell(c,i.who.length>1?josa(i.who[0],'과','와')+' '+i.who[1]+' 선수의 사이가 최악입니다. 벤치에서 양 끝에 앉습니다.':i.who[0]+' 선수의 불만이 폭발 직전입니다.','bad')}
     else if(i.heat===3){c.trust=limit(c.trust-2,0,100);MEMBERS.forEach(p=>cheer(c,p.name,-.03))}
     i.who.forEach(n=>cheer(c,n,-.05*i.heat))

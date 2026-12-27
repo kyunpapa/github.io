@@ -69,6 +69,6 @@ function yearCard(c){
 }
 function soccerCard(c){const s=c.soccer,top=Object.entries(s.goals).sort((a,b)=>b[1]-a[1])[0];return card('정기 축구 기록',s.n?facts([pair('전적',s.w+'승 '+s.d+'무 '+s.l+'패'),pair('득점 / 실점',s.gf+' / '+s.ga),pair('최다 득점',top?top[0]+' '+top[1]+'골':'없음')]):'<p>3월, 6월, 9월, 12월에 훈련 대신 열한 명이 뛰는 축구를 할 수 있습니다.</p>')}
 function noticePage(box){
-  box.innerHTML=inner('2027 운영 안내')+'<p class="under">할라피뇨 FC가 올해 달라지는 점입니다. 게임에도 그대로 들어 있습니다.</p>'+card('','<dl class="notice">'+NOTICE.map(([t,d])=>'<div><dt>'+t+'</dt><dd>'+d+'</dd></div>').join('')+'</dl>')+committeeCard()+yearCard(career)+tabbar('menu')
+  box.innerHTML=inner(yearOf(career.season)+' 운영 안내')+'<p class="under">'+(career.season>1?'올해도 2027년에 정한 규칙을 그대로 씁니다.':'할라피뇨 FC가 올해 달라지는 점입니다. 게임에도 그대로 들어 있습니다.')+'</p>'+card('','<dl class="notice">'+NOTICE.map(([t,d])=>'<div><dt>'+t+'</dt><dd>'+d+'</dd></div>').join('')+'</dl>')+committeeCard()+yearCard(career)+tabbar('menu')
 }
 Object.assign(PAGES,{outing:memoryPage,album:albumPage,notice:noticePage});CAREER_PAGES.push('outing','album','notice')

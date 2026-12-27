@@ -175,9 +175,16 @@ ONSTEP.push((c,what)=>{
 })
 function showPing(c,m,more){
   if(view!=='career'||career!==c||away||document.querySelector('#ping')||/^#(chat|meeting|term|talk|hire|worldletter|worldwin|worldend)/.test(location.hash)||tiePlaying(c)||document.querySelector('dialog[open]'))return
-  document.body.insertAdjacentHTML('beforeend','<a id="ping" href="#chat" role="status">'+faceIn(m.n)+'<div><b>'+esc(m.n)+'</b><span>'+esc(m.x)+'</span></div>'+(more>0?'<em>외 '+badge99(more)+'개</em>':'')+'</a>');const el=$('ping'),gone=()=>el.remove();el.onclick=()=>setTimeout(gone,0)
+  document.body.insertAdjacentHTML('beforeend','<a id="ping" href="#chat" role="status">'+faceIn(m.n)+'<div><b>'+esc(m.n)+'</b><span>'+esc(m.x)+'</span></div>'+(more>0?'<em>외 '+badge99(more)+'개</em>':'')+'</a>');const el=$('ping'),gone=()=>el.remove();el.onclick=()=>setTimeout(gone,0);placePing()
   setTimeout(()=>el.classList.add('out'),3000);setTimeout(gone,3400)
 }
-addEventListener('hashchange',()=>{if(/^#(chat|worldletter|worldwin|worldend)/.test(location.hash))$('ping')?.remove()})
+// Never on top of something to press: under the head of the page if that is free, else just above whatever is docked at the foot.
+function placePing(){
+  const el=$('ping');if(!el)return;el.style.top='';const box=$(view),head=box?.querySelector('.topline,h1')?.getBoundingClientRect(),dock=[...document.querySelectorAll('.dock,.ctabs')].filter(e=>e.offsetParent!==null||getComputedStyle(e).position==='fixed').map(e=>e.getBoundingClientRect()).filter(r=>r.height&&r.top>innerHeight/2),h=el.offsetHeight,first=el.offsetTop
+  const spots=[Math.max(first,(head?.bottom||0)+8),Math.max(first,(head?.bottom||0)+8)+h*.6,Math.min(innerHeight,...dock.map(r=>r.top))-h-10]
+  const clear=y=>{el.style.top=y+'px';const w=el.offsetWidth,x0=(innerWidth-w)/2;for(let i=0;i<7;i++)for(const v of [.03,.5,.97])if(document.elementsFromPoint(x0+w*(.04+.92*i/6),y+h*v).some(q=>!el.contains(q)&&q.closest('button,a,input,select,summary')))return false;return true}
+  if(!spots.some(clear))el.style.top=spots[0]+'px'
+}
+addEventListener('hashchange',()=>{if(/^#(chat|worldletter|worldwin|worldend)/.test(location.hash))$('ping')?.remove();else setTimeout(placePing,0)})
 /* ---------- on the result page ---------- */
 // Somebody is already typing tomorrow's first line. Reading the talk here counts as reading it.

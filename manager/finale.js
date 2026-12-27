@@ -86,7 +86,7 @@ function showShot(dt){
   stepShow(dt)
   const S=show,wide=$('field').clientWidth>$('field').clientHeight*1.05,panel=!$('finale').hidden
   const all=sim.all.map((p,j)=>{const m=S.men[j];return {name:p.name,info:p.info,x:m.x,z:m.z,vx:m.vx,vz:m.vz,ax:m.ax,az:m.az,heading:m.heading,kick:0,dive:0,prep:0,power:0,foot:1,lean:0,sweep:0,move:'',out:p.i<0}})
-  if(S.kind==='half'){const f=$('flash'),on=S.t<4.2;const text=(clock2.part===2?'연장 전반 종료 ':clock2.part?'후반 종료 ':'전반 종료 ')+sim.stats.map(s=>s.goals).join(' : ');if(on&&f.textContent!==text){f.textContent=text;f.className=''}if(f.hidden===on)f.hidden=!on}
+  if(S.kind==='half'){const f=$('flash'),on=S.t<4.2;const text=(clock2.part===2?'연장 전반 종료 ':clock2.part?'후반 종료 ':'전반 종료 ')+sim.stats.map(s=>s.goals).join(' : ');if(on&&f.firstChild?.data!==text){f.textContent=text;f.className='';if(breath)f.insertAdjacentHTML('beforeend','<small>전원 체력 +'+breath.n+'</small>')}if(f.hidden===on)f.hidden=!on}
   const subs=S.sub?.map((m,n)=>({s:0,n,stage:'done',ghost:{name:m.p.name,info:m.p,no:m.p.no,x:m.x,z:m.z,vx:m.vx,vz:m.vz,ax:m.ax,az:m.az,heading:m.heading,kick:0,dive:0,prep:0,power:0,foot:1,lean:0,sweep:0,move:''}}))
   return {live:{all,subs,ball:S.ball,result:null,elapsed:sim.elapsed+S.t,owner:null,play:null,stats:sim.stats,show:{pose:showPose,prize:S.trophy?podiumState():null,cam:showCamera(wide),shift:panel?(wide?[.23,0]:[0,.29]):null}},before:null,alpha:1,started:true,scale:1}
 }

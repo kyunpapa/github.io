@@ -52,11 +52,11 @@ function careerPage(hash){
   $('loadCareer').onclick=()=>location.hash='load';wireLab(box)
 }
 function managerPage(box){
-  draftBoss=draftBoss||{name:'',mode:'photo',look:{who:0}}
+  draftBoss=draftBoss||{name:'',mode:'cast',look:{who:0}}
   box.innerHTML='<div class="topline">'+back('career','뒤로')+'</div><h1 class="large">감독 만들기</h1><div class="hero" id="hero"><i></i><div id="bossNow"></div><canvas id="bossShot" width="480" height="480" aria-label="프로필 미리보기. 끌어서 위치를 옮깁니다" hidden></canvas><button id="pickShot">사진 고르기</button><p id="working" role="status" hidden>인물을 따는 중…</p></div>'
     +'<input type="file" id="shotFile" accept="image/*" hidden>'
     +'<label class="nameField" for="bossName"><span>감독 이름</span><input id="bossName" maxlength="10" autocomplete="off" enterkeyhint="done" placeholder="10자까지" aria-describedby="nameNote"></label><p class="fieldNote" id="nameNote" role="alert"></p>'
-    +'<div class="seg wide modes" role="group" aria-label="감독 모습"><button data-mode="photo">내 사진</button><button data-mode="cast">기본 감독</button></div>'
+    +'<div class="seg wide modes" role="group" aria-label="감독 모습"><button data-mode="cast">기본 감독</button><button data-mode="photo">내 사진</button></div>'
     +'<div id="photoTools"><div id="tune" hidden><label for="zoom">크기</label><input type="range" id="zoom" min="0.6" max="2.2" step="0.01"><div class="tuneRow"><button class="second" id="again">다른 사진</button><button class="second" id="clean">배경 정리</button></div></div><p class="hint" id="shotNote">얼굴이 정면으로 나온 상반신 사진이 가장 잘 나옵니다. 사진은 이 기기 밖으로 나가지 않습니다.</p></div>'
     +'<div id="castTools"><div class="people" id="people" role="group" aria-label="감독"></div></div>'
     +'<div class="foot stick"><button class="primary" id="sign">이 감독으로 시작</button></div>'
@@ -161,12 +161,12 @@ function officePage(box){
   // The next thing to do waits at the foot of the page: the day's event first, then training, then the match.
   let foot='',note=''
   if(playing)foot='<a class="primary" href="#match">경기로 돌아가기</a>'
-  else if(at===0){const e=eventOf(c);foot='<div class="eventAsk" id="eventAsk">'+(e.text?'<p>'+esc(e.text)+'</p>':'')+(e.say||[]).map(([n,x])=>'<p class="askLine"><b>'+esc(n)+'</b>"'+esc(x)+'"</p>').join('')+'</div>'+e.choices.map((x,i)=>'<button class="second" data-answer="'+i+'">'+esc(x)+'</button>').join('')}
+  else if(at===0){const e=eventOf(c);foot='<div class="eventAsk" id="eventAsk"><h2>오늘의 일<small>하나를 고르면 훈련으로 넘어갑니다</small></h2>'+(e.text?'<p>'+esc(e.text)+'</p>':'')+(e.say||[]).map(([n,x])=>'<p class="askLine"><b>'+esc(n)+'</b>"'+esc(x)+'"</p>').join('')+'</div>'+e.choices.map((x,i)=>'<button class="second" data-answer="'+i+'">'+esc(x)+'</button>').join('')}
   else if(at===1){note=c.day.note;foot='<a class="second" href="#training" data-go="outing">활동하기</a><a class="primary" href="#training" data-go="drill">훈련 정하기</a>'}
   else{note=c.day.trained;foot='<button class="second" id="quick">빠른 결과</button><button class="primary" id="direct">직접 지휘</button>'}
   const todo=deskTodo(c,playing)
   box.innerHTML=pageTop('감독실')+'<p class="under">'+dayText(dateOf(c))+' '+hourText(hourOf(c))+', '+(onWorld(c)?worldWhere(c):LEAGUES[c.league]+' '+seasonName(c.season))+'</p>'
-    +deskSteps(c,at,note)+deskMatch(c,{vs,h,a,rank,playing})+deskTodoCard(c,todo)
+    +deskSteps(c,at,note)+deskMatch(c,{vs,h,a,rank,playing})+deskTodoCard(c,todo,!playing&&at===0?'급한 일은 없습니다. 아래 "오늘의 일"만 정하면 됩니다.':!playing&&at===1?'급한 일은 없습니다. 오늘 훈련만 정하면 됩니다.':'')
     +(c.unsaved?card('','<p class="caution">이 브라우저에서는 저장이 막혀 있어, 창을 닫으면 사라집니다.</p>'):'')
     +deskSquad(c,at,todo)+deskClub(c)+cupShelf(c)+newsCard(chatLine2(c)+feedLine2(c))
     +(foot?'<div class="foot dock'+(playing?'':at?' two':' two asking')+'"'+(at||playing?'':' role="group" aria-labelledby="eventAsk"')+'>'+foot+'</div>':'')+tabbar('office')

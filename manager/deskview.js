@@ -35,7 +35,7 @@ function deskTodo(c,playing){
   return l.sort((x,y)=>y.w-x.w)
 }
 const foeRow=(c,q)=>'<li><details class="foeRow"'+(foeJust||foeOpen?' open':'')+'><summary>'+crestOf(q.id)+'<p><b>상대 팀 소식</b><span>'+esc(q.t)+'</span></p>'+(q.x.done?chevron:'<em class="go">선택</em>')+'</summary>'+foeCard(c,c.phase==='result'?'post':'pre')+'</details></li>'
-const deskTodoCard=(c,l)=>{const n=l.filter(x=>!x.news?.x.done).length;return '<section class="cardbox todo"><header><h2>지금 할 일</h2>'+(n?'<i class="count">'+n+'</i>':'')+'</header>'+(l.length?'<ul>'+l.map(x=>x.html||(x.news?foeRow(c,x.news):'')||'<li><a href="#'+x.href+'">'+x.pic+'<p><b>'+esc(x.t)+'</b><span>'+esc(x.s)+'</span></p>'+(x.tag?'<em class="'+x.k+'">'+x.tag+'</em>':chevron)+'</a></li>').join('')+'</ul>':'<p class="nothing">급한 일은 없습니다. 바로 진행하셔도 됩니다.</p>')+'</section>'}
+const deskTodoCard=(c,l,none='')=>{const n=l.filter(x=>!x.news?.x.done).length;return '<section class="cardbox todo"><header><h2>지금 할 일</h2>'+(n?'<i class="count">'+n+'</i>':'')+'</header>'+(l.length?'<ul>'+l.map(x=>x.html||(x.news?foeRow(c,x.news):'')||'<li><a href="#'+x.href+'">'+x.pic+'<p><b>'+esc(x.t)+'</b><span>'+esc(x.s)+'</span></p>'+(x.tag?'<em class="'+x.k+'">'+x.tag+'</em>':chevron)+'</a></li>').join('')+'</ul>':'<p class="nothing">'+(none||'급한 일은 없습니다. 바로 진행하셔도 됩니다.')+'</p>')+'</section>'}
 /* ---------- who is here ---------- */
 function deskSquad(c,at,todo){
   if(onWorld(c)&&at<2)return worldParty(c)

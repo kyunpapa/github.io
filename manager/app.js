@@ -200,6 +200,22 @@ let tips=[],tipAt=-9999,tipTimer=0,seenPlan=null,coachNotes=[],coachOpen=false,c
 function hideTip(){clearTimeout(tipTimer);const el=$('tip');if(el)el.hidden=true}
 /* His last word stays above the commentary for as long as it is the last one; a tap brings back the ones before it. */
 function noteCoach(at,text){coachNotes.unshift({at:clock2.at(at),text})}
+// At the break everybody gets some breath back. It fills up over a good second, so that it can be seen, and a card on the match page says how much.
+let breath=null
+function breathe(n){breath={n,at:calm.matches?-1e9:performance.now(),from:new Map(teams.flat().map(p=>[p,p.energy]))};(tie?teams.flat():P).forEach(p=>p.energy=Math.min(100,p.energy+n));if(!calm.matches)requestAnimationFrame(function fill(){if(!breath||!half)return;drawLegs();if(performance.now()-breath.at<2600)requestAnimationFrame(fill)})}
+const legs=p=>{if(!breath||!half)return p.energy;const a=breath.from.get(p)??p.energy,t=Math.max(0,Math.min(1,(performance.now()-breath.at-1100)/1300));return a+(p.energy-a)*(1-(1-t)**3)}
+function drawRest(){
+  const el=$('restCard');el.hidden=!half||!breath;if(el.hidden)return
+  const html='<p><b>'+(clock2.part?'연장 휴식':'하프타임')+'</b><span>전원 체력 +'+breath.n+'</span></p><ul>'+teams[desk].slice(0,5).map(p=>{const was=Math.round(breath.from.get(p)??p.energy);return '<li><b>'+p.name+'</b><i></i><small>'+(was<Math.round(p.energy)?was+'<em class="ic up"></em>':'')+Math.round(p.energy)+'</small></li>'}).join('')+'</ul>'
+  if(el.dataset.now!==html){el.dataset.now=html;el.innerHTML=html}
+}
+function drawLegs(){
+  const a=teams[desk],put=(el,p,color)=>{const e=legs(p);el.style.setProperty('--e',e+'%');el.style.setProperty('--c',color(e))}
+  $('board').querySelectorAll('button i').forEach((el,i)=>put(el,a[i],tokenColor))
+  $('bench').querySelectorAll('u').forEach(el=>{const p=a[+el.parentElement.dataset.i];if(p)put(el,p,energyColor)})
+  if(half)$('restCard').querySelectorAll('li i').forEach((el,i)=>put(el,a[i],energyColor))
+  if(quickTab==='subs')for(const p of a){const el=$('sidePanel').querySelector('[data-leg="'+p.id+'"]');if(el)put(el,p,energyColor)}
+}
 function drawCoach(){
   const el=$('coachStrip'),pre=tie?huddleDone(tie.c)?.tip:'',last=coachNotes[0],past=[...coachNotes.slice(last?1:0),...(pre?[{at:'경기 전',text:pre}]:[])]
   el.hidden=!aiCoral&&!last;if(el.hidden)return
@@ -275,7 +291,7 @@ function tick(){
   if(k===clock2.over()){
     const level=sim.stats[0].goals===sim.stats[1].goals&&mustWin();if(clock2.part===1&&level)return goExtra();if(clock2.part===3&&level)return goShoot()
     if(clock2.part%2)return fullTime()
-    hear('half');half=true;running=false;bannerUntil=0;picked=null;const rest=clock2.part?6:15;(tie?teams.flat():P).forEach(p=>p.energy=Math.min(100,p.energy+rest));flushSubs()
+    hear('half');half=true;running=false;bannerUntil=0;picked=null;const rest=clock2.part?6:15;breathe(rest);flushSubs()
     log(legName()+' 종료. 모든 선수의 체력이 '+rest+' 회복됩니다.');if(homely())log(pickOne(HALVES),'aside');log(coachTalk(tie?sim.stats[0].goals-sim.stats[1].goals:0),'aside');endOfHalf();render()
   }
 }
@@ -604,7 +620,7 @@ function renderPick(){
 // Point out starters having a bad day, so the manager can weigh up a change.
 function tired(){
   const poor=teams[desk].slice(0,5).filter(p=>p.cond<2).sort((a,b)=>a.cond-b.cond)
-  return !k&&poor.length?'컨디션이 나쁜 선발: '+poor.map(p=>p.name+'('+CONDITIONS[p.cond].name+')').join(', ')+'. 바꿀지 정하세요.':'교체할 선수를 전술판에서 고르세요.'
+  return !k&&poor.length?'컨디션이 나쁜 선발: '+poor.map(p=>p.name+'('+CONDITIONS[p.cond].name+')').join(', ')+'. 바꿀지 정하세요.':half&&breath?'하프타임에 전원 체력이 '+breath.n+' 회복됐습니다.':'교체할 선수를 전술판에서 고르세요.'
 }
 function energy(){
   const a=teams[desk],roles=slots(desk)
@@ -614,9 +630,7 @@ function energy(){
     el.setAttribute('aria-label',roles[i]+' 자리, '+p.name+', 능력 '+(insider||draftPage?p.ca:'별 '+rating(p.ca)+'개')+', 체력 '+Math.round(p.energy)+'%, 컨디션 '+CONDITIONS[p.cond].name)
     el.classList.toggle('glad',!!r?.good);el.classList.toggle('hurt',!!r&&!r.good)
   })
-  renderShout();renderEffect();renderNext();renderAdvice();renderThumb();drawCoach();drawQuick()
-  $('board').querySelectorAll('button i').forEach((el,i)=>{el.style.setProperty('--e',a[i].energy+'%');el.style.setProperty('--c',tokenColor(a[i].energy))})
-  $('bench').querySelectorAll('u').forEach(el=>{const e=a[+el.parentElement.dataset.i]?.energy??0;el.style.setProperty('--e',e+'%');el.style.setProperty('--c',energyColor(e))})
+  renderShout();renderEffect();renderNext();renderAdvice();renderThumb();drawCoach();drawQuick();drawRest();drawLegs()
 }
 function render(){
   if(!sim)return

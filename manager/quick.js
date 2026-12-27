@@ -16,7 +16,7 @@ function closeQuick(){
 }
 // The choice explains itself once, over the pitch, and is gone again.
 function quickSay(text){const el=$('quickSay');el.textContent=text;el.hidden=false;clearTimeout(quickTimer);quickTimer=setTimeout(()=>el.hidden=true,2600)}
-const quickLeg=(p,cls='')=>'<i class="leg'+cls+'" data-leg="'+p.id+'" style="--e:'+Math.round(p.energy)+'%;--c:'+energyColor(p.energy)+'"></i>'
+const quickLeg=(p,cls='')=>'<i class="leg'+cls+'" data-leg="'+p.id+'" style="--e:'+Math.round(legs(p))+'%;--c:'+energyColor(legs(p))+'"></i>'
 function quickHtml(){
   const can=editable(),plan=planNow(desk),a=teams[desk],roles=slots(desk),tabs='<div class="seg quickTabs" role="group" aria-label="빠른 지휘">'+QUICK.map(([id,t])=>'<button data-qtab="'+id+'" aria-pressed="'+(id===quickTab)+'">'+t+'</button>').join('')+'</div>'
   const head='<header>'+tabs+'<button class="round" data-qplay aria-label="'+(running?'일시정지':'계속하기')+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+(running?'<path d="M8 5.5v13M16 5.5v13"/>':'<path class="fill" d="M8 5.2v13.6L19 12z"/>')+'</svg></button><button class="round" data-qclose aria-label="빠른 지휘 닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>'
@@ -35,7 +35,7 @@ function drawQuick(){
   if(!quickTab)return;if(!live){closeQuick();return}
   const box=$('sidePanel'),html=quickHtml(),key=html.replace(/style="--e:[^"]*"/g,'');box.dataset.tab=quickTab
   if(key!==quickKey){const list=box.querySelector('.off')||box.querySelector('.quickRows'),y=list?.scrollTop||0,same=quickKey&&box.dataset.was===quickTab;quickKey=key;box.innerHTML=html;box.dataset.was=quickTab;const now=box.querySelector('.off')||box.querySelector('.quickRows');if(now&&same)now.scrollTop=y}
-  else for(const p of teams[desk]){const el=box.querySelector('[data-leg="'+p.id+'"]');if(el){el.style.setProperty('--e',Math.round(p.energy)+'%');el.style.setProperty('--c',energyColor(p.energy))}}
+  else for(const p of teams[desk]){const el=box.querySelector('[data-leg="'+p.id+'"]');if(el){el.style.setProperty('--e',Math.round(legs(p))+'%');el.style.setProperty('--c',energyColor(legs(p)))}}
   if(stage)stage.aside=(box.offsetWidth+16)/$('field').clientWidth
 }
 $('sidePanel').onclick=e=>{
