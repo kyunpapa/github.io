@@ -14,7 +14,7 @@ function roomPage(box){
     +card('면담이 필요한 선수',c.issues.length?'<ul class="issues">'+c.issues.map(i=>issueRow(c,i)+'<li class="harm">'+harmOf(i)+'</li>').join('')+'</ul><p class="hint">한 라운드에 한 번씩 이야기할 수 있습니다. 회식, 야유회, 사우나, 볼링을 함께해도 풀릴 수 있습니다.</p>':'<p>지금은 조용합니다. 조용할 때 회식을 하면 오래갑니다.</p>')
     +card('팀 미팅','<p id="spoken" role="status">'+(spoken||(wait?wait+'라운드 뒤에 다시 할 수 있습니다.':'전원 앞에서 한마디 합니다. 세 라운드에 한 번입니다.'))+'</p><ul class="asks">'+SPEECHES.map(s=>'<li><button data-speech="'+s.id+'"'+(wait||c.phase==='end'?' disabled':'')+'><b>'+s.t+'</b><span>'+s.note+'</span></button></li>').join('')+'</ul>')
     +(low.length?card('기운 없는 선수','<ul class="issues">'+low.map(p=>'<li><a href="#member-'+p.id+'"><span class="faces">'+photo(p)+'</span><div><b>'+p.name+'</b><span>사기 '+spiritName(spiritOf(c,p.name))+'</span></div></a></li>').join('')+'</ul>'):'')
-    +(c.duos.length?card('단짝','<ul class="issues">'+c.duos.map(d=>'<li>'+pairFaces({who:d})+'<div><b>'+d.join(', ')+'</b><span>함께 뛰면 서로를 더 잘 찾습니다.</span></div></li>').join('')+'</ul>'):'')
+    +(c.duos.length?card('단짝','<ul class="issues">'+c.duos.map(d=>'<li>'+pairFaces({who:d})+'<div><b>'+d.join(', ')+'</b><span>'+(isPal(...d)?'원래 친구입니다. 서로를 더 잘 찾습니다.':'함께 뛰면 서로를 더 잘 찾습니다.')+'</span></div></li>').join('')+'</ul>'):'')
     +(c.peace.length?card('지난 일','<ul class="news letters">'+c.peace.map(p=>'<li><small>'+seasonName(p.s)+', '+roundText(p.r)+'</small>'+esc(p.text)+'</li>').join('')+'</ul>'):'')+tabbar('menu')
   spoken=''
   box.querySelectorAll('[data-speech]').forEach(b=>b.onclick=()=>{spoken=speech(c,b.dataset.speech);saveCareer(c);const y=pageY();roomPage(box);toY(y)})

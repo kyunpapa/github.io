@@ -310,7 +310,7 @@ function roomEffect(c,x,cast,vars){
   if(x.mood&&d&&on)d.mood+=x.mood;if(x.away&&d&&on)d.away=(d.away||0)+x.away;if(x.all)MEMBERS.forEach(p=>cheer(c,p.name,x.all));for(const k in x.who||{})if(member(id(k))?.on)cheer(c,id(k),x.who[k])
   if(x.trust)c.trust=limit(c.trust+x.trust,0,100);if(x.money)enter(c,x.money>0?'단톡방 수입':'단톡방 지출',x.money);if(x.know)c.know=c.know.map((v,i)=>i===c.plan.style?Math.min(100,v+x.know):v);if(x.hype)c.hype=limit(c.hype+x.hype,0,100)
   if(x.sharp)each(c.sharp,x.sharp);if(x.fit)each(c.fit,x.fit);if(x.learn)learn(c,cast[x.learn],'dec',.25);if(x.promise)c.promise[cast[x.promise]]=true;if(x.cat)g.mem.cat=x.cat
-  if(x.duo){const [a,b]=x.duo.split(' ').map(k=>cast[k]);if(c.duos.length<4&&!feudingWith(c,a,b)&&!c.duos.some(p=>p.includes(a)&&p.includes(b)))c.duos.push([a,b])}
+  if(x.duo){const [a,b]=x.duo.split(' ').map(k=>cast[k]);if(madeDuos(c)<4&&!feudingWith(c,a,b)&&!c.duos.some(p=>p.includes(a)&&p.includes(b)))c.duos.push([a,b])}
   if(x.vow)g.mem.treat={k:x.vow,goal:vars.goal};if(x.call&&d)d.calls=Math.max(-1,(d.calls||0)-1)
   if(x.gone&&on){const n=cast[x.gone];if(d.come.includes(n)){d.come=d.come.filter(m=>m!==n);d.out.unshift({name:n,why:x.why});if(d.tipsy)d.tipsy.who=d.tipsy.who.filter(m=>m!==n)}}
   if(x.back&&on){const n=cast[x.back];if(d.out.some(o=>o.name===n)){d.out=d.out.filter(o=>o.name!==n);d.come.push(n);d.cond[n]??=2}}

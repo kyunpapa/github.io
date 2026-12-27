@@ -604,7 +604,8 @@ body{padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
 .full #hudPlay{background:#fff;color:#15201a;min-width:84px}
 .full #hudSpeed{min-width:56px;font-variant-numeric:tabular-nums}
 .full .stage{z-index:50}
-.hud,.hudBar button{white-space:nowrap}#hudTime i{font-style:normal}
+/* The clock on the shout button stays in one piece: at most one line for the word and one for the time. */
+.hud,.hudBar button,.hudBar button i{white-space:nowrap}.hudBar button i{display:inline-block;font-style:normal}#hudTime i{font-style:normal}
 .full:is([data-hud="1"],[data-hud="2"],[data-hud="3"]) :is(.hud,.hudBar){gap:6px}.full:is([data-hud="1"],[data-hud="2"],[data-hud="3"]) #hudTime i{display:none}.full:is([data-hud="1"],[data-hud="2"],[data-hud="3"]) .hudBar button{padding:0 11px}.full:is([data-hud="1"],[data-hud="2"],[data-hud="3"]) #hudPlay{min-width:0}.full:is([data-hud="1"],[data-hud="2"],[data-hud="3"]) #hudSpeed{min-width:46px}
 .full:is([data-hud="2"],[data-hud="3"]) :is(#hudShout,#hudPower){width:min-content;box-sizing:content-box;padding:0 9px;white-space:normal;word-break:keep-all;font-size:12.500px;line-height:1.2}
 .full[data-hud="3"] .hud img{display:none}.full[data-hud="3"] .hud{padding:0 10px}
@@ -721,7 +722,8 @@ dialog#lineup{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;
 .court2{margin:0 0 12px}.court2 svg{display:block;width:100%;height:auto;max-height:300px}
 .order{margin-top:14px}.order>p{display:block;margin:0 0 7px;font-size:14px;line-height:1.45}.order>p b{margin-right:8px;font-size:15px;font-weight:700}.order>p span{color:var(--ink2)}.ground .order>p span{color:#ffffffc4}
 .order+.second.full{margin-top:14px!important}.orders .second.full{width:100%;min-height:46px;margin:0 0 2px;border-radius:12px;background:var(--box);color:inherit;font-weight:650}
-.men{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}.men button{display:grid;gap:1px;height:auto;min-height:52px;padding:7px 12px;border-radius:12px;background:var(--box);color:inherit;text-align:left;white-space:normal}.men b{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:650}.men .posTag{margin:0;font-size:13px}#brief+#effect{margin-top:14px}.men small{font-size:13px;font-weight:400;line-height:1.35;opacity:.85}
+.men{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}.men button{display:grid;align-content:start;gap:1px;height:auto;min-height:52px;padding:7px 12px;border-radius:12px;background:var(--box);color:inherit;text-align:left;white-space:normal}.men b{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:650}.men .posTag{margin:0;font-size:13px}#brief+#effect{margin-top:14px}.men small{font-size:13px;font-weight:400;line-height:1.35;opacity:.85}.men em{display:block;font-style:normal;color:var(--actText)}.men+.second.full{margin-top:8px!important}
+.dutyTabs{margin-bottom:8px}.dutyBody .second.full{width:100%;min-height:46px;margin:14px 0 0;border-radius:12px;background:var(--box);color:inherit;font-weight:650}.dutyBody #dutyShout{margin:0 0 14px}.dutyNote{margin:0 0 14px;font-size:14px;line-height:1.45;color:var(--ink2)}
 .chips3{display:flex;flex-wrap:wrap;gap:6px}.chips3 button{min-height:44px;padding:0 14px;border-radius:99px;background:var(--box);color:inherit;font-size:15px}.chips3 [aria-pressed=true]{background:var(--boxOn);color:var(--boxInk)}
 .court2 .turf{fill:#23522f}.court2 .lines{fill:none;stroke:#ffffff8c;stroke-width:1.6}
 .man2 circle{fill:#10281a;stroke:#fff;stroke-width:2}.man2.keep circle{fill:#e5b44c}.man2 text{fill:#fff;font:700 12px var(--font,system-ui);text-anchor:middle}.man2 .role{font-size:10.5px}.man2 .label{font-size:12px;paint-order:stroke;stroke:#17381f;stroke-width:3px}

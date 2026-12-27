@@ -5,6 +5,8 @@ const lifeReady=c=>{
   for(const k in d)if(c[k]===undefined)c[k]=d[k]
   // Careers from before the staff were our own players: whoever had already been paid for goes up a step.
   if(!c.crew){for(const id of ['physio','analyst','press'])if(c.staff[id])c.staff[id]=Math.min(3,c.staff[id]+1);c.crew=1}
+  // Friends from before the club start as best mates, in a career already under way as well; two who share an office are nearly there.
+  if(!c.friends){c.friends=1;for(const p of PALS)if(!c.duos.some(d=>isPal(...d)&&d.includes(p[0]))&&!c.issues.some(i=>i.who.length>1&&isPal(...i.who)&&i.who.includes(p[0])))c.duos.push([...p]);const k=[...DESK].sort().join('|');if(!c.duos.some(d=>DESK.every(n=>d.includes(n))))(c.pals??={})[k]=Math.max(c.pals[k]||0,3)}
   return c
 }
 /* ---------- calendar and weather ---------- */

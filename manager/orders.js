@@ -63,36 +63,68 @@ function orderArt(plan,tab,names){
 }
 /* ---------- the panel ---------- */
 let orderTab='shape'
-// names: the five on the pitch, so a tap on one opens his own instructions. can: whether this side may be told anything now.
+// names: the five on the pitch, so each place can say who stands there. A tap on a place opens its instructions. can: whether this side may be told anything now.
 function orderPanel(plan,{can=true,names=null,know=null,power=null,coach=false}={}){
   const row=o=>{const now=orderValue(plan,o),l=o.options();return '<div class="order"><p><b>'+o.name+'</b><span>'+(l.find(x=>same(x[0],now))||l[0])[2]+(o.key==='style'&&know?' 이해도 '+know[plan.style]+'%.':'')+'</span></p><div class="seg'+(l.length>4?' many':'')+'" role="group" aria-label="'+o.name+'">'+l.map(([v,t])=>'<button data-order="'+o.key+'" data-v="'+v+'" aria-pressed="'+same(v,now)+'"'+(can?'':' disabled')+'>'+t+'</button>').join('')+'</div></div>'}
-  const men=names&&orderTab==='shape'?'<div class="order"><p><b>개인 지침</b><span>선수를 누르면 그 선수에게만 따로 지시합니다.</span></p><div class="men">'+names.map((p,i)=>{const d=dutyText(plan,p.name,2),at=FORMATIONS[plan.shape].roles[i]||p.pos;return '<button data-duty="'+p.name+'"'+(can?'':' disabled')+'><b>'+p.name+posTag(at)+'</b><small>'+(p.pos!==at?'원래 '+p.pos+'. ':'')+(d||'지침 없음')+'</small></button>'}).join('')+'</div></div>':''
+  const own=names?.filter(p=>dutyCount(plan,p.name)).length,men=orderTab==='shape'?'<div class="order"><p><b>포지션 지침</b><span>선수를 바꿔도 그 자리에 남습니다.</span></p><div class="men">'+FORMATIONS[plan.shape].roles.map((at,i)=>{const p=names?.[i],n=p?dutyCount(plan,p.name):0;return '<button data-post="'+i+'"'+(can?'':' disabled')+'><b>'+(p?p.name:postName(plan.shape,i))+posTag(at)+'</b><small>'+(p?postName(plan.shape,i)+(p.pos!==at?' (원래 '+p.pos+')':'')+'. ':'')+(dutyText(plan,i,2)||(n?'':'지침 없음'))+(n?'<em>개인 지침 '+n+'개</em>':'')+'</small></button>'}).join('')+'</div>'+(own&&can?'<button class="second full" data-seat>개인 지침을 모두 자리로 옮기기</button>':'')+'</div>':''
   const keeper=power&&orderTab==='att'?'<div class="order"><p><b>골키퍼</b><span>'+(power.on?'골키퍼까지 여섯 명이 공격합니다. 뺏기면 골대가 비어 있습니다.':'지고 있을 때 골키퍼를 올려 여섯 명으로 공격할 수 있습니다.')+'</span></p><div class="seg" role="group" aria-label="골키퍼">'+[[0,'골문 지키기'],[1,'파워플레이']].map(([x,t])=>'<button data-power="'+x+'" aria-pressed="'+(power.on===!!x)+'"'+(can&&power.live?'':' disabled')+'>'+t+'</button>').join('')+'</div></div>':''
   return '<div class="seg orderTabs" role="group" aria-label="지침 종류">'+ORDER_TABS.map(([id,t])=>'<button data-otab="'+id+'" aria-pressed="'+(id===orderTab)+'">'+t+'</button>').join('')+'</div><div class="court2">'+orderArt(plan,orderTab,orderTab==='shape'?names:null)+'</div>'
     +(coach?'<button class="second full" data-advise>'+coachName+' 추천 지침 받기</button>':'')+ORDERS.filter(o=>o.tab===orderTab).map(row).join('')+men+keeper
 }
 // Any change to a plan goes through here: set(key, value, onPlan).
-function wireOrders(box,{set,draw,duty,power,advise}){
+function wireOrders(box,{set,draw,post,seat,power,advise}){
   box.onclick=e=>{
     const b=e.target.closest('button');if(!b||!box.contains(b))return
     const {otab,order,v}=b.dataset,again=q=>box.querySelector(q)?.focus({preventScroll:true})
     if(otab){orderTab=otab;draw();again('[data-otab="'+otab+'"]')}
     else if(order){const o=ORDERS.find(x=>x.key===order);set(order,v!==''&&!isNaN(v)?+v:v,!!o.plan);again('[data-order="'+order+'"][data-v="'+v+'"]')}
-    else if(b.dataset.duty)duty(b.dataset.duty)
+    else if(b.dataset.post)post(+b.dataset.post)
+    else if('seat' in b.dataset)seat()
     else if('power' in b.dataset)power?.(b.dataset.power==='1')
     else if('advise' in b.dataset)advise?.()
   }
 }
-/* ---------- one player ---------- */
+/* ---------- one place, one player ---------- */
+// A place keeps its instructions whoever stands there (plan.posts, by formation); a player takes his own along wherever he plays (plan.men). Where both speak, his own count.
+// In everything below, who is either the number of a place or the name of a player.
+const postsOf=plan=>plan.posts?.[plan.shape]||{},dutyOf=(plan,who)=>typeof who==='number'?postsOf(plan)[who]:plan.men?.[who]
+function setDuty(plan,who,d){
+  const empty=!d||!Object.keys(d).length
+  if(typeof who==='number'){const l={...postsOf(plan),[who]:d};if(empty)delete l[who];plan.posts={...plan.posts,[plan.shape]:l}}
+  else{plan.men={...plan.men,[who]:d};if(empty)delete plan.men[who]}
+}
+function postName(shape,i){
+  const f=FORMATIONS[shape],at=SPOTS[f.name],l=[0,1,2,3,4].filter(j=>f.roles[j]===f.roles[i]).sort((a,b)=>at[a][0]-at[b][0])
+  return (l.length>1?(l.length>2?['왼쪽 ','가운데 ','오른쪽 ']:['왼쪽 ','오른쪽 '])[l.indexOf(i)]:'')+f.roles[i]
+}
+// A formation used for the first time takes over what was said to the places most like its own: the same role, the nearest spot.
+function reshape(plan,shape){
+  const old=plan.posts?.[plan.shape],from=plan.shape;plan.shape=shape
+  if(!old||shape===from||plan.posts[shape])return
+  const a=FORMATIONS[from],b=FORMATIONS[shape],A=SPOTS[a.name],B=SPOTS[b.name],l={},pairs=[]
+  for(const i in old)b.roles.forEach((r,j)=>{if(r===a.roles[i])pairs.push([Math.hypot(A[i][0]-B[j][0],A[i][1]-B[j][1]),i,j])})
+  const used={};for(const [,i,j] of pairs.sort((x,y)=>x[0]-y[0]))if(!used[i]&&!l[j]){used[i]=1;l[j]={...old[i]}}
+  plan.posts={...plan.posts,[shape]:l}
+}
+// What each man has to keep in mind now. team: the squad list, the five on the pitch first.
+function handDuties(plan,team){team.forEach((p,i)=>{const d={...(i<5?postsOf(plan)[i]:null),...plan.men?.[p.name]};p.duty=Object.keys(d).length?d:undefined})}
+// His own instructions stay behind for whoever plays there next.
+function seatDuty(plan,name,i){const d=plan.men?.[name];if(!d)return;setDuty(plan,i,{...postsOf(plan)[i],...d});setDuty(plan,name,null)}
+// Who marks whom only holds for one evening.
+function dropMarks(plan){
+  const l=d=>Object.fromEntries(Object.entries(d||{}).map(([k,v])=>{const {man,...rest}=v;return [k,rest]}).filter(x=>Object.keys(x[1]).length))
+  plan.men=l(plan.men);plan.posts=Object.fromEntries(Object.entries(plan.posts||{}).map(([k,v])=>[k,l(v)]))
+}
 // most: how many are named before the rest is only counted.
-function dutyText(plan,name,most=9){const d=plan.men?.[name];if(!d)return '';const l=[...DUTIES.map(o=>d[o.key]?o.name+' '+o.options.find(x=>x[0]===d[o.key])[1]:''),d.man?d.man+' 전담':''].filter(Boolean);return l.slice(0,most).join(', ')+(l.length>most?' 외 '+(l.length-most)+'개':'')}
-const dutyCount=(plan,name)=>Object.values(plan.men?.[name]||{}).filter(Boolean).length
-const giveDuty=(plan,name,key,v)=>{const d={...plan.men?.[name],[key]:v};if(!v)delete d[key];plan.men={...plan.men,[name]:d};if(!Object.keys(d).length)delete plan.men[name]}
-const dutyRows=(plan,name,foes)=>{const d=plan.men?.[name]||{};return DUTIES.map(o=>{const now=d[o.key]||0;return '<div class="order"><p><b>'+o.name+'</b><span>'+o.options.find(x=>x[0]===now)[2]+'</span></p><div class="seg" role="group" aria-label="'+o.name+'">'+o.options.map(([v,t])=>'<button data-do="'+o.key+'" data-v="'+v+'" aria-pressed="'+(v===now)+'">'+t+'</button>').join('')+'</div></div>'}).join('')
+function dutyText(plan,who,most=9){const d=dutyOf(plan,who);if(!d)return '';const l=[...DUTIES.map(o=>d[o.key]?o.name+' '+o.options.find(x=>x[0]===d[o.key])[1]:''),d.man?d.man+' 전담':''].filter(Boolean);return l.slice(0,most).join(', ')+(l.length>most?' 외 '+(l.length-most)+'개':'')}
+const dutyCount=(plan,who)=>Object.values(dutyOf(plan,who)||{}).filter(Boolean).length
+const giveDuty=(plan,who,key,v)=>{const d={...dutyOf(plan,who),[key]:v};if(!v)delete d[key];setDuty(plan,who,d)}
+// other: the player who stands in that place, or the place the player stands in, as they may have something to say as well.
+const dutyRows=(plan,who,foes,other=null)=>{const d=dutyOf(plan,who)||{},post=typeof who==='number',o2=other!==null&&dutyOf(plan,other)||{},word=(o,v)=>o.options.find(x=>x[0]===v)[1];return DUTIES.map(o=>{const now=d[o.key]||0,too=o2[o.key];return '<div class="order"><p><b>'+o.name+'</b><span>'+(too&&post?other+' 선수는 개인 지침이 먼저입니다 ('+word(o,too)+').':too&&!now?'포지션 지침을 따릅니다 ('+word(o,too)+').':o.options.find(x=>x[0]===now)[2])+'</span></p><div class="seg" role="group" aria-label="'+o.name+'">'+o.options.map(([v,t])=>'<button data-do="'+o.key+'" data-v="'+v+'" aria-pressed="'+(v===now)+'">'+(!v&&too&&!post?'자리대로':t)+'</button>').join('')+'</div></div>'}).join('')
   +(foes?'<div class="order"><p><b>전담 마크</b><span>'+(d.man&&foes.includes(d.man)?d.man+' 선수만 끝까지 따라다닙니다.':'한 명을 맡기면 끝까지 따라다닙니다.')+'</span></p><div class="chips3">'+['',...foes].map(n=>'<button data-do="man" data-v="'+n+'" aria-pressed="'+((foes.includes(d.man)?d.man:'')===n)+'">'+(n||'없음')+'</button>').join('')+'</div></div>':'')}
-function wireDuty(box,plan,name,done){
-  const clear=box.querySelector('[data-undo]');if(clear)clear.onclick=()=>{delete plan().men?.[name];done()}
-  box.querySelectorAll('[data-do]').forEach(b=>b.onclick=()=>{const {do:key,v}=b.dataset;giveDuty(plan(),name,key,key==='man'?v:+v);done(key,v)})}
+function wireDuty(box,plan,who,done){
+  const clear=box.querySelector('[data-undo]');if(clear)clear.onclick=()=>{setDuty(plan(),who,null);done()}
+  box.querySelectorAll('[data-do]').forEach(b=>b.onclick=()=>{const {do:key,v}=b.dataset;giveDuty(plan(),who,key,key==='man'?v:+v);done(key,v)})}
 /* ---------- 이건희 코치's plan for the next opponent ---------- */
 function coachOrders(c){
   const club=clubOf(rivalOf(c)),weak=scoutOf(c,club.id).weak.map(x=>x.name||x)

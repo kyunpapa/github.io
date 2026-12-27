@@ -124,7 +124,8 @@ const FOLKCLAIMS={
   after:{강민우:'오늘 온 거 기록됐냐고 확인',김승환:'딴 커피 세는 중',이도원:'"다음 주도 파이팅" 벌써 외침',박용근:'생맥주 되는 집 검색 중',김민하:'국밥집 앞에서 기다림',이장우:'오늘 이긴 거냐고 물어봄',서세원:'내일 다른 팀 경기 있다고 함',임동균:'애 깨기 전에 귀가'},
   maybe:{강민우:'참석 눌렀다 뺐다 세 번째',김승환:'동전 던져서 정한다고 함',박용근:'오늘 밤에 달렸다고 함',김민하:'"함 보고" 라고만 함',이장우:'고양이 사진으로 답함',서세원:'두 팀 일정 비교 중',임동균:'첫째 낮잠에 달렸다고 함'}}
 // About half the time they say what everybody expects them to say.
-function folkClaims(list,key,day){for(const x of list){const t=FOLKCLAIMS[key]?.[x.name];if(t&&seeded(day+key+x.name+'folk')()<.55)x.text=t}return list}
+// [text, name]: only said while that other man is on the list as well.
+function folkClaims(list,key,day){for(const x of list){let t=FOLKCLAIMS[key]?.[x.name];if(Array.isArray(t))t=list.some(q=>q.name===t[1])?t[0]:'';if(t&&seeded(day+key+x.name+'folk')()<.55)x.text=t}return list}
 /* ---------- 뒤풀이 ---------- */
 const atTable=n=>(c,p)=>p.who.includes(n)&&{z:n}
 NIGHTS.push(

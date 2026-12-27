@@ -83,6 +83,9 @@ const ELDERS=['이준희',
 '김경환 이지행',
 '이성주 이장우 남원석 승현욱',
 '김민주']
+// 원래 친구인 선수들. 커리어를 시작할 때부터 단짝입니다. DESK는 회사 동료입니다. 단짝까지 한 걸음 남은 사이에서 시작합니다.
+const PALS=[['이성주','이장우'],['임동균','함동지']],DESK=['박용근','유승헌']
+const isPal=(a,b)=>PALS.some(p=>p.includes(a)&&p.includes(b)),madeDuos=c=>c.duos.filter(d=>!isPal(...d)).length
 // 순서대로 매긴 첫 시즌의 게임 속 나이. 성장과 형님 호칭 계산에 쓰고, 화면에는 나이대로만 보여줍니다 (ageBand).
 const AGE_STEPS=[40,39,37,36,35,34,33,32,30,29],BORN=Object.fromEntries(ELDERS.flatMap((l,i)=>l.split(' ').map(n=>[n,2027-AGE_STEPS[i]])))
 // 30대 초반, 중반, 후반.

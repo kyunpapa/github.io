@@ -70,7 +70,7 @@ const SINGS=[[95,['천장에서 폭죽 소리가 났습니다. 옆방에서도 �
 const pairKey=(a,b)=>[a,b].sort().join('|')
 // Enough evenings together and two of them become inseparable.
 function closer(c,a,b,v){
-  if(!a||!b||a===b)return '';const k=pairKey(a,b),p=c.pals??={};p[k]=(p[k]||0)+v;if(p[k]<4||c.duos.length>4||c.duos.some(d=>d.includes(a)&&d.includes(b))||c.issues.some(i=>i.who.includes(a)&&i.who.includes(b)))return ''
+  if(!a||!b||a===b)return '';const k=pairKey(a,b),p=c.pals??={};p[k]=(p[k]||0)+v;if(p[k]<4||madeDuos(c)>4||c.duos.some(d=>d.includes(a)&&d.includes(b))||c.issues.some(i=>i.who.includes(a)&&i.who.includes(b)))return ''
   delete p[k];c.duos.push([a,b]);tell(c,josa(a,'과','와')+' '+b+' 선수가 단짝이 됐습니다. 함께 뛰면 호흡이 좋아집니다.','good');return josa(a,'과','와')+' '+b+' 선수가 단짝이 됐습니다.'
 }
 /* ---------- the evening ---------- */

@@ -34,8 +34,9 @@ NIGHTS.push(
   {id:'broBite',at:'grill soup chicken',if:(c,p)=>bothIn(p.who,BROS)&&{z:BROS[0]},t:'마지막 한 점을 두고 {z} 선수와 이건희 코치의 젓가락이 동시에 멈췄습니다. 형제끼리는 이걸 30년째 하고 있습니다.',say:'z 건희야 먹어라 / K 형 먹어라 / a 그 사이에 제가 먹었습니다',pick:[['형에게 준다','{z} 선수가 반을 잘라 동생에게 줬습니다. 크기는 달랐습니다.',{warm:4,who:{z:.08}}],['코치에게 준다','이건희 코치가 하체로 간다며 먹었습니다. {z} 선수가 어머니께 문자를 보냈습니다.',{mood:.07}],['한 판 더 시킨다','평화가 왔습니다. 통장은 아닙니다.',{money:-3,warm:3,mood:.06}]]})
 /* ---------- in the match ---------- */
 // One made it and the other scored: the bench has something to say.
-const KINGOAL={bro:['형제가 합작했습니다. 하이파이브는 안 합니다. 집에서도 안 합니다.','형제 골입니다. 가족 단톡방에 먼저 올라갑니다.'],serve:['사장님이 차려 주고 알바생이 넣었습니다. 메뉴는 골입니다.','사장님 도움, 알바생 골. 오늘은 시급이 오를 것 같습니다.'],carry:['알바생이 나르고 사장님이 넣었습니다. 주문 나왔습니다.','알바생 도움에 사장님 골입니다. 마감은 사장님이 하기로 했습니다.']}
-const kinGoal=(who,help)=>{const k=bothIn([who,help],BROS)?'bro':who===SHOP[1]&&help===SHOP[0]?'serve':who===SHOP[0]&&help===SHOP[1]?'carry':'';return k?pickOne(KINGOAL[k]):''}
+const KINGOAL={bro:['형제가 합작했습니다. 하이파이브는 안 합니다. 집에서도 안 합니다.','형제 골입니다. 가족 단톡방에 먼저 올라갑니다.'],serve:['사장님이 차려 주고 알바생이 넣었습니다. 메뉴는 골입니다.','사장님 도움, 알바생 골. 오늘은 시급이 오를 것 같습니다.'],carry:['알바생이 나르고 사장님이 넣었습니다. 주문 나왔습니다.','알바생 도움에 사장님 골입니다. 마감은 사장님이 하기로 했습니다.'],
+  pals:['친구가 주고 친구가 넣었습니다. 부르지도 않았는데 거기 있었습니다.','친구끼리 합작한 골입니다. 저녁은 넣은 쪽이 삽니다.','친구 골입니다. 고맙다는 말은 안 합니다. 등만 한 대 쳤습니다.'],desk:['회사 동료 합작 골입니다. 보고도 결재도 필요 없었습니다.','직장에서 맞춘 호흡이 여기서 나왔습니다. 야근 수당은 없습니다.']}
+const kinGoal=(who,help)=>{const k=bothIn([who,help],BROS)?'bro':isPal(who,help)?'pals':bothIn([who,help],DESK)?'desk':who===SHOP[1]&&help===SHOP[0]?'serve':who===SHOP[0]&&help===SHOP[1]?'carry':'';return k?pickOne(KINGOAL[k]):''}
 /* ---------- 응원 팀, 전 회장님, 무리수, 더블체크 ----------
    강민우 was president of the club in 2026 and supports Chelsea; 이도원 supports Manchester United and is the one who checks twice that everybody knows when to be where;
    나호상 supports Tottenham and suffers for it; 최정주 goes for the joke even when it is a bad idea, and is quick to say sorry.
@@ -102,3 +103,47 @@ for(const [k,o] of Object.entries({event:{[SPURS]:'토트넘 얘기 금지라고
 NIGHTS.push(
   {id:'eplTable',at:'grill chicken',if:(c,p)=>[PREZ,SPURS,UNITED].every(n=>p.who.includes(n))&&{z:PREZ,y:SPURS},t:'가게 텔레비전에서 축구가 나옵니다. {z} 선수는 첼시, 이도원 선수는 맨유, {y} 선수는 채널을 돌리고 싶어 합니다.',say:'y 사장님, 혹시 야구는 안 하나요 / z 조금만 더 보시죠 / a {y} 님 눈 감고 계시는데요',pick:[['그냥 본다','{z} 선수와 이도원 선수가 번갈아 일어났습니다. {y} 선수는 묵묵히 고기를 구웠습니다. 제일 잘 구웠습니다.',{warm:4,mood:.07}],['채널을 돌려 준다','바둑이 나왔습니다. {y} 선수가 제일 집중해서 봤습니다.',{who:{y:.14},mood:.04}],['오늘 우리 경기 영상을 튼다','{n}명이 조용히 봤습니다. 옆 테이블도 같이 봤습니다. 박수가 조금 나왔습니다.',{know:2,mood:.06}]]},
   {id:'punRound',at:'grill soup chicken store',if:(c,p)=>p.who.includes(PUNNER)&&{z:PUNNER},t:'{z} 선수가 숟가락을 마이크처럼 들었습니다. 다들 말리려고 했지만 늦었습니다.',say:'z 오늘의 엄마를 발표하겠습니다 / a 하지 마세요 / b 벌써 일어나셨어요',pick:[['끝까지 듣는다','네 개를 했고 하나가 웃겼습니다. {z} 선수는 세 번 사과했습니다.',{warm:4,mood:.08,who:{z:.1}}],['한 개만 허락한다','고르는 데 7분이 걸렸습니다. 고른 게 제일 별로였습니다.',{mood:.1}],['{a} 선수에게 심사를 맡긴다','{a} 선수가 옐로카드를 들었습니다. {z} 선수가 깨끗이 인정했습니다.',{mood:.07,who:{z:.04,a:.04}}]]})
+/* ---------- 친구와 회사 동료 ----------
+   이성주 and 이장우 are friends, 임동균 and 함동지 are friends, 박용근 and 유승헌 work at the same company. PALS and DESK stand in players.js.
+   Friends of the same age talk plainly to each other; the two from the office stay polite, out of habit. */
+const [LEES,DONGS]=PALS,duoTalk=(pair,o)=>folk(pair[0],{...o,if:(c,f)=>f.pool.includes(pair[1])&&(!o.if||o.if(c,f))&&{y:pair[1]}})
+BOOK.push(
+  /* 이성주, 이장우 */
+  duoTalk(LEES,{id:'kLees',at:'mid three eve',say:[
+    'a {z} 님이랑 {y} 님 형제세요? 두 분 다 이씨라서요 / z 친구입니다 / y 친구입니다 / b 대답이 동시에 나오는데요 / K 진짜 형제는 저렇게 안 맞는다',
+    'y 성주야, 문어는 심장이 세 개래 ^raw / z 그걸 왜 지금 말해 ^raw / y 너한테 제일 먼저 말하는 거야 ^raw / a 저희도 다 봤습니다',
+    'y 성주야, 어디야? ^raw / z 네 옆 ^raw / y 아 ^raw / a 두 분 지금 같이 계세요? / z 네. 옆에 앉아서 저한테 톡을 보내네요',
+    'a {z} 님은 {y} 님 말을 어떻게 다 알아들으세요? / z 반만 듣습니다 / a 나머지 반은요? / z 본인도 모릅니다 / y 맞습니다']}),
+  duoTalk(LEES,{id:'kLeesAfter',at:'after',say:['z 장우야, 내가 뛰면 앞에 주라고 ^raw / y 줬잖아 ^raw / z 내가 지나간 다음에 줬잖아 ^raw / y 네가 너무 빨랐던 거지 ^raw / a 싸우는 줄 알았는데 칭찬으로 끝났네요','y 성주야, 어제 내가 찬 거 봤어? ^raw / z 어느 쪽으로 찬 거? ^raw / y 위로 ^raw / z 봤지. 한참 봤지 ^raw / b 저도 한참 봤습니다']}),
+  /* 임동균, 함동지 */
+  duoTalk(DONGS,{id:'kDongs',at:'mid three eve',say:[
+    'a {z} 님, {y} 님, 이름에 다 "동"이 들어가네요 / z 그래서 친구입니다 ^raw / y 그래서는 아닙니다 ^raw / L 단톡방에서 "동"을 검색하면 세 명이 나옵니다 / b 한 명은 누구예요? / L 접니다',
+    'z 동지야, 나 애 재우고 나갈게. 10분만 ^raw / y 그 10분 지난주에도 들었다 ^raw / z 이번엔 진짜야 ^raw / y 두 바퀴 돌고 있을게 ^raw',
+    'y 동균아, 참석 눌렀냐? ^raw / z 결재 중이야 ^raw / a {y} 님이 집에 대신 말씀해 주시면 안 돼요? / y 제 이름이 나오면 더 안 됩니다',
+    'a 두 분은 언제부터 친구셨어요? / y 기억이 안 납니다 / z 저도요 / b 그 정도면 진짜 친구네요']}),
+  duoTalk(DONGS,{id:'kDongsCall',at:'eve train0',k:'call',rest:9,say:['y 감독님, 저 동균이랑 같은 조로 넣어 주세요. 친구입니다 ^raw / z 저는 상관없습니다 ^raw / y 야 ^raw'],
+    quiet:'y 답이 없으시니 그냥 옆에 서 있겠습니다',pick:[['같은 조로 넣겠습니다.','y 감사합니다 / z 감사합니다 / a {z} 님은 상관없으시다면서요',{mood:.08}],['다른 조로 넣겠습니다. 그래야 둘 다 뜁니다.','y 동균아, 봐주지 마라 ^raw / z 너나 봐주지 마 ^raw / K 훈련이 저절로 된다',{know:2}],['가위바위보로 정하세요.','y 이겼습니다 / z 졌습니다 / a 이긴 사람이 같은 조예요, 다른 조예요? / y 그건 안 정했습니다',{mood:.06}]]}),
+  /* 박용근, 유승헌 */
+  duoTalk(DESK,{id:'kDesk',at:'mid three',say:[
+    'a 두 분은 회사에서 무슨 얘기 하세요? / z 풋살 얘기요 / a 그럼 여기서는요? / y 회사 얘기요 / b 언제 쉬세요?',
+    'z 내일 뵙겠습니다 ^raw / y 네, 내일 뵙겠습니다 ^raw / a 내일 경기 없는데요? / y 회사에서요 ^raw / b 아',
+    'z 내일 회의 10시로 바뀌었습니다 / y 네, 확인했습니다 ^raw / a 저도 가야 돼요? / z 방을 잘못 썼습니다. 회사 얘기입니다 / b 저는 벌써 참석 눌렀는데요',
+    'a {y} 님, {z} 님 회사에서도 저래요? / y 회사에서는 아주 조용하십니다 ^raw / z 아꼈다가 여기서 다 쓰는 겁니다']}),
+  duoTalk(DESK,{id:'kDeskAfter',at:'after',say:['z 오늘 회사 계단을 뒤로 내려갔습니다 / y 저도요. 둘이 똑같이 내려왔습니다 / a 회사 분들이 뭐래요? / z 무슨 훈련이냐고요 / K 하체다']}),
+  duoTalk(DESK,{id:'kDeskCall',at:'after mid',k:'call',rest:9,say:['z 감독님, 이번 회사 회식이 저희 뒤풀이랑 같은 날입니다 / y 저도 같은 회식입니다 ^raw / a 그럼 두 분이 한꺼번에 빠지시네요 / z 정해 주시면 따르겠습니다 ^raw'],
+    quiet:'z 답이 없으셔서 일단 둘 다 간다고 했습니다',pick:[['회사 먼저 가세요. 저희는 매주 봅니다.','z 1차만 하고 오겠습니다 / y 저는 {z} 님만 따라가겠습니다 / a 그럼 두 분은 2차부터네요',{mood:.06}],['회사 회식을 이쪽으로 옮기시죠.','z 물어봤더니 할라피뇨가 뭐냐고 하십니다 / y 매운 거라고 했습니다 / a 틀린 말은 아니네요',{mood:.1}],['풋살도 업무라고 해 보세요.','y 결재 올렸습니다 / z 반려됐습니다 / a 회사가 일이 빠르네요',{mood:.07}]]}))
+EVENTS.push(
+  {of:[LEES[1]],pair:[LEES[1],LEES[0]],t:'{a} 선수가 {b} 선수에게 구름 얘기를 10분째 하고 있습니다. {b} 선수는 고개만 끄덕입니다. 둘은 친구입니다.',c:[['둘이 짝지어 패스를 시킨다','pass','말은 반만 통하는데 패스는 다 통합니다. {a}, {b} 선수의 호흡이 좋아졌습니다.'],['옆에 앉아서 같이 듣는다','lift','토끼 모양 구름이었습니다. 감독도 고개를 끄덕였습니다.']]},
+  {of:[DONGS[0]],pair:DONGS,t:'{a} 선수가 신발 끈을 묶는 동안 {b} 선수가 옆에서 기다립니다. 세 번째 풀렸습니다. 친구라서 기다려 주는 겁니다.',c:[['둘이 같이 뛰고 오라고 한다','run','나란히 두 바퀴를 뛰었습니다. 아무도 먼저 힘들다고 하지 않아서 둘 다 힘듭니다.'],['둘이 1대1을 시킨다','drill','친구끼리는 봐주지 않습니다. 무승부였는데 둘 다 자기가 이겼다고 합니다.']]},
+  {of:[DESK[0]],pair:DESK,t:'{a}, {b} 선수가 나란히 도착했습니다. 회사 동료입니다. 첫인사가 "고생하셨습니다"입니다. 아직 시작도 안 했습니다.',c:[['퇴근은 경기가 끝나고 하라고 한다','lift','둘이 동시에 시계를 봤습니다. 직장인의 눈빛입니다.'],['오늘 작전 회의를 맡긴다','study','안건 세 개에 결론이 하나 나왔습니다. 3분 걸렸습니다. 회사에서도 이랬으면 좋겠답니다.']]})
+Object.assign(FOLKWHY,{[LEES[0]]:['장우가 깨워 준다고 했음','장우 말을 반만 들어서 날짜를 놓침'],[LEES[1]]:[...FOLKWHY[LEES[1]],'성주한테 말했으니 다 아는 줄 앎'],[DONGS[1]]:['동균이 차를 얻어 타려다 놓침','동균이가 내일이라고 했음'],[DESK[0]]:[...FOLKWHY[DESK[0]],'회사 일이 안 끝남'],[DESK[1]]:['회사 일이 안 끝남','동료한테 붙잡혀 야근 중']})
+for(const [k,o] of Object.entries({
+  event:{[LEES[0]]:['장우 태우고 가는 중',LEES[1]],[DONGS[1]]:['동균이 집 앞에서 대기 중',DONGS[0]],[DESK[1]]:'회사에서 바로 오는 중'},
+  train:{[LEES[0]]:['장우 얘기 들으면서 뛰는 중',LEES[1]],[DONGS[1]]:['동균이 신발 끈 기다리는 중',DONGS[0]],[DESK[1]]:['동료랑 눈인사만 하고 뛰는 중',DESK[0]]},
+  ready:{[LEES[0]]:['장우한테 작전 통역해 줌',LEES[1]],[DONGS[1]]:['동균이랑 주먹 부딪힘',DONGS[0]],[DESK[1]]:'"잘 부탁드립니다"라고 회의처럼 인사함'},
+  after:{[LEES[0]]:['장우 짐까지 챙기는 중',LEES[1]],[DONGS[1]]:['동균이랑 누가 더 뛰었나 따지는 중',DONGS[0]],[DESK[1]]:['"내일 회사에서 봬요"라고 인사함',DESK[0]]},
+  maybe:{[LEES[0]]:'장우한테 물어보고 정한다고 함',[DONGS[1]]:'동균이 가면 간다고 함',[DESK[1]]:'회사 일정부터 본다고 함'}}))Object.assign(FOLKCLAIMS[k],o)
+NIGHTS.push(
+  {id:'whyFlip',at:'grill',if:(c,p)=>bothIn(p.who,LEES)&&{z:LEES[0],y:LEES[1]},t:'{y} 선수가 고기를 보다가 "근데 왜 뒤집어요?"라고 물었습니다. 다들 {z} 선수를 봅니다. 친구라서 통역 담당입니다.',say:'z 저도 가끔 모릅니다 / y 이번 건 진짜 궁금한 건데요 / a 저도 갑자기 궁금해졌습니다',pick:[['{z} 선수에게 통역을 맡긴다','"배고프다는 뜻입니다." 맞았습니다.',{warm:4,mood:.08}],['진지하게 답해 준다','양쪽이 골고루 익으라고요. {y} 선수가 감동했습니다.',{mood:.04,who:{y:.12}}],['다 같이 고민한다','고민하는 동안 고기가 탔습니다. 이제 왜 뒤집는지 다들 압니다.',{mood:.1}]]},
+  {id:'oldDays',at:'grill soup chicken store',if:(c,p)=>bothIn(p.who,DONGS)&&{z:DONGS[0],y:DONGS[1]},t:'{z} 선수와 {y} 선수가 옛날 얘기를 시작했습니다. 같은 날 얘기인데 내용이 다릅니다.',say:'z 그날 비 왔잖아 ^raw / y 눈 왔지 ^raw / a 두 분 같은 날 얘기 맞아요?',pick:[['{z} 선수 말을 믿는다','{y} 선수가 사진을 찾아냈습니다. 사진 속 날씨는 맑았습니다.',{warm:4,mood:.07}],['{y} 선수 말을 믿는다','{z} 선수가 깨끗이 인정했습니다. 인정이 너무 빨라서 {y} 선수가 불안해합니다.',{warm:3,mood:.05,who:{y:.08}}],['친구를 위해 건배한다','둘이 동시에 잔을 들었습니다. 이건 기억이 같았습니다.',{mood:.09}]]},
+  {id:'twoHands',at:'grill chicken',if:(c,p)=>bothIn(p.who,DESK)&&{z:DESK[0],y:DESK[1]},t:'{z} 선수와 {y} 선수가 서로 두 손으로 잔을 받습니다. 회사 버릇이 나왔습니다. 옆 사람들도 따라서 두 손이 됐습니다.',say:'z 습관입니다 / y 저도 습관입니다 / a 저는 왜 두 손이죠?',pick:[['오늘은 한 손으로 받으라고 한다','{z} 선수가 한 손으로 받다가 반을 흘렸습니다. 두 손에는 이유가 있었습니다.',{warm:3,mood:.06}],['회사 얘기 금지를 선언한다','둘이 7분 동안 조용했습니다. 그다음에 풋살 얘기가 나왔습니다.',{mood:.08}],['건배사를 부탁한다','"다음 경기도 잘 부탁드립니다." 다들 앉은 채로 고개를 숙였습니다.',{warm:4,mood:.07}]]})

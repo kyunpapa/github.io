@@ -64,7 +64,7 @@ function ready(c){
   const d={fit:{},grow:{},titles:[],plan:{shape:0,style:0,pattern:'auto',defence:'man'},sharp:{},spirit:{},hurt:{},focus:{},stats:{},know:[55,30,30,30],news:[],talked:{},promise:{},load:1,away:{},path:{},ban:{},cautions:{}}
   for(const k in d)if(c[k]===undefined)c[k]=d[k]
   if(!c.sky)c.sky=c.days?[c.season,(c.round||0)+1]:[1,0]
-  c.plan.defence??='man';c.plan.orders??={};c.plan.men??={};c.v=3
+  c.plan.defence??='man';c.plan.orders??={};c.plan.men??={};c.plan.posts??={};c.v=3
   // A season was once half a year with a name of its own.
   const year=t=>typeof t==='string'?t.replace(/(20\d\d) (Summer|Winter) 시즌/g,(_,y,h)=>2026+(y-2027)*2+(h==='Winter'?2:1)+' 시즌'):t
   c.news.forEach(n=>n.text=year(n.text));for(const k in c.done||{})c.done[k]=year(c.done[k])

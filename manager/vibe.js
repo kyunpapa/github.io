@@ -4,7 +4,7 @@ const share01=v=>Math.round(limit(v,3,99))
 function vibeOf(c){
   const here=c.day?.come.length?c.day.come:MEMBERS.map(p=>p.name),mean=f=>here.reduce((a,n)=>a+f(n),0)/here.length,open=c.phase==='end'?0:c.day?.mood||0
   const morale=share01(66+70*(.75*mean(n=>spiritOf(c,n))+.6*open+.4*mean(n=>c.day?.moods[n]||0))-3*c.issues.filter(i=>!i.vow&&i.heat>1).length)
-  const unity=share01(76+5*c.duos.length+.22*(c.trust-50)+(c.day?.outing?6:0)+(c.warm||0)-c.issues.reduce((a,i)=>a+(i.vow?2:i.heat*(i.who.length>1?7:4)),0))
+  const unity=share01(76+5*madeDuos(c)+.22*(c.trust-50)+(c.day?.outing?6:0)+(c.warm||0)-c.issues.reduce((a,i)=>a+(i.vow?2:i.heat*(i.who.length>1?7:4)),0))
   return {morale,unity,legs:Math.round(mean(n=>fitOf(c,n))),all:Math.round((morale+unity)/2)}
 }
 // Kept at the start of every match day, so today can be held against the last one.
@@ -35,7 +35,7 @@ const GOSSIP={
 const gossipNow=key=>{const l=GOSSIP[key].filter(t=>!/단톡방|공지|이모티콘|올라왔|올렸|프로필|읽음|"네"|ㅎㅎ|투표|초대|파일|영상에|글이/.test(t));return l.length?l:GOSSIP[key]}
 function gossipOf(c,v=vibeOf(c)){
   const at=['event','train','ready'].indexOf(c.phase),turn=3*(c.results.length+c.season*14+(c.po||c.cupDay?.5:0))+Math.max(0,at)|0,feud=c.issues.some(i=>i.who.length>1&&!i.vow),last=c.last&&c.results.length?c.last.result:''
-  const now=[[c.cupDay,'cup'],[c.day.outing,'outing'],[!c.season&&!c.results.length,'first'],[tipsyNames(c).length,'tipsy'],[feud,'feud'],[c.issues.length&&!feud,'gripe'],[v.legs<72,'tired'],[v.morale<48,'low'],[v.morale>84,'high'],[last==='w','won'],[last==='l','lost'],[c.duos.length,'duo'],[c.money<0,'broke'],[v.legs>98&&turn%4===0,'fresh']].filter(x=>x[0]).map(x=>x[1])
+  const now=[[c.cupDay,'cup'],[c.day.outing,'outing'],[!c.season&&!c.results.length,'first'],[tipsyNames(c).length,'tipsy'],[feud,'feud'],[c.issues.length&&!feud,'gripe'],[v.legs<72,'tired'],[v.morale<48,'low'],[v.morale>84,'high'],[last==='w','won'],[last==='l','lost'],[madeDuos(c),'duo'],[c.money<0,'broke'],[v.legs>98&&turn%4===0,'fresh']].filter(x=>x[0]).map(x=>x[1])
   // Two in three speak of today. Each list is walked through in its own order, so a line comes back late.
   const r=seeded(c.id+'talk'+turn),key=now.length&&r()<.67?now[Math.floor(r()**1.25*now.length)]:'any',list=mix(gossipNow(key),seeded(c.id+key));return list[(key==='any'?turn:Math.floor(turn/3)+Math.max(0,at))%list.length]
 }

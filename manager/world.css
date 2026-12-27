@@ -72,3 +72,4 @@ html[data-page=worldend],html[data-page=worldend] body{--bg:#05070b;--card:#151e
 @media(min-width:700px){.cabin{grid-template-columns:repeat(14,minmax(0,1fr))}.calledUp ul{grid-template-columns:repeat(7,minmax(0,1fr))}}@media(prefers-reduced-motion:reduce){.calledUp li{animation:none!important;opacity:1!important}}
 .wfcc dialog .quiet{color:#f0d69c}
 html.wfcc[data-page=chat]:has(.roomBar){--bg:#060a12;--sheet:#1a2538;--slot:#28364f}
+html.wfcc .cafe{--n1:#050a14;--n2:#1b3158;--turf:#24569c}

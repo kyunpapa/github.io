@@ -33,8 +33,8 @@ const inTrouble=(c,n)=>c.issues.some(i=>i.who.includes(n))
 function raise(c,kind,who,r=Math.random){
   if(c.issues.length>2||who.some(n=>!n||inTrouble(c,n)))return null
   const duo=who.length>1,set=duo?FEUDS[kind]:GRIPES[kind],line=pickOne(duo?set.lines:set.say,r),i={id:c.nextIssue=(c.nextIssue||0)+1,kind,who,heat:1,said:duo?[...line]:[line],born:roundKey(c)}
-  c.issues.push(i);if(duo)c.duos=c.duos.filter(d=>!(d.includes(who[0])&&d.includes(who[1])))
-  tell(c,duo?josa(who[0],'과','와')+' '+who[1]+' 선수가 서로 말을 안 합니다. '+set.name+' 때문입니다.':who[0]+' 선수가 면담을 원합니다. '+set.name+'입니다.','bad');return i
+  c.issues.push(i);const old=duo&&isPal(...who);if(duo)c.duos=c.duos.filter(d=>!(d.includes(who[0])&&d.includes(who[1])))
+  tell(c,duo?josa(who[0],'과','와')+' '+who[1]+' 선수가 서로 말을 안 합니다. '+set.name+' 때문입니다.'+(old?' 친구라서 더 서운하답니다.':''):who[0]+' 선수가 면담을 원합니다. '+set.name+'입니다.','bad');return i
 }
 // After a match something may come up, more often after a defeat.
 function stir(c,squad,length,r=Math.random){
@@ -67,7 +67,7 @@ function simmer(c,r=Math.random){
   }
 }
 const duoText=i=>i.who.length>1?josa(i.who[0],'과','와')+' '+i.who[1]+' 선수':i.who[0]+' 선수'
-function resolved(c,i,text){c.issues=c.issues.filter(x=>x!==i);c.peace=[{s:c.season,r:roundNo(c),text},...(c.peace||[])].slice(0,8);c.healed=(c.healed||0)+1;tell(c,text,'good');stepped(c,'peace',i)}
+function resolved(c,i,text){c.issues=c.issues.filter(x=>x!==i);if(i.who.length>1&&isPal(...i.who)&&!c.duos.some(d=>isPal(...d)&&d.includes(i.who[0]))){c.duos.push([...i.who]);text+=' 다시 친구입니다.'}c.peace=[{s:c.season,r:roundNo(c),text},...(c.peace||[])].slice(0,8);c.healed=(c.healed||0)+1;tell(c,text,'good');stepped(c,'peace',i)}
 // A furious player may simply not turn up.
 const sulking=(c,n)=>c.issues.find(i=>i.heat===3&&!i.vow&&i.who[0]===n)
 // What it does on the pitch: worse players, and two who do not pass to each other.
@@ -113,7 +113,7 @@ function counsel(c,id,k,r=Math.random){
     const text=k==='desk'?w.desk+' 운영진이 바로 처리했습니다. '+a+' 선수가 조용히 엄지를 들었습니다.':k==='wait'?a+' 선수가 자고 일어나니 괜찮다고 합니다.':fillIn(pickOne(w.ok,r))
     i.who.forEach(n=>cheer(c,n,b?.2:.3));if(w.mood)MEMBERS.forEach(p=>cheer(c,p.name,w.mood));by.push('사기 오름')
     if(!b&&TEMPERS[k]&&temperOf(c,a)===k){(c.known??={})[a]=true;by.push('대화법 알아냄: '+TEMPERS[k][0])}
-    let pal='';if(b&&r()<.4&&c.duos.length<4){c.duos.push([a,b]);pal=' 둘은 오히려 단짝이 됐습니다.';by.push('단짝, 함께 뛰면 호흡이 좋아짐')}
+    let pal='';if(b&&!isPal(a,b)&&r()<.4&&madeDuos(c)<4){c.duos.push([a,b]);pal=' 둘은 오히려 단짝이 됐습니다.';by.push('단짝, 함께 뛰면 호흡이 좋아짐')}
     resolved(c,i,duoText(i)+(b?'가 화해했습니다.':'의 '+GRIPES[i.kind].name+'이 풀렸습니다.'));return {ok:true,text:text+pal,by}
   }
   const worse=luck>p+(1-p)*.55&&k!=='wait'&&k!=='desk'&&i.heat<3;if(worse){i.heat++;i.who.forEach(n=>cheer(c,n,-.08));by.push('더 나빠짐')}else by.push('아직 안 풀림')

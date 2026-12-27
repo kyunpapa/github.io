@@ -11,7 +11,7 @@ const STYLES=[['균형','하프라인 근처에서 압박을 시작하고 체력
 const PATTERNS=[['auto','자유','상황에 맞게 선수들이 고릅니다.'],['pivot','피보','전방 공격수가 등을 지고 받아 내주거나 돌아섭니다.'],['para','파라','측면에 준 선수가 수비 뒤로 뛰어 라인 패스를 받습니다.'],['rotate','로테이션','패스하고 바로 뛰며 서로 자리를 바꿉니다. 체력이 조금 더 듭니다.'],['wing','측면 돌파','날개에서 제치고, 골라인에서 뒤로 내주는 컷백이나 파포스트로 깔아 차는 패스로 끝냅니다.'],['direct','다이렉트','앞으로 길게 빨리 보냅니다. 골키퍼도 길게 던집니다.']]
 // How the four men off the ball defend.
 const DEFENCES=[['man','대인','한 명씩 맡아 끝까지 따라붙습니다.'],['zone','지역','자기 구역을 지키며 들어온 선수를 맡습니다. 체력을 아끼지만 먼 거리 슛을 내줍니다.'],['mix','혼합','공 근처는 대인, 반대편은 지역으로 섭니다.']]
-const plans=[0,1].map(()=>({shape:0,style:0,pattern:'auto',defence:'man',orders:{},men:{}}))
+const plans=[0,1].map(()=>({shape:0,style:0,pattern:'auto',defence:'man',orders:{},men:{},posts:{}}))
 let teams=[[],[]],sim,stage=null,desk=0,picked=null,lastSwap=null,aiCoral=false,foeBench=null
 let k=0,half=false,running=false,speed=1.5,carry=0,clockAt=0,replay=null,reel=[],frames=[],before=null
 let goals=[],armed=0
@@ -24,7 +24,7 @@ let bannerUntil=0,flat=false,previewId=0,latest='',quietSince=0,view='match'
 // The other side plays what its own bench has decided. Everything the engine asks goes through here.
 const planOf=s=>s&&aiCoral&&foeBench?foeBench.plan:plans[s],slots=s=>FORMATIONS[planOf(s).shape].roles
 const styleOf=s=>planOf(s).style,patternOf=s=>planOf(s).pattern,defenceOf=s=>planOf(s).defence||'man',ordersOn=s=>planOf(s).orders
-const planNow=s=>({...planOf(s),defence:defenceOf(s),orders:ordersOn(s)||{}}),giveCards=()=>teams.forEach((t,s)=>t.forEach(p=>p.duty=planOf(s).men?.[p.name]))
+const planNow=s=>({...planOf(s),defence:defenceOf(s),orders:ordersOn(s)||{}}),giveCards=()=>teams.forEach((t,s)=>handDuties(planOf(s),t))
 const energyColor=e=>e<40?'#e5484d':e<65?'#e0a020':'var(--act)'
 const tokenColor=e=>e<40?'#ff9b8f':e<65?'#f4d99f':'#fff'
 const pct=x=>Math.round(x*100)+'%'
@@ -319,7 +319,10 @@ function loop(now){
 let hudKey=''
 function fitHud(){
   const root=document.documentElement;if(!root.classList.contains('full')){hudKey='';return}
-  const hud=document.querySelector('.hud'),bar=document.querySelector('.hudBar'),key=[innerWidth,innerHeight,root.style.getPropertyValue('--host'),hud.textContent.replace(/\d/g,'0'),...[...bar.children].map(b=>b.hidden?'':b.textContent.replace(/\d/g,'0'))].join('|')
+  const hud=document.querySelector('.hud'),bar=document.querySelector('.hudBar')
+  // Out of sight nothing has a width. What is measured then would squeeze the buttons for the rest of the match.
+  if(!hud.offsetWidth||!bar.offsetWidth){hudKey='';return}
+  const key=[innerWidth,innerHeight,root.style.getPropertyValue('--host'),hud.textContent.replace(/\d/g,'0'),...[...bar.children].map(b=>b.hidden?'':b.textContent.replace(/\d/g,'0'))].join('|')
   if(key===hudKey)return
   hudKey=key;for(let i=0;i<4;i++){root.dataset.hud=i;if(hud.offsetLeft+hud.offsetWidth+8<=bar.offsetLeft)break}
 }
@@ -437,8 +440,8 @@ const editable=()=>replay===null&&k<TOTAL&&!so&&!(desk&&aiCoral)
 function selectDesk(side,focus){desk=side;picked=null;render();if(focus)$('tab'+side).focus()}
 function setPlan(key,value){
   if(!editable())return
-  const wasStyle=styleOf(desk);plans[desk][key]=value;cancelPreview();if(key==='style')refit()
-  if(key==='shape'&&!k)teams[desk]=orderTeam(teams[desk],desk)
+  const wasStyle=styleOf(desk);key==='shape'?reshape(plans[desk],value):plans[desk][key]=value;cancelPreview();if(key==='style')refit()
+  if(key==='shape'){if(!k)teams[desk]=orderTeam(teams[desk],desk);giveCards()}
   if(k&&key==='style'&&value!==wasStyle){turnTactic(desk);render();return}
   if(!k)resetSpells([0,1].map(styleOf))
   const p=plans[desk];if(k)log(TEAM[desk]+' 전술 변경, '+FORMATIONS[p.shape].name+' '+STYLES[p.style][0]+(p.pattern==='auto'?'':', '+PATTERNS.find(x=>x[0]===p.pattern)[1]+' 중심')+', '+DEFENCES.find(x=>x[0]===defenceOf(desk))[1]+' 수비')
@@ -471,7 +474,7 @@ function foeBrief(){
   return '<div class="court2">'+orderArt({...planNow(1),orders:{}},'shape',null)+'</div><div class="order"><p><b>'+coachName+'가 본 상대</b><span>'+(seen.length?'최근 변화부터 보여줍니다.':k?'아직 눈에 띄는 변화가 없습니다.':'킥오프하면 상대 벤치의 변화를 여기에 적습니다.')+'</span></p>'+(seen.length?'<ul class="foeSeen">'+seen.map(m=>'<li><time>'+clock2.at(Math.round(m.at*2*clock2.base))+'</time><b>'+m.log+'</b></li>').join('')+'</ul>':'')+'</div>'
 }
 function swap(i,j,silent){
-  const a=teams[desk];[a[i],a[j]]=[a[j],a[i]];cancelPreview()
+  const a=teams[desk];[a[i],a[j]]=[a[j],a[i]];giveCards();cancelPreview()
   if(!silent){lastSwap={side:desk,i,j,text:Math.max(i,j)<5?a[i].name+'와 '+a[j].name+'의 자리를 바꿨습니다.':a[Math.max(i,j)].name+' 대신 '+a[Math.min(i,j)].name+' 투입'};if(k)log(TEAM[desk]+(Math.max(i,j)<5?' 자리 변경, ':' 교체, ')+a[j].name+' → '+a[i].name)}
 }
 function choose(i){
@@ -496,7 +499,7 @@ function trade(w){
   const a=teams[w.s],i=a.indexOf(w.out),j=a.indexOf(w.inn)
   waiting=waiting.filter(x=>x!==w)
   if(i<0||i>4||j<5)return
-  ;[a[i],a[j]]=[a[j],a[i]];log(TEAM[w.s]+' 교체, '+w.out.name+' → '+w.inn.name);picked=null
+  ;[a[i],a[j]]=[a[j],a[i]];giveCards();log(TEAM[w.s]+' 교체, '+w.out.name+' → '+w.inn.name);picked=null
 }
 // Three a side change at a time; the rest follow in the same stoppage.
 function bringOn(){
@@ -558,7 +561,7 @@ function renderShout(){
   const back=live&&left>0&&last?.loud?'<p>'+(last.to?last.to+', ':'')+last.text+'</p>'+last.loud.map(r=>'<li class="'+r.tone+'"><b>'+r.name+'</b><span>'+r.word+'</span></li>').join(''):'';if($('shoutBack').dataset.now!==back){$('shoutBack').dataset.now=back;$('shoutBack').innerHTML=back}
   $('shoutNote').textContent=!live?(k?'경기가 끝났습니다.':'킥오프하면 외칠 수 있습니다.'):desk&&aiCoral?'AI 감독이 알아서 외칩니다.':ready?momentText(audience(),momentFor(desk)):''
   box.classList.toggle('cooling',live&&left>0)
-  const h=$('hudShout'),wait=k?shoutWait(0):0;h.hidden=!live||half||replay!==null;h.disabled=wait>0;h.textContent=wait>0?'외침 '+clockOf(wait):'외침';h.setAttribute('aria-expanded',!$('yell').hidden);fitHud();$('shoutKey').disabled=h.disabled||h.hidden;$('shoutKey').textContent=h.textContent
+  const h=$('hudShout'),wait=k?shoutWait(0):0;h.hidden=!live||half||replay!==null;h.disabled=wait>0;{const t=wait>0?'외침 '+clockOf(wait):'외침';if(h.textContent!==t)h.innerHTML=t.replace(/\d+:\d+/,'<i>$&</i>')}h.setAttribute('aria-expanded',!$('yell').hidden);fitHud();$('shoutKey').disabled=h.disabled||h.hidden;$('shoutKey').textContent=h.textContent
   if(!live&&!$('yell').hidden)setTimeout(closeYell)
 }
 function undo(){if(!lastSwap)return;const {i,j}=lastSwap;swap(i,j,true);if(k)log(TEAM[desk]+' 교체 취소');lastSwap=null;render()}
@@ -592,7 +595,7 @@ function renderPick(){
   const box=$('pick'),p=picked===null?null:teams[desk][picked]
   if(p){
     const best=ATTRIBUTES.filter(([key])=>key in p.at).sort((x,y)=>p.at[y[0]]-p.at[x[0]]).slice(0,3).map(x=>x[1]).join(', ')
-    box.innerHTML='<div><b>'+p.name+'</b> <small style="display:inline">'+(insider?'CA '+p.ca:stars(p.ca))+(k&&picked<5&&hasMark(p)?', 평점 '+matchMark(p).toFixed(1):'')+'</small><small class="state">'+arrow(p)+'컨디션 '+CONDITIONS[p.cond].name+(k&&picked<5?', 사기 '+moodName(p.mood):'')+'</small><small>'+best+'</small></div>'+(editable()?'<button data-card="'+p.name+'">개인 지침</button>':'')+(editable()&&phone.matches?'':'<button class="quiet" data-profile="'+p.id+'">프로필</button>')+'<button data-cancel>취소</button>'
+    box.innerHTML='<div><b>'+p.name+'</b> <small style="display:inline">'+(insider?'CA '+p.ca:stars(p.ca))+(k&&picked<5&&hasMark(p)?', 평점 '+matchMark(p).toFixed(1):'')+'</small><small class="state">'+arrow(p)+'컨디션 '+CONDITIONS[p.cond].name+(k&&picked<5?', 사기 '+moodName(p.mood):'')+'</small><small>'+best+'</small></div>'+(editable()?'<button data-card="'+p.name+'">지침</button>':'')+(editable()&&phone.matches?'':'<button class="quiet" data-profile="'+p.id+'">프로필</button>')+'<button data-cancel>취소</button>'
   }else if(waiting.some(w=>w.s===desk)){
     box.innerHTML='<div><b>교체 대기</b><small>'+waiting.filter(w=>w.s===desk).map(w=>w.out.name+' → '+w.inn.name).join(', ')+'</small><small>공이 밖으로 나가면 교체합니다.</small></div>'+(desk&&aiCoral?'':'<button data-recall>취소</button>')
   }else if(lastSwap&&lastSwap.side===desk)box.innerHTML='<p style="color:var(--ink)">'+lastSwap.text+'</p><button data-undo>되돌리기</button>'
@@ -841,20 +844,31 @@ function setOrder(key,value,onPlan){
   if(onPlan)return setPlan(key,value)
   plans[desk].orders={...plans[desk].orders,[key]:value};cancelPreview();const o=ORDERS.find(x=>x.key===key);if(k)log(TEAM[desk]+' 지침, '+o.name+' '+o.options().find(x=>same(x[0],value))[1]);render()
 }
-wireOrders($('brief'),{set:setOrder,draw:()=>render(),duty:n=>openDuty(n),power:on=>setPower(desk,on),advise(){
+wireOrders($('brief'),{set:setOrder,draw:()=>render(),post:i=>openDuty(i),seat(){teams[desk].slice(0,5).forEach((p,i)=>seatDuty(plans[desk],p.name,i));giveCards();note('개인 지침을 자리로 옮겼습니다.');render()},power:on=>setPower(desk,on),advise(){
   const a=coachOrders(tie.c);plans[0].orders={...a.orders};log(coachName+': "'+a.say+'" '+ordersText(a.orders),'aside');note(ordersText(a.orders));render()}})
-/* One player's own instructions, and a word for him alone. */
-let dutyFor=''
-function openDuty(name){dutyFor=name;drawDuty();if(!$('duty').open)$('duty').showModal()}
+/* What a place and the man in it have been told, and a word for him alone. The office opens the same sheet from the tactics page. */
+// who: the number of a place, or a name. x: where the plan and the five come from, when it is not the match.
+let dutyFor=null
+function openDuty(who,x=null){
+  // A man on the pitch stands in a place, and that comes first. One on the bench has only his own.
+  const i=typeof who==='number'?who:teams[desk].findIndex(p=>p.name===who),post=i>=0&&i<5;dutyFor={x,tab:post?'post':'man',i,name:post?'':who}
+  drawDuty();if(!$('duty').open)$('duty').showModal()
+}
 function drawDuty(){
-  const p=teams[desk].find(p=>p.name===dutyFor);if(!p){$('duty').close();return}
-  const at=$('duty').open?$('duty').querySelector('.dutyBody')?.scrollTop||0:0,own=desk&&tie?null:manNamed(p.name),on=teams[desk].indexOf(p)<5,live=k>0&&k<TOTAL,left=shoutWait(desk)
-  $('duty').innerHTML='<header>'+(own?photo(own):'')+'<h2 id="dutyTitle">'+p.name+'<small>'+posTag(p.pos)+(dutyCount(plans[desk],p.name)?'개인 지침 '+dutyCount(plans[desk],p.name)+'개':'지침 없음')+'</small></h2>'+(own&&!own.merc?'<a class="quiet" href="#player-'+p.id+'">프로필</a>':'')+'<button class="quiet" id="dutyClose">닫기</button></header><div class="dutyBody">'
-    +(live&&on&&editable()?'<button class="second full" id="dutyShout"'+(left?' disabled':'')+'>'+(left?'외침은 '+clockOf(left)+' 뒤 가능':'이 선수에게만 외치기')+'</button>':'')
-    +dutyRows(plans[desk],p.name,teams[1-desk].slice(0,5).map(q=>q.name))+'<button class="second full" data-undo'+(dutyCount(plans[desk],p.name)?'':' disabled')+'>모두 보통으로 되돌리기</button></div>';$('duty').querySelector('.dutyBody').scrollTop=at
+  const D=dutyFor,x=D.x,team=x?x.team():teams[desk],plan=()=>x?x.plan():plans[desk]
+  // The place stays the subject even when its man has just gone off; the man stays the subject wherever he goes.
+  if(D.name)D.i=team.findIndex(p=>p.name===D.name);const p=team[D.i],place=D.i>=0&&D.i<5?D.i:null;if(!p&&place===null||!p&&D.name){$('duty').close();return}
+  const post=place!==null&&(D.tab==='post'||!p),who=post?place:p.name,at=$('duty').open?$('duty').querySelector('.dutyBody')?.scrollTop||0:0,own=!p||desk&&tie&&!x?null:manNamed(p.name),live=!x&&k>0&&k<TOTAL,left=live?shoutWait(desk):0,n=dutyCount(plan(),who),spot=place===null?'':postName(plan().shape,place),mine=p?dutyCount(plan(),p.name):0
+  $('duty').innerHTML='<header>'+(own?photo(own):'')+'<h2 id="dutyTitle">'+(post?spot:p.name)+'<small>'+(post?(p?'지금 '+p.name:'')+(p&&n?', ':'')+(n?'지침 '+n+'개':p?'':'지침 없음'):posTag(p.pos)+(n?'개인 지침 '+n+'개':'지침 없음'))+'</small></h2>'+(own&&!own.merc?'<a class="quiet" href="#'+(x?'member-'+own.id:'player-'+p.id)+'">프로필</a>':'')+'<button class="quiet" id="dutyClose">닫기</button></header><div class="dutyBody">'
+    +(place!==null&&p?'<div class="seg dutyTabs" role="group" aria-label="누구에게 지시할지">'+[['post','이 자리에'],['man','이 선수에게']].map(([id,t])=>'<button data-dtab="'+id+'" aria-pressed="'+(id===(post?'post':'man'))+'">'+t+(dutyCount(plan(),id==='post'?place:p.name)?' '+dutyCount(plan(),id==='post'?place:p.name):'')+'</button>').join('')+'</div><p class="dutyNote">'+(post?'선수를 바꿔도 남고, 다음 선수가 이어받습니다.':'어느 자리에서든 지킵니다. 포지션 지침과 겹치면 이쪽이 먼저입니다.')+'</p>':'')
+    +(live&&place!==null&&editable()?'<button class="second full" id="dutyShout"'+(left?' disabled':'')+'>'+(left?'외침은 '+clockOf(left)+' 뒤 가능':p.name+' 선수에게 외치기')+'</button>':'')
+    +dutyRows(plan(),who,x?null:teams[1-desk].slice(0,5).map(q=>q.name),post?p?.name??null:place)+(!post&&place!==null&&mine?'<button class="second full" id="dutySeat">'+spot+' 자리 지침으로 옮기기</button>':'')+'<button class="second full" data-undo'+(n?'':' disabled')+'>모두 보통으로 되돌리기</button></div>';$('duty').querySelector('.dutyBody').scrollTop=at
+  const told=what=>{if(x)x.done();else{giveCards();if(k)log(TEAM[desk]+what);render()}drawDuty()}
   $('dutyClose').onclick=()=>$('duty').close();$('duty').querySelector('a')?.addEventListener('click',()=>$('duty').close())
-  wireDuty($('duty'),()=>plans[desk],p.name,(key,v)=>{giveCards();if(k)log(TEAM[desk]+' 개인 지침, '+p.name+': '+(dutyText(plans[desk],p.name)||'지침 없음'));render();drawDuty();(key?$('duty').querySelector('[data-do="'+key+'"][data-v="'+v+'"]'):$('dutyClose'))?.focus({preventScroll:true})})
-  if($('dutyShout'))$('dutyShout').onclick=()=>{$('duty').close();picked=teams[desk].indexOf(p);if(phone.matches||document.documentElement.classList.contains('full'))openShout();else{render();$('shout').scrollIntoView({block:'nearest',behavior:'smooth'})}}
+  $('duty').querySelectorAll('[data-dtab]').forEach(b=>b.onclick=()=>{D.tab=b.dataset.dtab;D.name=D.tab==='man'?p.name:'';drawDuty();$('duty').querySelector('[data-dtab="'+D.tab+'"]')?.focus({preventScroll:true})})
+  wireDuty($('duty'),plan,who,(key,v)=>{told((post?' 포지션 지침, '+spot:' 개인 지침, '+p.name)+': '+(dutyText(plan(),who)||'지침 없음'));(key?$('duty').querySelector('[data-do="'+key+'"][data-v="'+v+'"]'):$('dutyClose'))?.focus({preventScroll:true})})
+  if($('dutySeat'))$('dutySeat').onclick=()=>{seatDuty(plan(),p.name,place);D.tab='post';D.name='';told(' 포지션 지침, '+spot+': '+dutyText(plan(),place));$('dutyClose')?.focus({preventScroll:true})}
+  if($('dutyShout'))$('dutyShout').onclick=()=>{$('duty').close();picked=place;if(phone.matches||document.documentElement.classList.contains('full'))openShout();else{render();$('shout').scrollIntoView({block:'nearest',behavior:'smooth'})}}
 }
 $('bench').onclick=e=>{const b=e.target.closest('button');if(b){const i=b.dataset.i;choose(+i);$('bench').querySelector('[data-i="'+i+'"]')?.focus({preventScroll:true})}}
 $('pick').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.card)openDuty(b.dataset.card);else if('undo' in b.dataset)undo();else if('recall' in b.dataset){const on=sim.subbing?sim.subs.map(v=>v.out):[];waiting=waiting.filter(w=>w.s!==desk||on.includes(w.out));log(TEAM[desk]+' 교체 취소');render()}else if('cancel' in b.dataset){picked=null;render()}else location.hash='player-'+b.dataset.profile}
