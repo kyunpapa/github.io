@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>할라피뇨FM</title>
 <meta name="claude:search" content="할라피뇨 FC 풋살 매니저 게임. 그린 FC와 레드 FC의 선수를 교체하고 전술을 바꾸며 3D 경기를 지휘합니다. 선수단 능력치와 시즌 기록을 볼 수 있습니다.">
-<meta name="theme-color" content="#0f1712">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="theme-color" content="#151a18">
 <meta name="description" content="할라피뇨 FC 선수들로 치르는 6대6 풋살 매니저 게임. 두 팀의 선발과 전술을 직접 정하고 3D 경기를 지휘하세요.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ko_KR">
@@ -13,32 +14,47 @@
 <meta property="og:title" content="할라피뇨 FC 매니저">
 <meta property="og:description" content="우리 팀 선수들로 치르는 6대6 풋살. 두 팀의 선발과 전술을 직접 정하고 지휘하세요.">
 <meta property="og:url" content="https://kyunpapa.github.io/github.io/manager/">
-<meta property="og:image" content="https://kyunpapa.github.io/github.io/manager/og-fm27.png">
-<meta property="og:image:type" content="image/png">
+<meta property="og:image" content="https://kyunpapa.github.io/github.io/manager/og-patch.jpg">
+<meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="JALAPEÑO FC FM27. 초록 코트 위 빨간 센터서클 안에 놓인 엠블럼의 고추">
+<meta property="og:image:alt" content="청록과 버건디 줄무늬 유니폼 위에 자수로 새긴 할라피뇨 FC 엠블럼">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="green.svg" type="image/svg+xml">
-<link rel="icon" href="icon-192.png?v=fm27" type="image/png" sizes="192x192">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=fm27">
-<link rel="manifest" href="manifest.webmanifest?v=fm43">
+<link rel="icon" href="icon-192.png?v=shirt" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=shirt">
+<link rel="manifest" href="manifest.webmanifest?v=v2">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="할라피뇨FM">
-<link rel="stylesheet" href="style.css?v=fm42">
+<link rel="stylesheet" href="style.css?v=v2-117">
+<link rel="stylesheet" href="skin.css?v=v2-117">
 </head>
 <body>
 <header class="bar">
-  <a class="brand" href="#match"><img src="green.svg" alt="" width="40" height="40"><span>할라피뇨 FC</span></a>
+  <a class="brand" href="#home" aria-label="첫 화면으로"><img src="green.svg" alt="" width="40" height="40"><span>할라피뇨 FC</span></a>
   <nav class="seg" aria-label="화면">
+    <a href="#home" data-out="홈">홈</a>
     <a href="#match" data-view="match">경기</a>
     <a href="#squad" data-view="squad">선수단</a>
   </nav>
   <button class="ask" id="help" aria-label="도움말">?</button>
 </header>
 
-<main id="match" data-tab="game">
+<main id="home" hidden>
+  <header><p>JALAPEÑO FC</p><h1>FM27</h1></header>
+  <div class="pitch"><img src="home-shirt.webp" alt="줄무늬 유니폼 위의 할라피뇨 FC 자수 엠블럼" width="852" height="1846"></div>
+  <div class="modes2">
+    <div class="addHome" id="addHome" hidden></div>
+    <a class="resume" id="resume" href="#office" hidden></a>
+    <a class="mode" href="#career"><b>커리어</b><span>동네풋살에서 1부 우승까지</span></a>
+    <a class="mode casual" href="#match"><b>캐주얼</b><span id="casualNote"></span></a>
+  </div>
+  <div class="homeNav"><a href="#squad">선수단</a><button id="homeHelp">도움말</button></div>
+</main>
+
+<main id="career" hidden></main>
+
+<main id="match" data-tab="game" hidden>
   <section class="top" aria-label="점수판과 경기 진행">
     <div class="score">
       <div class="side"><img src="green.svg" alt="" width="44" height="44"><b>그린 FC</b></div>
@@ -62,32 +78,52 @@
       <p id="loading">경기장을 준비하고 있습니다.</p>
       <canvas id="flat" hidden></canvas>
       <p id="flash" role="status" hidden></p>
+      <div class="keys"><button id="soundKey" type="button"></button><button id="tagKey" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v9h-6l-2 3-2-3H4z"/><path d="M8 10.5h8"/><path class="cut" d="M4 20 20 4"/></svg></button></div><button id="moreKey" type="button" aria-label="경기 옵션" aria-expanded="false" aria-controls="more"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg></button><button id="turnKey" type="button" aria-label="가로 전체화면으로 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="18" height="11" rx="2.5"/><path d="M9 5.5a5 5 0 0 1 7-1.8M16.5 1v3h-3"/></svg></button><p id="soundNote" role="status" hidden></p>
       <button class="glass" id="skip" hidden>넘기기</button>
       <div class="hud" aria-hidden="true"><img src="green.svg" alt="" width="26" height="26"><b id="hudScore">0 : 0</b><img src="red.svg" alt="" width="26" height="26"><small id="hudTime"></small></div>
       <div class="hudBar">
+        <button class="glass" id="hudShout" hidden>외침</button>
+        <button class="glass" id="hudPower" hidden>파워플레이</button>
         <button class="glass" id="hudPlay">킥오프</button>
         <button class="glass" id="hudSpeed" aria-label="진행 속도 바꾸기">1.5×</button>
-        <button class="glass" id="hudOptions" aria-label="화면·소리 설정" aria-haspopup="dialog"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg></button>
         <button class="glass" id="shrink">나가기</button>
       </div>
       <button class="glass" id="expand">전체화면</button>
+      <div id="quickKeys"><button class="glass" data-quick="orders" type="button">지침</button><button class="glass" data-quick="subs" type="button">교체</button></div>
+      <div id="sidePanel" role="dialog" aria-label="빠른 지휘" hidden></div>
+      <p id="quickSay" role="status" hidden></p>
+      <div id="yell" role="group" aria-label="외침" hidden><button id="yellClose" aria-label="외침 닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     </div>
     <div class="share" aria-hidden="true"><i id="shareBar"></i></div>
-    <p class="now"><b id="phase">킥오프 전</b><span id="nowText"></span></p>
+    <p class="now"><b id="phase">킥오프 전</b><span id="nowText"></span><small id="ref" hidden></small></p>
+    <div id="tip" role="status" hidden></div>
     </div>
     <div class="below">
+    <div class="more" id="more">
+    <div class="moreCard" role="dialog" aria-labelledby="moreTitle">
+    <header><h2 id="moreTitle" tabindex="-1">경기 옵션</h2><button class="quiet" id="moreClose">닫기</button></header>
+    <div class="lens">
+      <div class="seg" role="group" aria-label="시점">
+        <button data-cam="0" aria-pressed="true">중계</button><button data-cam="1" aria-pressed="false">추적</button><button data-cam="3" aria-pressed="false">근접</button><button data-cam="2" aria-pressed="false">탑뷰</button><button data-cam="flat" aria-pressed="false">2D</button>
+      </div>
+      <button id="routes" aria-pressed="false">침투 동선</button>
+    </div>
+    <div class="extra">
+      <button class="quiet" id="shoutKey">외침</button>
+      <button class="quiet" id="replay">골 다시보기</button>
+      <button class="quiet" id="cele" aria-expanded="false" aria-controls="party">세레머니</button>
+      <button class="quiet" id="venueSwap">구장 바꾸기</button>
+      <button class="quiet" id="reset" hidden>재경기</button>
+      <a class="quiet onlyPhone" href="#home" data-out="홈으로">홈으로</a>
+      <a class="quiet onlyPhone" href="#squad">선수단</a>
+      <button class="quiet onlyPhone" id="help2">도움말</button>
+    </div>
+    </div>
+    </div>
     <div class="party" id="party" hidden>
       <div class="partyHead"><h2>골 세레머니</h2><label for="partyPlayer">선수</label><select id="partyPlayer"></select></div>
       <div class="chips" id="styles" role="group" aria-label="세레머니"></div>
       <small id="partyNote"></small>
-    </div>
-    <div class="extra">
-      <button class="quiet" id="showOptions" aria-haspopup="dialog">화면·소리 설정</button>
-      <button class="quiet" id="replay">골 다시보기</button>
-      <button class="quiet" id="cele" aria-expanded="false" aria-controls="party">세레머니</button>
-      <button class="quiet" id="reset" hidden>재경기</button>
-      <a class="quiet onlyPhone" href="#squad">선수단</a>
-      <button class="quiet onlyPhone" id="help2">도움말</button>
     </div>
     <section class="prep" id="prep" aria-labelledby="lPrep">
       <h2 id="lPrep">경기 준비</h2>
@@ -96,6 +132,11 @@
         <div><span id="lLength">경기 시간</span><small id="real"></small></div>
         <div class="stepper"><button data-step="-1" aria-label="1분 줄이기"><i class="ic minus"></i></button><output id="minutes" role="spinbutton" tabindex="0" aria-labelledby="lLength" aria-valuemin="3" aria-valuemax="30"></output><button data-step="1" aria-label="1분 늘리기"><i class="ic plus"></i></button></div>
       </div>
+      <div class="length">
+        <span id="lVenue">경기장</span>
+        <div class="seg" id="venue" role="group" aria-labelledby="lVenue"><button data-venue="out">야외 잔디</button><button data-venue="in">실내 코트</button></div>
+      </div>
+      <div class="length sky" id="skyRow"><label for="skyPart">시간대</label><select id="skyPart"></select><label for="skyLook">날씨</label><select id="skyLook"></select><small id="skyNote" aria-live="polite"></small></div>
     </section>
     <div id="preview" aria-live="polite" hidden></div>
     </div>
@@ -108,12 +149,8 @@
     </div>
     <div id="panel" role="tabpanel" tabindex="-1">
       <div class="ground">
-        <div class="plan"><span id="lShape">대형</span><div class="seg" id="shape" role="group" aria-labelledby="lShape"></div></div>
-        <div class="plan"><span id="lStyle">전술</span><div class="seg" id="style" role="group" aria-labelledby="lStyle"></div></div>
-        <div class="plan"><span id="lPattern">공격 전개</span><div class="seg" id="pattern" role="group" aria-labelledby="lPattern"></div></div>
-        <p id="hint"></p>
+        <div id="brief" class="orders"></div>
         <div id="effect" hidden></div>
-        <button id="openOrders" aria-haspopup="dialog">개인 지침 <span></span></button>
         <div id="board"></div>
       </div>
       <div class="dock">
@@ -124,56 +161,41 @@
       </div>
       <div id="shoutHome">
       <section class="shout" id="shout" aria-labelledby="lShout">
-        <div><h2 id="lShout">터치라인 지시</h2><small id="shoutTo"></small></div>
-        <div id="shoutWho" role="group" aria-label="지시할 선수"></div>
-        <div id="shouts"><button data-shout="praise">칭찬<small>잘하고 있을 때</small></button><button data-shout="cheer">격려<small>지고 있거나 처졌을 때</small></button><button data-shout="scold">질책<small>부진할 때, 역효과 주의</small></button></div>
-        <small id="shoutNote" aria-live="polite"></small>
+        <div><h2 id="lShout" tabindex="-1">외침</h2><small id="shoutTo"></small></div>
+        <div id="shoutWho" role="group" aria-label="외칠 선수"></div>
+        <div id="shoutCool" role="timer" hidden><span>다음 외침까지</span><b></b><i></i></div>
+        <ul id="shoutBack" aria-live="polite"></ul>
+        <div id="shouts"></div>
+        <small id="shoutNote"></small>
       </section>
       </div>
-      <div id="aiRow" role="group" aria-labelledby="aiTitle">
-        <b id="aiTitle">AI에게 맡기기</b>
-        <small>선발과 전술, 교체, 터치라인 지시를 맡길 수 있어요.</small>
-        <div class="aiTeams">
-          <label class="switch"><img src="green.svg" width="24" height="24" alt=""><span>그린 FC</span><input type="checkbox" role="switch" id="aiGreen" aria-label="그린 FC AI에게 맡기기"></label>
-          <label class="switch"><img src="red.svg" width="24" height="24" alt=""><span>레드 FC</span><input type="checkbox" role="switch" id="ai" aria-label="레드 FC AI에게 맡기기"></label>
-        </div>
-      </div>
+      <label class="switch" id="aiRow"><span><b>AI에게 맡기기</b><small>레드 FC의 전술과 교체를 AI가 정합니다.</small></span><input type="checkbox" role="switch" id="ai"></label>
     </div>
   </aside>
 
   <section class="info">
     <div class="numbers"><h2>경기 기록</h2><div id="stats"></div></div>
-    <div class="feed"><h2>경기 중계</h2><div id="shot" hidden></div><ol id="log"></ol></div>
+    <div class="feed">
+      <div id="coachStrip" hidden>
+        <button type="button" id="coachKey" aria-expanded="false" aria-controls="coachPast"><i id="coachFace"></i><span class="csBody"><span class="csTop"><b></b><time></time><em hidden></em></span><span class="csText" role="status"></span></span></button>
+        <ol id="coachPast" hidden></ol>
+      </div>
+      <h2>경기 중계</h2><div id="shot" hidden></div><ol id="log"></ol></div>
   </section>
   </div>
   <div class="thumb" id="thumb" aria-label="빠른 지시"></div>
-  <div role="radiogroup" class="tabs" id="tabs" aria-label="경기 화면">
-    <button role="radio" data-tab="game" aria-checked="true"><i class="ic tGame"></i>경기</button>
-    <button role="radio" data-tab="plan" aria-checked="false" tabindex="-1"><i class="ic tPlan"></i>전술</button>
-    <button role="radio" data-tab="subs" aria-checked="false" tabindex="-1"><i class="ic tSubs"></i>교체</button>
-    <button role="radio" data-tab="stats" aria-checked="false" tabindex="-1"><i class="ic tStats"></i>기록</button>
-  </div>
+  <nav class="tabs pillbar" id="tabs" style="--n:4;--i:0" aria-label="경기 화면">
+    <button data-tab="game" aria-pressed="true"><i class="ic tGame"></i>경기</button>
+    <button data-tab="plan" aria-pressed="false"><i class="ic tPlan"></i>전술</button>
+    <button data-tab="subs" aria-pressed="false"><i class="ic tSubs"></i>교체</button>
+    <button data-tab="stats" aria-pressed="false"><i class="ic tStats"></i>기록</button>
+  </nav>
+  <section id="finale" role="dialog" aria-labelledby="finaleTitle" hidden></section>
 </main>
 
 <main id="squad" hidden></main>
 <main id="player" hidden></main>
 
-<dialog id="displayOptions" aria-labelledby="displayTitle">
-  <header><h2 id="displayTitle">화면·소리 설정</h2><button class="quiet" data-close>닫기</button></header>
-      <div class="lens">
-        <div class="seg" role="group" aria-label="시점">
-          <button data-cam="0" aria-pressed="true">중계</button><button data-cam="1" aria-pressed="false">추적</button><button data-cam="3" aria-pressed="false">근접</button><button data-cam="2" aria-pressed="false">탑뷰</button><button data-cam="flat" aria-pressed="false">2D</button>
-        </div>
-        <button id="routes" aria-pressed="true">침투 동선</button>
-        <div class="mix">
-          <button id="mute" aria-pressed="true">현장음 켜짐</button>
-          <input type="range" aria-label="현장음 크기" id="volume" min="0" max="100" value="55">
-          <output for="volume" id="level">55%</output>
-        </div>
-        <button id="soundCheck">휘슬로 소리 확인</button>
-        <small id="audioStatus" role="status">소리가 안 들리면 미디어 음량과 무음 모드를 확인하세요.</small>
-      </div>
-</dialog>
 <dialog id="picker" aria-labelledby="pickerTitle">
   <header><h2 id="pickerTitle" tabindex="-1" autofocus>팀 편성</h2><button class="quiet" data-close>닫기</button></header>
   <div class="pickerBody">
@@ -187,37 +209,92 @@
   <footer><b id="count"></b><button id="clearPick">모두 불참</button><button class="primary" id="applyPick">편성 적용</button></footer>
 </dialog>
 
+<dialog id="duty" aria-labelledby="dutyTitle"></dialog>
 <dialog id="sheet" aria-labelledby="lShout">
-  <header><div class="seg" id="sheetTeam" role="group" aria-label="지시할 팀"><button data-team="0">그린 FC</button><button data-team="1">레드 FC</button></div><span class="chip" id="shoutChip"></span><button class="quiet" data-close>닫기</button></header>
+  <header><strong aria-hidden="true">외침</strong><div class="seg" id="sheetTeam" role="group" aria-label="외칠 팀"><button data-team="0">그린 FC</button><button data-team="1">레드 FC</button></div><span class="chip" id="shoutChip"></span><button class="quiet" data-close>닫기</button></header>
   <div id="sheetBody"></div>
 </dialog>
 
+<dialog id="lineup" aria-labelledby="lineupTitle"></dialog>
+<dialog id="huddle" aria-labelledby="huddleTitle"></dialog>
 <dialog id="card" aria-labelledby="cardTitle">
   <header><h2 id="cardTitle" tabindex="-1" autofocus>결과 이미지</h2><button class="quiet" data-close>닫기</button></header>
   <div id="cardView"></div>
   <footer><button id="saveCard">이미지 저장</button><button class="primary" id="shareCard" hidden>공유하기</button></footer>
 </dialog>
 
-<dialog id="orders" aria-labelledby="ordersTitle">
-  <header><h2 id="ordersTitle">개인 지침</h2><button class="quiet" data-close>닫기</button></header>
-  <div class="orderBody">
-    <select id="orderPlayer" aria-label="지침을 받을 선수"></select>
-    <div id="orderRows"></div>
-    <small id="orderInfo" role="status"></small>
-  </div>
-  <footer><button class="quiet" id="clearOrders">이 선수 초기화</button><button class="primary" data-close>완료</button></footer>
+<dialog id="bibDialog" aria-labelledby="bibTitle">
+  <header><h2 id="bibTitle" tabindex="-1" autofocus>골포스트 맞히기</h2><button class="quiet" data-close>닫기</button></header>
+  <div id="bibBody"></div>
 </dialog>
+<dialog id="install" aria-labelledby="installTitle"></dialog>
 <dialog id="guide" aria-labelledby="guideTitle">
   <header><h2 id="guideTitle" tabindex="-1" autofocus>도움말</h2><button class="quiet" data-close>닫기</button></header>
   <div class="prose">
+    <details name="help"><summary>커리어</summary>
+    <p>동네풋살에서 시작해 FK리그2, FK리그1을 차례로 올라갑니다. 라운드마다 사건을 정하고, 훈련하고, 경기를 치릅니다. 전술, 메디컬 센터, 재정, 스태프, 휴가는 메뉴에 있습니다.</p>
+    <p>한 시즌은 1월부터 12월까지입니다. 회비는 1월과 7월에 들어옵니다. 훈련 대신 회식, 야유회, 페퍼론치노, 정기 축구 경기 같은 활동을 할 수 있고, 사진은 추억 앨범에 남습니다. 시즌이 끝나면 득점왕과 출석왕 등을 시상합니다.</p>
+    <p>가끔 토요일 술자리 여파로 숙취가 있는 선수가 나옵니다. 컨디션과 체력이 떨어지고 경기 중에 빨리 지칩니다. 해장을 시키거나, 회복 훈련, 사우나, 회식을 하면 나아집니다.</p>
+    <p>선수끼리 다투거나 불만이 생기면 면담 요청이 옵니다. 그대로 두면 심해져서 서로 패스를 안 하거나 경기에 안 나올 수 있습니다. 선수마다 통하는 대화법이 다르고, 커리어를 시작할 때 무작위로 정해집니다. 함께 회식을 하면 풀리기도 합니다.</p>
+    <p>이기면 구경 오는 사람이 늘고, 위 리그로 갈수록 구장도 커집니다. 메인 코치 이건희, 트레이너 이도원, 전력분석관 김선엽, 홍보 담당 이동현이 처음부터 함께합니다. 모은 운영비로 교육을 보내면 훈련과 회복, 상대 분석, 관중이 좋아집니다.</p>
+    </details>
+    <details name="help"><summary>뒤풀이와 노래방 2차</summary>
+    <p>경기가 끝나면 편의점, 국밥집, 삼겹살집, 치킨집, 각자 귀가 중에서 고릅니다. 국밥은 체력을 돌려주고, 삼겹살은 결속력을 올리고, 치킨집에서는 전술 토론이 벌어집니다. 1차가 끝나면 노래방 2차에 갈 수 있습니다. 친밀도는 크게 오르지만 체력이 떨어집니다.</p>
+    <p>술자리에서는 사건이 터집니다. 출전 시간 불만을 털어놓는 선수에게 다음 경기 선발을 약속하면, 정말로 선발로 내보내야 지킨 것이 됩니다. 같은 가게에 자주 가면 단골이 됩니다.</p></details>
+    <details name="help"><summary>상대 팀 매너와 악연</summary>
+    <p>팀마다 매너 평점과 버릇이 있습니다. 거친 팀은 태클이 많고, 선출을 숨긴 팀은 가끔 유난히 잘하는 선수가 나옵니다. 상대 분석의 보고서에서 후기까지 볼 수 있습니다.</p>
+    <p>있었던 일은 서로 기억합니다. 악연이 깊어지면 앙숙이 되고, 악연 더비에서는 양쪽이 더 세게 뛰고 관중이 늘어납니다. 잘 지내면 형제 구단이 되기도 합니다.</p></details>
+    <details name="help"><summary>명성과 스폰서</summary>
+    <p>이기고, 올라가고, 입소문이 나면 명성이 쌓입니다. 명성이 오르면 동네 가게들이 후원을 제안합니다. 계약하면 유니폼 가슴과 등판, 경기장 광고판에 이름이 붙습니다. 메뉴의 스폰서에서 봅니다.</p>
+    <p>사장님마다 부탁이 하나씩 있습니다. 시즌 안에 지키면 다음 해에 더 좋은 조건으로 이어지고, 못 지키면 떠날 수 있습니다. 삼성정육점은 가족이라 떠나지 않습니다.</p></details>
+    <details name="help"><summary>비공식 기록과 송년회 시상식</summary>
+    <p>지각한 시간, 구장 밖으로 나간 슛, 어쩌다 선 골키퍼, 사비로 산 물값까지 따로 적습니다. 경기가 끝나면 오늘의 비공식 기록이 뜨고, 메뉴의 비공식 기록실에서 순위를 봅니다. 모두 게임에서 실제로 일어난 일입니다.</p>
+    <p>시즌이 끝나면 12월 송년회에서 상을 줍니다. 봉투를 열기 전에 수상자를 맞혀 보세요. 많이 맞히면 신임이 조금 오릅니다. 결과는 명예의 전당에 남습니다.</p></details>
+    <details name="help"><summary>자체전, 커피 내기, 조끼 빨래</summary>
+    <p>훈련 화면의 활동에서 자체전을 고르면 우리끼리 두 팀으로 나눠 뜁니다. 진 팀이 커피를 삽니다. 비기면 골든골까지 갑니다.</p>
+    <p>지각한 사람들은 경기가 끝나고 골포스트를 맞힙니다. 맞힌 사람부터 빠지고, 끝까지 남은 한 명이 조끼를 빱니다. 골은 소용없습니다. 감독도 가끔 늦는데, 그때는 화살표가 골포스트에 올 때 직접 눌러서 찹니다.</p>
+    <p>캐주얼 경기가 끝난 화면에서도 '조끼 빨래 정하기'를 누르면 됩니다. 실제 지각한 사람을 고르고, 폰을 돌려 가며 한 명씩 직접 찰 수 있습니다. 커피와 조끼 결과는 결과 이미지에도 들어갑니다.</p></details>
+    <details name="help"><summary>할라피뇨 단톡방</summary>
+    <p>감독실의 말풍선 아이콘이나 단톡방 카드로 들어갑니다. 대화는 게임 날짜가 지나갈 때만 올라옵니다. 앱을 껐다 켜거나 화면을 다시 열어도 새로 생기지 않습니다.</p>
+    <p>감독님 답을 기다리는 대화가 가끔 나옵니다. 무엇을 고르느냐에 따라 사기, 결속력, 친밀도가 달라지고, 며칠에 걸쳐 이어지는 사건은 결말도 바뀝니다. 답하지 않아도 게임은 진행됩니다.</p>
+    <p>공지, 투표, 한마디, 회식, 개인톡은 감독이 먼저 할 수 있습니다. 끝난 사건과 시즌별 요약은 오른쪽 위 메뉴의 사건 파일에 남습니다. 대화 속 성향은 몇 명만 실제 성격을 살짝 빌렸고, 나머지는 커리어마다 새로 정해집니다. 대화 내용은 모두 지어낸 것입니다.</p>
+    <p>위아래 위계질서는 깍듯합니다. 세 살 위부터는 형님, 한두 살 위는 형이라고 부르고 존댓말을 씁니다. 형과 동갑은 말을 놓습니다. 감독님께는 모두 존댓말입니다.</p>
+    </details>
+    <details name="help"><summary>저장과 설치</summary>
+    <p>커리어는 하는 기기에 자동으로 저장되고, 세 개까지 따로 키울 수 있습니다. 다른 사람의 진행과는 섞이지 않습니다.</p>
+    <p>홈 화면에 설치하고 하는 걸 권합니다. 아이폰은 사파리의 공유에서, 갤럭시는 크롬 메뉴에서 홈 화면에 추가를 누르면 됩니다. 아이폰은 사파리와 설치한 앱의 저장이 따로라서, 설치한 뒤에 커리어를 시작하세요.</p>
+    <p>폰을 바꿀 때는 커리어의 불러오기 화면에서 세이브 파일을 내보내고, 새 폰의 같은 화면에서 불러오면 이어집니다.</p>
+    </details>
+    <details name="help"><summary>모두의 풋살</summary>
+    <p>메뉴의 받은 편지함 아래에 있는 가상의 동네 풋살 커뮤니티입니다. 우리 팀과 다른 구단의 실제 경기 결과, 동네 풋살 얘기, 용병 모집 글이 올라옵니다. 글을 누르면 본문과 베스트 댓글이 펼쳐집니다.</p>
+    <p>읽기만 하는 곳입니다. 여기 글은 능력치, 신임, 연임 여론에 아무 영향이 없습니다. 최근 글 30개만 남고, 글은 게임 날짜가 지나갈 때만 새로 올라옵니다.</p>
+    </details>
+    <details name="help"><summary>감독 연임 투표</summary>
+    <p>시즌이 끝나면 선수 27명이 감독 연임을 투표합니다. 이기거나 동수면 다음 시즌으로 이어지고, 지면 임기가 끝나 게임 오버입니다. 성적, 출전 시간, 사기, 안 풀린 불만, 지난 공약을 보고 정합니다.</p>
+    <p>투표 전에는 선수들을 만날 기회가 다섯 번 있습니다. 첫 시즌은 여섯 번입니다. 첫마디에서 성격을 읽고 맞는 말을 고르면 마음이 크게 기웁니다. 공약은 하나만 걸 수 있고, 다음 투표 때 지켰는지 확인합니다. 시즌 중에는 메뉴의 연임 여론에서 미리 볼 수 있습니다.</p></details>
+    <details name="help"><summary>용병과 노쇼</summary>
+    <p>핵심 선수가 빠지거나 큰 경기를 앞두면 감독실에서 용병을 찾을 수 있습니다. 일정을 확인하고, 메시지를 보내고, 일당을 정하면 합류합니다. 사람마다 통하는 말과 안 통하는 말이 다릅니다. 한 경기에 세 번까지 연락할 수 있고, 동네풋살과 컵은 두 명, FK리그는 한 명까지 뜁니다.</p>
+    <p>같이 뛴 용병은 용병 수첩에 남고, 친해지면 일당이 싸집니다. 약속해 놓고 안 오면 노쇼 명단에 오르고 다음 일당은 반값입니다.</p>
+    <p>상대 팀도 용병을 찾습니다. 같은 사람을 노리면 세 번까지 일당을 올려 부르는 섭외 경쟁이 벌어지고, 놓치면 그 용병이 상대편으로 나옵니다. 돈이 모자라면 말로 설득할 수도 있습니다.</p>
+    </details>
     <details name="help"><summary>경기 진행</summary>
     <p>킥오프 전에 경기 시간을 전후반 각 3분에서 30분까지 정할 수 있습니다. 기본 배속은 1.5×이고 1×부터 5×까지 바꿀 수 있습니다. 1×에서는 실제 1초가 경기 시계 5초입니다. 경기가 길수록 체력이 더 많이 떨어져 교체가 중요해집니다. 전술은 경기 중에도 바로 적용됩니다. 스페이스바로 경기를 멈추거나 이어갈 수 있습니다.</p>
-    <p>경기 아래 화면·소리 설정에서 시점, 침투 동선 표시, 현장음 크기를 바꿀 수 있습니다. 전체화면에서는 상단의 조절 아이콘을 누르세요.</p>
+    <p>휴대폰에서는 경기장 오른쪽 아래의 점 세 개 버튼에 시점, 침투 동선, 구장 바꾸기, 골 다시보기, 도움말이 모여 있습니다.</p>
+    <p>커리어 경기에서는 선발 소개가 끝나면 '경기 전 집합'이 열립니다. 한마디를 고르면 선수마다 성격과 상태에 따라 다르게 받아들이고, 그 기분이 경기 초반 움직임에 조금 묻어납니다. 경기의 60%쯤 지나면 사라집니다. 이건희 코치의 말에 힌트가 있고, 같은 말을 계속하면 효과가 줄어듭니다. 건너뛰어도 손해는 없습니다.</p>
+    <p>상대 팀에도 감독이 있습니다. 우리 경기를 지켜보다가 압박을 올리거나, 자주 뚫리는 쪽을 막거나, 잘하는 선수에게 전담 마크를 붙입니다. 감독 성향은 구단마다 정해져 있고 '상대 분석'에서 볼 수 있습니다. 상대가 바뀌면 이건희 코치가 알려 줍니다. 그 말은 경기 탭의 '경기 중계' 위에 계속 남고, 누르면 지난 조언도 볼 수 있습니다. 무엇이 바뀌었는지는 경기 중계와 상대 팀 전술 탭에도 남습니다. 한쪽을 막으면 다른 쪽이 비니 반대로 공략해 보세요.</p>
+    <p>전반과 후반이 끝날 때는 추가시간이 붙습니다. 골, 교체, 반칙, 카드로 많이 멈춘 하프일수록 길어지고, 조용했으면 바로 끝나기도 합니다. 추가시간이 다 돼도 공격이 이어지고 있으면 주심이 그 공격까지는 봅니다.</p>
+    <p>킥오프 전에는 두 팀이 자기 진영에서 몸을 풉니다. 전술이나 교체 탭을 열면 선수들이 자기 자리로 가서 대형을 보여줍니다.</p>
+    <p>날씨와 시간대는 경기마다 랜덤입니다. 새벽부터 밤까지 여섯 시간대에 안개, 천둥 소나기, 함박눈 같은 날씨가 섞입니다. 원하는 날씨가 있으면 킥오프 전 '경기 준비'에서 고르세요. 커리어에서는 경기 날짜와 계절을 따르고, 실내에서는 날씨를 타지 않습니다. 비가 오면 잔디가 미끄러워 공이 더 빨리, 더 멀리 구릅니다. 두 팀 모두 똑같습니다.</p>
+    <p>가로 전체화면에서는 오른쪽 아래 '지침'과 '교체' 버튼으로 경기를 보면서 바로 지휘합니다. 지침은 한 번, 교체는 나갈 선수와 들어갈 선수를 차례로 누르면 됩니다.</p>
     <p>휴대폰을 가로로 돌리면 경기장이 전체화면으로 바뀝니다. '나가기'를 누르거나 세로로 돌리면 돌아옵니다.</p>
+    </details>
+    <details name="help"><summary>팀 지침과 개인 지침</summary>
+    <p>전술 탭에서 대형, 형태, 수비, 공격을 나눠 정합니다. 좌우 폭, 패스 템포, 수비 라인, 압박 강도, 태클, 공격 방향, 코너킥까지 고를 수 있고, 위의 코트 그림이 바로 바뀝니다. 커리어에서는 메뉴의 전술에서 경기 전에 미리 정해 둘 수 있습니다.</p>
+    <p>선수 이름을 누르면 개인 지침이 열립니다. 위치, 슛, 돌파, 패스, 압박, 수비 복귀를 따로 지시하고, 경기 중에는 상대 한 명을 전담 마크시키거나 그 선수에게만 한마디 할 수 있습니다.</p>
     </details>
     <details name="help"><summary>선수 교체</summary>
     <p>컨디션이나 체력이 나쁜 선수가 있고 벤치에 더 나은 선수가 있으면 '추천 교체'가 나옵니다. 한 번 누르면 바로 바꿉니다.</p>
-    <p>감독석 위의 탭에서 팀을 고르고, 전술판의 선수와 교체 명단의 선수를 차례로 누르세요. 경기 중에는 교체 대기에 들어갔다가 공이 터치라인을 넘으면 교체합니다. 골이 들어가거나 전반이 끝나도 바로 바뀝니다. 전술판의 두 선수를 누르면 자리가 곧바로 바뀝니다.</p>
+    <p>감독석 위의 탭에서 팀을 고르고, 전술판의 선수와 교체 명단의 선수를 차례로 누르세요. 경기 중에는 교체 대기에 들어갔다가 공이 밖으로 나가면(킥인, 코너킥, 골아웃) 교체합니다. 골이 들어가거나 전반이 끝나도 바로 바뀝니다. 전술판의 두 선수를 누르면 자리가 곧바로 바뀝니다.</p>
     </details>
     <details name="help"><summary>명단으로 팀 편성</summary>
     <p>단톡방 참석 명단을 복사해 '명단으로 팀 편성'에 붙여넣으면 이름을 찾아 넣습니다. 팀이 적혀 있으면 그대로 나누고, 없으면 실력과 포지션이 비슷하게 나눕니다. 불참이라고 적힌 이름은 뺍니다.</p>
@@ -228,15 +305,24 @@
     <details name="help"><summary>컨디션</summary>
     <p>경기마다 선수의 컨디션이 새로 정해집니다. 화살표가 위를 향할수록 좋고 아래를 향할수록 나쁩니다. 컨디션은 모든 능력에 영향을 주므로, 실력이 좋아도 화살표가 아래라면 교체를 고민해 보세요.</p>
     </details>
-    <details name="help"><summary>터치라인 지시</summary>
-    <p>경기 중에 칭찬, 격려, 질책으로 사기를 움직입니다. 칭찬은 평점이 높은 선수에게, 격려는 지고 있거나 컨디션과 사기가 나쁜 선수에게 잘 통합니다. 질책은 부진한 선수를 깨울 수 있지만 위축시킬 수도 있고, 잘하는 선수를 질책하면 사기가 떨어집니다. 전술판에서 선수를 먼저 고르면 그 선수에게만 말하고 효과가 더 큽니다. 한 번 지시하면 경기 시계로 1분을 기다려야 하고, 같은 말을 되풀이하면 효과가 줄어듭니다.</p>
-    </details>
+    <details name="help"><summary>외침</summary>
+    <p>경기 중에 외침 버튼을 누르고 여덟 가지 중 하나를 고르면 감독이 터치라인에서 외칩니다. 뛰는 선수 모두에게, 또는 한 명에게만 외칠 수 있습니다. 한 명에게 외치면 효과와 역효과가 모두 더 큽니다.</p>
+    <p>점수, 남은 시간, 선수의 체력과 사기, 오늘의 평점, 큰 경기에 강한지에 따라 반응이 다릅니다. 상황에 맞으면 5분 동안 힘이 되고, 맞지 않으면 시큰둥하거나 사기가 떨어집니다. 지친 선수에게 "한 발씩 더 뛰어!"라고 하거나, 지고 있는 막판에 "급할 거 없어!"라고 하면 좋은 소리를 듣기 어렵습니다.</p>
+    <p>한 번 외치면 경기 시간으로 10분을 기다려야 합니다. 경기 시간을 짧게 정하면 전체 시간의 3분의 1입니다. 같은 말을 되풀이하면 효과가 줄어듭니다. 상대 감독도 같은 규칙으로 외칩니다.</p>
+  </details>
     <details name="help"><summary>전술</summary>
     <p>강한 압박은 상대 진영부터 따라붙고 사이드라인에서 두 명이 가둡니다. 체력이 빨리 줄어듭니다. 역습은 물러서서 기다리다 공을 빼앗으면 두 명이 바로 침투합니다. 점유는 짧은 패스를 늘리고 슛을 아낍니다. 경기 중에 전술을 바꾸면 바꾸기 전과 후의 수치를 감독석에서 비교해 보여주고, 2분 뒤 중계에도 알려줍니다. 수치는 모두 그 경기에서 잰 값입니다.</p>
-    <p>피보 중심은 전방 공격수가 등을 지고 받아 내주거나 돌아섭니다. 파라 중심은 측면에 준 선수가 수비 뒤로 뛰어 라인 패스를 받습니다.</p>
+    <p>대형은 6가지입니다. 2-2-1은 고르게, 2-1-2와 1-2-2는 공격적으로, 1-3-1은 다이아몬드처럼 넓게, 3-1-1은 단단하게, 2-3-0은 공격수 없이 자리를 바꾸며 섭니다. 수비는 대인, 지역, 혼합에서 고릅니다. 지역 수비는 체력을 아끼지만 먼 거리 슛을 내줍니다.</p>
+    <p>파워플레이는 경기 중에만 쓸 수 있습니다. 골키퍼까지 여섯 명이 공격해서 골이 늘지만, 공을 뺏기면 빈 골대로 긴 슛이 날아옵니다. 지고 있고 시간이 얼마 안 남으면 경기 화면에 버튼이 나옵니다. 상대 감독도 급하면 씁니다.</p>
+    <p>로테이션은 패스하고 바로 뛰며 자리를 바꿉니다. 측면 돌파는 날개에서 1대1을 자주 걸고, 다이렉트는 앞으로 길게 보냅니다. 피보 중심은 전방 공격수가 등을 지고 받아 내주거나 돌아섭니다. 파라 중심은 측면에 준 선수가 수비 뒤로 뛰어 라인 패스를 받습니다.</p>
+    </details>
+    <details name="help"><summary>반칙, 카드, 퇴장</summary>
+    <p>실제 풋살 규칙을 따릅니다. 발을 걸거나 늦은 태클을 하면 프리킥이고, 골문 앞 구역 안에서 반칙하면 6m 페널티킥입니다. 전후반마다 팀 반칙을 세고, 여섯 번째부터는 벽 없이 10m 앞에서 찹니다. 주심이 휘슬을 불면 공을 다시 찰 때까지 경기 시계가 멈춥니다.</p>
+    <p>경고 두 장이면 퇴장입니다. 골문으로 혼자 달려가는 선수를 뒤에서 넘어뜨리면 바로 퇴장당할 수 있습니다. 퇴장당한 팀은 경기 시간으로 2분 동안, 또는 사람이 많은 팀이 골을 넣을 때까지 한 명 적게 뜁니다. 그 뒤에 다른 선수가 들어갑니다. 커리어에서는 퇴장이나 경고 3장이 쌓이면 다음 경기를 쉽니다.</p>
+    <p>선수들은 역습을 맞으면 경고를 각오하고 끊기도 하고, 마지막 수비수는 몸을 던지기도 합니다. 얼마나 할지는 전술의 수비 탭에 있는 태클과 전술 반칙에서 정합니다. 경고를 받은 선수는 스스로 몸을 사립니다.</p>
     </details>
     <details name="help"><summary>골 세레머니</summary>
-    <p>킥오프 전이나 일시정지 중에 세레머니를 누르면 20가지를 경기장에서 미리 볼 수 있습니다. 선수를 고르면 그 선수가 골을 넣을 때마다 정한 동작을 합니다. 세레머니 동안에는 경기 시계가 멈춥니다.</p>
+    <p>킥오프 전이나 일시정지 중에 세레머니를 누르면 31가지를 경기장에서 미리 볼 수 있습니다. 선수를 고르면 그 선수가 골을 넣을 때마다 정한 동작을 합니다. 골을 넣고도 두 골 이상 뒤져 있으면 세레머니 없이 공을 챙겨 하프라인으로 뜁니다. 세레머니 동안에는 경기 시계가 멈춥니다.</p>
     </details>
     <details name="help"><summary>움직임에 참고한 자료</summary>
     <ul>
@@ -250,26 +336,69 @@
     </ul>
     <p>6대6 배치와 세부 수치는 게임에 맞춘 설정입니다. 파울과 카드는 없습니다.</p>
     </details>
-    <details name="help"><summary>능력치</summary>
-    <p><a href="https://dotolee-lab.github.io/jalapenoFC/">할라피뇨FC 팀관리</a>의 공개 기록(2026년 12월 20일까지 56경기)으로 계산한 팀 내 상대평가입니다. 1~20점이고 11점이 팀 평균입니다. 골, 도움, 전적, 출전 경기의 실점, 공격포인트를 올린 날, 소화한 경기 수, MOM을 씁니다.</p>
-    <p>출전이 30경기보다 적으면 범위로 표시합니다. 주력, 순간 속도, 민첩성, 몸싸움은 기록이 없어 모두 8–14로 두고 경기에서는 11로 계산합니다. 드리블이 좋은 선수는 직접 몰고 들어가고, 몸싸움이 센 선수는 공을 더 잘 지키는 식으로 능력치마다 플레이가 달라집니다. CA는 포지션별 가중 평균에 가장 잘 맞는 역할의 점수를 더한 200점 만점입니다.</p>
+    <details name="help"><summary>능력치와 성장</summary>
+    <p>선수의 능력은 별로 보여줍니다. 반 개 단위이고 다섯 개가 최고입니다. 선수 페이지의 오각형은 공격, 패스, 드리블, 수비, 체력이 얼마나 좋은지를 나타냅니다. 바깥으로 뻗을수록 좋습니다. 감독의 평가를 먼저 쓰고, 평가가 없는 선수는 <a href="https://dotolee-lab.github.io/jalapenoFC/">할라피뇨FC 팀관리</a>의 2026년 기록으로 매깁니다.</p>
+    <p>포텐셜은 앞으로 클 수 있는 한계입니다. 커리어를 새로 시작할 때마다 선수 모두 다시 뽑고, 정확한 숫자 대신 코치가 본 별로 알려 줍니다. 훈련하고 좋은 경기를 하면 포텐셜을 향해 크고, 부진하거나 오래 빠지거나 크게 다치면 떨어집니다. 나이가 들면 몸이 먼저, 기술이 그다음으로 내려갑니다.</p>
+    <p>선호하는 플레이는 지침이 없어도 나오는 습관입니다. 선수 페이지에서 볼 수 있습니다.</p>
     </details>
   </div>
 </dialog>
 
-<script src="players.js?v=fm33"></script>
-<script src="engine.js?v=fm40"></script>
-<script src="celebrations.js?v=fm33"></script>
-<script src="coaching.js?v=fm33"></script>
-<script src="club.js?v=fm33"></script>
-<script src="tactics.js?v=fm33"></script>
-<script src="sound.js?v=fm37"></script>
-<script src="app.js?v=fm41"></script>
-<script src="orders.js?v=fm40"></script>
-<script src="appearance.js?v=fm42"></script>
-<script src="views.js?v=fm42"></script>
+<script src="players.js?v=v2-117"></script>
+<script src="engine.js?v=v2-117"></script>
+<script src="celebrations.js?v=v2-117"></script>
+<script src="coaching.js?v=v2-117"></script>
+<script src="shouts.js?v=v2-117"></script>
+<script src="club.js?v=v2-117"></script>
+<script src="tactics.js?v=v2-117"></script>
+<script src="dugout.js?v=v2-117"></script><script src="added.js?v=v2-117"></script>
+<script src="orders.js?v=v2-117"></script>
+<script src="app.js?v=v2-117"></script>
+<script src="lineup.js?v=v2-117"></script>
+<script src="views.js?v=v2-117"></script>
+<script src="boss.js?v=v2-117"></script>
+<script src="studio.js?v=v2-117"></script>
+<script src="rivals.js?v=v2-117"></script>
+<script src="cup.js?v=v2-117"></script>
+<script src="front.js?v=v2-117"></script>
+<script src="mates.js?v=v2-117"></script>
+<script src="chat.js?v=v2-117"></script><script src="manners.js?v=v2-117"></script>
+<script src="sound.js?v=v2-117"></script>
+<script src="life.js?v=v2-117"></script>
+<script src="room.js?v=v2-117"></script>
+<script src="growth.js?v=v2-117"></script>
+<script src="season.js?v=v2-117"></script>
+<script src="hangover.js?v=v2-117"></script>
+<script src="family.js?v=v2-117"></script>
+<script src="vibe.js?v=v2-117"></script>
+<script src="noshow.js?v=v2-117"></script><script src="afterparty.js?v=v2-117"></script><script src="scrim.js?v=v2-117"></script><script src="tally.js?v=v2-117"></script>
+<script src="tie.js?v=v2-117"></script>
+<script src="finale.js?v=v2-117"></script><script src="warmup.js?v=v2-117"></script>
+<script src="savefile.js?v=v2-117"></script><script src="career.js?v=v2-117"></script><script src="deskview.js?v=v2-117"></script><script src="resultview.js?v=v2-117"></script>
+<script src="menu.js?v=v2-117"></script>
+<script src="outing.js?v=v2-117"></script><script src="rivalview.js?v=v2-117"></script><script src="sponsorview.js?v=v2-117"></script><script src="partyview.js?v=v2-117"></script><script src="galaview.js?v=v2-117"></script><script src="postview.js?v=v2-117"></script>
+<script src="cupview.js?v=v2-117"></script>
+<script src="trophy.js?v=v2-117"></script>
+<script src="attend.js?v=v2-117"></script>
+<script src="mercs.js?v=v2-117"></script><script src="bidding.js?v=v2-117"></script>
+<script src="mercview.js?v=v2-117"></script>
+<script src="meeting.js?v=v2-117"></script><script src="term.js?v=v2-117"></script><script src="rivalry.js?v=v2-117"></script><script src="sponsor.js?v=v2-117"></script><script src="talkbook.js?v=v2-117"></script><script src="groupchat.js?v=v2-117"></script><script src="folks.js?v=v2-117"></script><script src="talkmore.js?v=v2-117"></script>
+<script src="meetview.js?v=v2-117"></script><script src="termview.js?v=v2-117"></script><script src="chatview.js?v=v2-117"></script><script src="feedbook.js?v=v2-117"></script><script src="feed.js?v=v2-117"></script><script src="feedview.js?v=v2-117"></script>
+<script src="roomview.js?v=v2-117"></script>
+<script src="huddlebook.js?v=v2-117"></script>
+<script src="huddle.js?v=v2-117"></script>
+<script src="huddleview.js?v=v2-117"></script>
+<script src="home.js?v=v2-117"></script>
 <script src="three.min.js"></script>
-<script src="arena.js?v=fm42"></script>
+<script src="quick.js?v=v2-117"></script>
+<script src="body.js?v=v2-117"></script>
+<script src="figure.js?v=v2-117"></script>
+<script src="gait.js?v=v2-117"></script>
+<script src="yard.js?v=v2-117"></script>
+<script src="skies.js?v=v2-117"></script>
+<script src="venue.js?v=v2-117"></script>
+<script src="arena.js?v=v2-117"></script>
+<script src="install.js?v=v2-117"></script>
 <script>boot()</script>
 </body>
 </html>

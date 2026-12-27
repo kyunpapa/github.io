@@ -34,7 +34,9 @@ const TITLES=[
 // For whoever is left when the records change.
 const SPARE={공격:['골대와 썸 타는 중','오프사이드 없는 게 다행','슈팅은 자신감'],미드:['공 어디 갔어 담당','중원의 교통체증','패스 받을 준비만 완료'],수비:['뒷문 비밀번호 까먹음','일단 걷어내고 생각','라인 올리면 불안한 남자']}
 const nameTags=(()=>{
-  const out={},left=PLAYERS.filter(p=>p.n)
+  const out={},left=PLAYERS.filter(p=>p.on&&p.n)
+  // Nothing on the record sheet yet: the manager's word is all there is.
+  PLAYERS.filter(p=>p.on&&!p.n).forEach((p,i)=>out[p.name]={text:['기록보다 빠른 소문','첫 줄을 기다리는 기록지','아직 베일에 싸인 신상'][i%3],why:'공식 풋살 기록 없음'})
   for(const [title,fits,score,why] of TITLES){
     const p=left.filter(fits).sort((a,b)=>score(b)-score(a)||b.n-a.n)[0]
     if(p){out[p.name]={text:title(p),why:why(p)};left.splice(left.indexOf(p),1)}
@@ -80,7 +82,7 @@ function readRoll(text,players=PLAYERS,old=OLD_NAMES){
     if(!out&&!absent)odd.forEach(o=>{if(!unknown.some(u=>u.text===o.text))unknown.push({...o,side})})
   }
   const going=[...found].filter(([,s])=>s!==-1)
-  return {players:going.filter(([p])=>p.n),benched:going.filter(([p])=>!p.n).map(([p])=>p),absent:[...found].filter(([,s])=>s===-1).map(([p])=>p),unknown,hasTeams:going.some(([,s])=>s===0||s===1)}
+  return {players:going.filter(([p])=>p.on),benched:going.filter(([p])=>!p.on).map(([p])=>p),absent:[...found].filter(([,s])=>s===-1).map(([p])=>p),unknown,hasTeams:going.some(([,s])=>s===0||s===1)}
 }
 // Splits players into two even sides: equal numbers, similar ability, each position shared out.
 function balance(list,fixed=[[],[]],random=Math.random){
@@ -120,7 +122,7 @@ function manOfMatch(teams,stats){
   return best
 }
 const byScorer=(goals,s)=>{const m=new Map();goals.filter(g=>g.side===s).forEach(g=>m.set(g.name,[...(m.get(g.name)||[]),g.at]));return [...m]}
-async function drawCard({teams,stats,goals,names}){
+async function drawCard({teams,stats,goals,names,crests=['green.svg','red.svg'],wager=''}){
   await loadCardFont()
   const c=document.createElement('canvas'),W=c.width=1080,H=c.height=1350,g=c.getContext('2d'),GREEN='#17382a',RED='#6e0f1d',BONE='#f2ecdf',DIM='#f2ecdfb8'
   const font=(size,bold)=>g.font=(bold?800:600)+' '+size+'px "Pretendard Card",-apple-system,"Apple SD Gothic Neo",sans-serif'
@@ -128,13 +130,13 @@ async function drawCard({teams,stats,goals,names}){
   g.textBaseline='alphabetic';g.fillStyle=GREEN;g.fillRect(0,0,W,H)
   text('JALAPEÑO FC FM27',64,96,34,{bold:true});const d=new Date();text(d.getFullYear()+'. '+(d.getMonth()+1)+'. '+d.getDate()+'.',W-64,96,30,{align:'right',color:DIM})
   g.strokeStyle='#f2ecdf40';g.lineWidth=3;g.beginPath();g.moveTo(64,132);g.lineTo(W-64,132);g.stroke()
-  const crest=await Promise.all(['green.svg','red.svg'].map(s=>loadImage(s).catch(()=>null)))
-  crest.forEach((i,s)=>{const x=s?W-64-190:64;if(i)g.drawImage(i,x,190,190,190);text(names[s],x+95,432,34,{bold:true,align:'center'})})
+  const crest=await Promise.all(crests.map(s=>loadImage(s).catch(()=>null)))
+  crest.forEach((i,s)=>{const x=s?W-64-190:64;if(i)g.drawImage(i,x,190,190,190);text(names[s],x+95,432,34,{bold:true,align:'center',max:220})})
   text(stats[0].goals+' : '+stats[1].goals,W/2,346,190,{bold:true,align:'center',max:560})
-  text(stats[0].goals===stats[1].goals?'무승부':names[stats[0].goals>stats[1].goals?0:1]+' 승리',W/2,432,34,{align:'center',color:DIM})
+  text(stats[0].goals===stats[1].goals?'무승부':names[stats[0].goals>stats[1].goals?0:1]+' 승리',W/2,432,34,{align:'center',color:DIM});if(wager)text(wager,W/2,478,27,{align:'center',max:620})
   // scorers
   const lists=[0,1].map(s=>byScorer(goals,s)),rows=Math.min(5,Math.max(1,lists[0].length,lists[1].length))
-  g.beginPath();g.moveTo(64,484);g.lineTo(W-64,484);g.stroke()
+  const under=wager?504:484;g.beginPath();g.moveTo(64,under);g.lineTo(W-64,under);g.stroke()
   lists.forEach((l,s)=>{
     const x=s?W-64:64,align=s?'right':'left'
     if(!l.length)text('득점 없음',x,552,32,{align,color:DIM})
