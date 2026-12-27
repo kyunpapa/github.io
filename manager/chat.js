@@ -128,7 +128,7 @@ function chatFacts(c){
   return f
 }
 // Kept with the result, so a talk with the players afterwards does not rewrite what was said.
-const chatOf=c=>c.last.chat??=chatFor(c)
+const chatOf=c=>c.last.chat??=c.last.cup?.world&&typeof worldChat==='function'?worldChat(c):chatFor(c)
 function chatFor(c){
   const l=c.last,r=seeded(c.id+'t'+c.season+'-'+c.results.length+dayTag(c)),f=chatFacts(c),come=c.day.come,m=l.mom&&l.mom.side===0&&member(l.mom.name)?l.mom.name:null,tipsy=tipsyNames(c),said=new Set([COACH]),heard=new Set(c.heard||[]),fresh=[]
   const hired=(l.mercs||[]).find(x=>x.g)||l.mercs?.[0]||hiresOf(c).find(x=>x.state==='gone'),guest=hired&&mercOf(hired.id),scorers=[...new Set(l.goals.filter(g=>g.side===0&&member(g.name)).map(g=>g.name))],off=c.day.out.filter(o=>!o.hurt&&o.name!==COACH).map(o=>o.name),hot=tipsy.find(n=>scorers.includes(n))||tipsy[0],lines=[]

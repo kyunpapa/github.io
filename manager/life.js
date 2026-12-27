@@ -22,7 +22,7 @@ function guestsFor(c,r=Math.random){
 function voteOf(c){
   const come=c.day.come.length,rest=c.day.out.filter(o=>!o.hurt).length,quiet=Math.round(rest*.35),g=c.day.guests||{n:0,free:false,fee:0},gr=groundOf(c),sky=weatherOf(c)
   const lines=[]
-  if(come>18)lines.push('18명이 넘어 게스트는 받지 않습니다.');else if(g.n)lines.push('게스트 '+g.n+'명이 함께합니다. '+(g.free?(come<12?'12명이 안 돼서':'3월 봄맞이라')+' 게스트비는 무료입니다.':'게스트비는 '+g.fee+'만원입니다.'))
+  if(come>18)lines.push('18명이 넘어 게스트는 받지 않습니다.');else if(g.n)lines.push('게스트 '+g.n+'명이 같이 운동합니다. 멤버 지인이라 경기에는 안 나옵니다. '+(g.free?(come<12?'12명이 안 돼서':'3월 봄맞이라')+' 게스트비는 무료입니다.':'게스트비는 '+g.fee+'만원입니다.'))
   if(!c.league&&sky.rain&&!gr.inside)lines.push(sky.text+' 예보로 투표를 일찍 마감했습니다. 우천 취소는 없습니다.')
   if(gr.planB)lines.push([t=>'플랜 A 시간을 못 잡아 '+t+'로 옮겼습니다.',t=>'이번 주 대관은 '+t+'입니다.',t=>'구장 예약이 밀려 '+t+'에 찹니다.'][(c.round+c.season)%3](hourText(hourOf(c))))
   return {come,no:rest-quiet,quiet,lines}
@@ -77,7 +77,7 @@ const OUTINGS=[
   {id:'recruit',name:'신규회원 모집',note:'한 시즌에 한 번',limit:'season',picks:[
     {t:'유니폼 비용 지원',cost:5,mood:.06,hype:8,join:1,say:['유니폼 비용을 일부 지원한다고 하니 바로 연락이 왔습니다.','{a} 선수가 회사 동기를 데려왔습니다. "축구 좀 했다"고 합니다.']},
     {t:'게스트로 먼저 초대',cost:0,mood:.04,hype:4,join:.5,say:['게스트로 와서 두 골을 넣고 갔습니다. 단톡방이 들썩였습니다.','{b} 선수의 지인이 구경만 하러 왔다가 조끼를 입었습니다.']}]}]
-const outingById=id=>OUTINGS.find(o=>o.id===id)
+const outingById=id=>OUTINGS.find(o=>o.id===id)||(typeof WORLD_OUTINGS!=='undefined'?WORLD_OUTINGS.find(o=>o.id===id):undefined)
 const isCold=c=>[10,11,0,1,2].includes(dateOf(c).getMonth())
 const pickName=(c,p)=>p.cold&&isCold(c)?p.cold:p.t
 // Why something cannot be done today, or an empty string.

@@ -239,7 +239,8 @@ function roomSupper(c){
   addTalk(c,list.map(m=>({i:0,n:m.name,x:m.text,t:base+(m.m??hourOf(c)*60+190),l:m.left,e:g.key})));g.now=Math.max(g.now,base+list.at(-1).m+3)
 }
 function roomEnd(c){
-  const g=roomOf(c),r=roomLuck(c,'end');closeOpen(c,r);const day=Math.max(dayAt(g.now)+3,minuteOf(new Date(yearOf(c.season),11,27))/DAY|0);moveOnTo(c,day*DAY-5)
+  const g=roomOf(c),r=roomLuck(c,'end');closeOpen(c,r);// Champions of the first division have a plane to catch before the year is out, so the season is talked over at once.
+  const abroad=c.verdict?.kind==='champion'&&c.verdict.league===2&&!!c.world?.owed,day=abroad?dayAt(g.now)+2:Math.max(dayAt(g.now)+3,minuteOf(new Date(yearOf(c.season),11,27))/DAY|0);moveOnTo(c,day*DAY-5)
   const now=day*DAY+20*60,kinds=['eAwards',{up:'eUp',champion:'eChamp',down:'eDown',stay:'eStay'}[c.verdict?.kind],...mix(['eEssay','eDues'],r).slice(0,1),'eVote'].filter(Boolean)
   kinds.forEach((id,i)=>{const t=day*DAY+12*60+i*95+Math.floor(r()*40),e=BOOK.find(x=>x.id===id),talk=tryTalk(c,e,roomFacts(c,'end',t,r),r);if(talk){g.now=Math.max(g.now,t-1);putTalk(c,talk,t,now,r)}})
   g.now=now;g.pin=null;trimRoom(c)
@@ -253,6 +254,8 @@ function roomSponsor(c,id){const g=roomOf(c),r=seeded(c.id+'sp'+id+c.season);if(
 const roomPeace=(c,i)=>{const g=roomOf(c);if(i.who.length>1)g.mem.peace={who:i.who,k:g.mem.k}}
 ONSTEP.push((c,what,x)=>{
   if(!c.gc){const g=roomOf(c);if(!(g.fresh&&what==='day'))return}
+  // Abroad the room has other things to talk about (worldtalk.js).
+  if(onWorld(c)||what==='home'){if(typeof worldRoom==='function')worldRoom(c,what);return}
   ({day:roomDay,ready:roomReady,supper:roomSupper,end:roomEnd,term:roomVote})[what]?.(c);if(what==='event')roomEvent(c,x);if(what==='sponsor')roomSponsor(c,x);if(what==='match')roomMatch(c,x);if(what==='peace')roomPeace(c,x);if(what==='drill')roomOf(c).drill={id:x}})
 
 /* ---------- what is remembered ----------

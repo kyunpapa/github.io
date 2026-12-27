@@ -125,6 +125,7 @@ function foePick(c,when,n,r=Math.random){
 }
 /* ---------- the clock ---------- */
 ONSTEP.push((c,what)=>{
+  if(onWorld(c))return
   if(what==='ready'&&c.phase==='ready')rivalBefore(c)
   if(what==='match'){
     const l=c.last,id=l.vs,f=foeOf(c,id),v=f.v,gap=l.score[0]-l.score[1],hurt=c.day.out.some(o=>o.fresh);f.n++

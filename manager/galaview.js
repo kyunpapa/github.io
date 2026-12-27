@@ -12,7 +12,7 @@ function oddsPage(box){
 const oddToday=c=>{const l=c.odd?.s===c.season?c.odd.today:[];return l.length?card('오늘의 비공식 기록','<ul class="oddNews">'+l.map(x=>'<li><i aria-hidden="true">'+oddById(x.k).icon+'</i><p><b>'+x.n+'</b> '+esc(x.t)+'</p></li>').join('')+'</ul><a class="more" href="#odds">비공식 기록실</a>'):''}
 const oddMine=(c,n)=>{const l=ODDS.map(a=>[a,oddValue(c,a.id,n)]).filter(x=>x[1]>0);return l.length?card('비공식 기록',facts(l.map(([a])=>{const first=oddList(c,a.id)[0]?.n===n;return pair(a.icon+' '+a.name,oddText(c,a.id,n)+(first?'<em class="firstTag">1위</em>':''))}))):''}
 /* ---------- the evening ---------- */
-const SEASONEND=c=>galaOpen(c)?'<a class="second" href="#term">연임 투표로</a><a class="primary" id="onward" href="#gala">송년회 시상식 열기</a>':''
+const SEASONEND=c=>galaOpen(c)?'<a class="second" href="#'+(worldOwed(c)?'worldletter">시상식 건너뛰기':'term">연임 투표로')+'</a><a class="primary" id="onward" href="#gala">송년회 시상식 열기</a>':''
 function galaCard(c){
   const g=galaOf(c);if(!g)return '';if(galaOpen(c))return '<section class="cardbox galaDoor"><small>12월, 할라피뇨 FC 송년회</small><h2>비공식 시상식</h2><p>'+g.list.length+'개의 상이 봉투에 들어 있습니다. 누가 받을지 맞혀 보세요.</p><p class="galaIcons" aria-hidden="true">'+g.list.map(a=>'<i>'+oddById(a.id).icon+'</i>').join('')+'</p></section>'
   const w=grandOf(g);return card('송년회 시상식','<p class="lede">'+(w.k>1?w.n+' 선수가 '+w.k+'관왕입니다.':g.list.length+'개 상의 주인이 모두 달랐습니다.')+'</p><a class="more" href="#gala">'+seasonName(g.s)+' 명예의 전당</a>')
@@ -51,6 +51,6 @@ function famePage(box,c,g){
     +'<ul class="fame">'+g.list.map(a=>{const o=oddById(a.id),[p,v]=a.top[0];return '<li>'+photo(member(p))+'<i aria-hidden="true">'+o.icon+'</i><small>'+o.name+'</small><b>'+p+'</b><span>'+v+'</span></li>'}).join('')+'</ul>'
     +(now&&g.said.some(Boolean)?card('','<p class="lede">'+n+'명 중 '+g.hits+'명을 맞혔습니다.</p><p>'+(g.hits>7?'선수단이 조금 무서워합니다. 신임이 올랐습니다.':g.hits>2?'선수들을 꽤 잘 알고 계십니다. 신임이 조금 올랐습니다.':'내년에는 단톡방을 조금 더 자주 보시면 좋겠습니다.')+'</p>'):'')
     +(now&&c.awards?.length?card('특전 시상','<ul class="awards">'+c.awards.map(a=>'<li>'+photo(member(a.who))+'<div><small>'+a.name+'</small><b>'+a.who+'</b><span>특전: '+a.gift+'</span></div><strong>'+a.v+'</strong></li>').join('')+'</ul>'):'')
-    +(now&&!c.term?.votes?'<div class="foot dock low"><a class="primary" href="#term">연임 투표 준비하기</a></div>':tabbar('menu'))
+    +(now&&!c.term?.votes?'<div class="foot dock low">'+(worldOwed(c)?'<a class="primary" href="#worldletter">시즌 마무리하기</a>':'<a class="primary" href="#term">연임 투표 준비하기</a>')+'</div>':tabbar('menu'))
 }
 Object.assign(PAGES,{odds:oddsPage,gala:galaPage});CAREER_PAGES.push('odds','gala')

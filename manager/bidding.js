@@ -23,7 +23,7 @@ const sideName=id=>clubOf(id).short
 const FAME=[[0,1,.75,.3],[0,.6,1,.7],[0,.3,1,1.2]]
 // Decided the evening before, the same however often the page is opened: {club, id, state: after | signed | lost | gone, max}.
 function huntOf(c){
-  const d=c.day;if(!d||c.phase==='end')return null
+  const d=c.day;if(!d||c.phase==='end'||onWorld(c))return null
   if(d.hunt!==undefined)return d.hunt
   const r=seeded(mercDay(c)+'hunt'),club=rivalOf(c),big=bigNight(c);d.hunt=null
   // Nobody is after anyone on the very first night: one thing at a time.

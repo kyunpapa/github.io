@@ -104,6 +104,7 @@ function coachOrders(c){
 }
 // What a rival is told follows how the club plays, plus a habit or two of its own.
 function ordersOf(id){
+  if(clubOf(id)?.way)return {...clubOf(id).way.orders}
   const r=seeded(id+'orders'),o={...[{},{press:1},{keeper:1,tempo:1},{tempo:-1,keeper:-1}][clubOf(id).play]};if(r()<.5)o.width=r()<.6?1:-1
   o.set=pickOne([0,'short','far','cut'],r);o.side=pickOne([0,0,'left','mid','right'],r);if(r()<.3)o.finish=1;if(typeof hasHabit==='function'){if(hasHabit(id,'rough')){o.tackle=1;o.press=1}else if(hasHabit(id,'fair'))o.tackle=-1}return o
 }

@@ -1,4 +1,6 @@
 // 3D stadium. Colours come from the club crest: deep green, deep red, gold and white.
+// What the big screen says above the score: the round and the half, not the seconds, so it is painted a handful of times a match.
+const screenLine=()=>typeof tie!=='undefined'&&tie&&onWorld(tie.c)?WORLD_STAGES[tie.c.cupDay.stage]+(so?', 승부차기':k===TOTAL?', 경기 종료':half?', 휴식':k?', '+legName():''):''
 function arena(field){
  const T=THREE,scene=new T.Scene(),camera=new T.PerspectiveCamera(34,1.57,.1,180),renderer=new T.WebGLRenderer({antialias:true})
  const crisp=matchMedia('(pointer:fine)').matches
@@ -70,6 +72,7 @@ function arena(field){
  }
  const outcome=live.result
  if(live.all[0].d)venue.turn(live.all[0].d<0)
+ if(live.stats&&venue.size[0]===3)venue.screen({a:live.stats[0].goals,b:live.stats[1].goals,names:['할라피뇨',kits[1].word],crests:[kits[0].seal||'crests/jalapeno.svg',kits[1].crest],line:screenLine()})
  if(live.stats&&!venue.size[0])venue.score(live.stats[0].goals,live.stats[1].goals,[kits[1].bib?'그린':'할라피뇨',kits[1].bib?'레드':kits[1].word])
  venue.tick(now,outcome?.kind==='goal'&&live.elapsed-outcome.at<6||live.party)
  for(const {s,mesh,thread} of nets){
@@ -299,6 +302,6 @@ function arena(field){
  resize()
  return {draw,set cam(v){cam=v;previous=0},get cam(){return cam},set routes(v){routes=v},set raise(v){raise=v},set aside(v){aside=v},
   set kits(v){kits[0]=v[0];kits[1]=v[1];venue.colours(kits[0].shirt,kits[1].bib||kits[1].shirt)},
-  set ads(v){venue.hang(v)},set gate(v){venue.gate(...v)},get gate(){return venue.size},set thunder(fn){venue.thunder=fn},set place(v){venue.go(v)},get place(){return venue.place},get info(){return renderer.info.render},get parts(){return {camera,renderer,scene,players}},
+  set ads(v){venue.hang(v)},set gate(v){venue.gate(...v)},get gate(){return venue.size},set thunder(fn){venue.thunder=fn},set place(v){venue.go(v)},get place(){return venue.place},get info(){return renderer.info.render},get memory(){return {...renderer.info.memory}},get parts(){return {camera,renderer,scene,players}},
   set enabled(v){enabled=v;renderer.domElement.hidden=!v;players.forEach(p=>p.label.hidden=true);if(v)resize()}}
 }

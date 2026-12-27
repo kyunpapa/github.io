@@ -22,11 +22,12 @@ function pressing(e){
   const r=e.result;if(r&&['save','post','bar','block'].includes(r.kind)&&e.elapsed-r.at<1.4)return true
   const s=e.attack,p=e.all[s*6];return !!p&&e.ball.x*p.d>9
 }
-/* One match clock: base is the length of a half on paper, mid and end are where the halves really end. */
+/* One match clock: base is the length of a half on paper, mid and end are where the halves really end.
+   In a knock-out match at the world championship extend() adds two short halves (parts 2 and 3) with no time added to them; x0 and x1 are where they begin and where they change ends. */
 function newClock(minutes,ticks){
   const base=minutes*ticks,c={base,mid:base,end:2*base,part:0,lost:{},min:-1,mins:[0,0],why:'',held:0,more:0}
   // Where the half on paper is over, and where it will be over.
-  const paper=()=>c.part?c.mid+base:base,over=()=>c.part?c.end:c.mid,push=n=>{if(c.part)c.end+=n;else{c.mid+=n;c.end+=n}}
+  const paper=()=>c.part>1?-1:c.part?c.mid+base:base,over=()=>c.part===2?c.x1:c.part?c.end:c.mid,push=n=>{if(c.part===2){c.x1+=n;c.end+=n}else if(c.part)c.end+=n;else{c.mid+=n;c.end+=n}}
   return Object.assign(c,{
     paper,over,
     /* After every tick t: 'board' when the time to add is announced, 'wait' when he starts to wait for an attack, 'over' when the half is done. */
@@ -36,16 +37,17 @@ function newClock(minutes,ticks){
       return said
     },
     // A goal with the board already up buys a little more, twice at most.
-    goal(){lose(c.lost,'goal');if(c.min>0&&c.more<2){c.more++;push(ADDED.goal*8);return true}return false},
-    turn(){c.part=1;c.min=-1;c.lost={};c.held=c.more=0},
-    // '07:12', or '15+2' in added time.
+    goal(){if(c.part>1)return false;lose(c.lost,'goal');if(c.min>0&&c.more<2){c.more++;push(ADDED.goal*8);return true}return false},
+    turn(){c.part++;c.min=-1;c.lost={};c.held=c.more=0},
+    extend(){c.xt=Math.max(2,Math.round(minutes/4));c.x0=c.end;c.x1=c.end+c.xt*ticks;c.end=c.x1+c.xt*ticks},
+    // '07:12', or '15+2' in added time. Extra time counts on from the full ninety, or from whatever counts as ninety here.
     at(t){
-      const mm=s=>{s=Math.floor(s/8);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},second=c.part&&t>=c.mid,u=second?t-c.mid+base:t,line=second?2*base:base
+      const mm=s=>{s=Math.floor(s/8);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};if(c.x0!==undefined&&t>c.x0)return mm(t>c.x1?2*base+c.xt*ticks+t-c.x1:2*base+Math.min(c.xt*ticks,t-c.x0));const second=c.part&&t>=c.mid,u=second?t-c.mid+base:t,line=second?2*base:base
       return u>line?minutes*(second?2:1)+'+'+Math.ceil((u-line)/ticks):mm(u)
     },
     // What the scoreboard says.
     face(t){
-      const mm=s=>{s=Math.floor(s/8);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},word=c.part?'후반 ':'전반 '
+      const mm=s=>{s=Math.floor(s/8);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},word=['전반 ','후반 ','연장 전반 ','연장 후반 '][c.part];if(c.part>1)return word+mm(Math.max(0,over()-t))+' 남음'
       return c.min>=0&&t>=paper()?word+'추가 '+mm(t-paper()).replace(/^0/,'')+(c.min?' / '+c.min+'분':''):word+mm(paper()-t)+' 남음'
     }
   })

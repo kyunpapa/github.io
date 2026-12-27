@@ -30,7 +30,7 @@ const FAMILY=[
   {of:'husband',t:'{a} 선수가 오늘이 결혼기념일인 걸 방금 알았습니다.',c:[['다 같이 꽃집을 찾는다','calm','꽃은 구했습니다. 모두 자기 일처럼 안도했습니다.'],['골 넣고 영상을 보내라고 한다','star','{a} 선수가 오늘 꼭 넣어야 한답니다. 이유는 다들 압니다.']]},
   {of:'husband',t:'유부남들이 벤치에 모여 회의를 합니다. 의장은 {a} 선수입니다.',at:0,c:[['회의에 참석한다','lift','안건은 "다음 주에도 나오는 법"이었습니다. 박수가 나왔습니다.'],['몸이나 풀라고 한다','run','{a}, {b} 선수가 전력으로 뛰었습니다. 뛸 때가 제일 자유롭답니다.']]}]
 const FIRST_FAMILY=EVENTS.length;EVENTS.push(...FAMILY)
-const familyHere=(c,e)=>!e.of?c.day.come:c.day.come.filter(n=>(Array.isArray(e.of)?e.of:e.of==='dad'?DADS:HUSBANDS).includes(n))
+const familyHere=(c,e)=>e.pair&&!e.pair.every(n=>c.day.come.includes(n))?[]:!e.of?c.day.come:c.day.come.filter(n=>(Array.isArray(e.of)?e.of:e.of==='dad'?DADS:HUSBANDS).includes(n))
 // H is a husband, F a father; both have to be on the pitch today.
 TALK.push(
   ['cup',[['a','내일 출근인 사람 손'],['b','✋'],['d','✋'],['a','회사도 컵대회면 좋겠다. 지면 집에 가게']]],

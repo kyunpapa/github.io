@@ -16,6 +16,7 @@ const AT_KEYS=['fin','lng','pas','tch','dri','tck','mar','mov','vis','pst','dec'
 const LEAN={공격:{fin:2.4,mov:2,dri:1,tck:-3,mar:-3,pst:-1.5},미드:{pas:1.2,vis:1,sta:.8},수비:{tck:2.4,mar:2.4,pst:2,fin:-2.6,lng:-1}}
 const SURNAME='김이박최정강조윤장임한오서신권황안송류홍',GIVEN='민준 서준 도윤 예준 시우 하준 지호 준서 건우 현우 지훈 우진 선우 연우 정우 승현 준혁 지환 태윤 재현 성민 동현 영재 태민 상훈 기태 용수 병철 길동 대식'.split(' ')
 function rivalSquad(club){
+  if(club.men)return worldSquad(club)
   const r=seeded(club.id),names=club.squad.split(' '),taken=new Set(PLAYERS.map(p=>p.name).concat(names));let no=1
   while(names.length<9){const n=pickOne([...SURNAME],r)+pickOne(GIVEN,r);if(!taken.has(n)){taken.add(n);names.push(n)}}
   const spots=['수비','수비','미드','미드','공격','수비','미드','공격','공격']
@@ -67,7 +68,7 @@ function ready(c){
   // A season was once half a year with a name of its own.
   const year=t=>typeof t==='string'?t.replace(/(20\d\d) (Summer|Winter) 시즌/g,(_,y,h)=>2026+(y-2027)*2+(h==='Winter'?2:1)+' 시즌'):t
   c.news.forEach(n=>n.text=year(n.text));for(const k in c.done||{})c.done[k]=year(c.done[k])
-  lifeReady(c)
+  lifeReady(c);if(typeof worldReady==='function'&&c.phase)worldReady(c)
   // A career from before potential: draw it once, and always the same way for that save.
   if(!c.pot)drawPotentials(c,seeded(c.id+'pot'))
   // A career begun on the first ability scale: the same ceilings and past years, told on the new one.
@@ -100,6 +101,7 @@ const INJURIES=[['발목 염좌',2],['햄스트링 통증',2],['종아리 뭉침
 // If an injury empties a position, someone who stayed home gets a phone call.
 function cover(c,pos){
   if(c.day.come.some(n=>member(n).pos===pos))return
+  if(onWorld(c)){const n=tourCall(c,n=>member(n).pos===pos);if(n){c.day.out=c.day.out.filter(x=>x.name!==n);c.day.come.push(n);c.day.cond[n]=2}return}
   const o=c.day.out.find(o=>!c.hurt[o.name]&&!o.banned&&member(o.name).pos===pos);if(!o)return
   c.day.out=c.day.out.filter(x=>x!==o);c.day.come.push(o.name);c.day.cond[o.name]=2;tell(c,coachName+'가 '+o.name+' 선수를 급히 불렀습니다.')
 }
@@ -132,7 +134,7 @@ function openDay(c,r=Math.random){
   const why=excusesFor(out,r,c.cupDay?MIDWEEK:[])
   c.day={come,out:[...out.map((name,i)=>({name,why:sulking(c,name)?'"생각할 시간이 필요합니다"':why[name]})),...Object.entries(c.hurt).map(([name,h])=>({name,why:h.what+', '+h.n+'라운드',hurt:true})),...barred.filter(n=>!c.hurt[n]).map(name=>({name,why:c.ban[name].why+', 이번 경기 출전 정지',hurt:true,banned:true}))],cond:Object.fromEntries(come.map(n=>[n,drawCondition(r)])),mood:0,moods:{},note:''}
   c.day.guests=guestsFor(c,r)
-  const seenOf=c.seen??=[],list=EVENTS.map((e,i)=>i).filter(i=>(i<FIRST_HANGOVER||i>=FIRST_FAMILY&&familyHere(c,EVENTS[i]).length)&&i!==c.lastEvent&&(EVENTS[i].at===undefined||EVENTS[i].at===c.league)&&!seenOf.includes(i)),i=pickOne(list,r),lead=EVENTS[i].of?mix(familyHere(c,EVENTS[i]),r)[0]:null,[a,b]=lead?[lead,mix(come.filter(n=>n!==lead),r)[0]]:mix(come,r)
+  const seenOf=c.seen??=[],list=EVENTS.map((e,i)=>i).filter(i=>(i<FIRST_HANGOVER||i>=FIRST_FAMILY&&familyHere(c,EVENTS[i]).length)&&i!==c.lastEvent&&(EVENTS[i].at===undefined||EVENTS[i].at===c.league)&&!seenOf.includes(i)),i=pickOne(list,r),lead=EVENTS[i].of?mix(familyHere(c,EVENTS[i]),r)[0]:null,[a,b]=lead?[lead,EVENTS[i].pair?.[1]||mix(come.filter(n=>n!==lead),r)[0]]:mix(come,r)
   c.event={i,a,b,x:typeof flakeOf==='function'&&flakeOf(EVENTS[i],out,r)||pickOne(out,r)||null};c.lastEvent=i;c.seen=[...seenOf,i].slice(-9);c.phase='event';lastNight(c,r);noteVibe(c);stepped(c,'day')
 }
 /* Something happens before every match. Each answer gives and takes. {a} and {b} came today, {x} did not, {vs} is the opponent. */
@@ -172,8 +174,9 @@ const EVENTS=[
 ]
 const fill=(c,t)=>t.replace(/\{(\w+)\}/g,(_,k)=>k==='vs'?clubName(rivalOf(c)):c.event[k])
 // An event that needs an absentee is swapped when everyone came.
-function eventOf(c){if(EVENTS[c.event.i].need==='x'&&!c.event.x)c.event.i=1;const e=EVENTS[c.event.i];return {text:fill(c,e.t),choices:e.c.map(x=>fill(c,x[0]))}}
+function eventOf(c){if(c.event.wfcc)return worldEventOf(c);if(EVENTS[c.event.i].need==='x'&&!c.event.x)c.event.i=1;const e=EVENTS[c.event.i];return {text:fill(c,e.t),choices:e.c.map(x=>fill(c,x[0]))}}
 function answerEvent(c,n,r=Math.random){
+  if(c.event.wfcc)return answerWorld(c,n,r)
   const [,act,text]=EVENTS[c.event.i].c[n],d=c.day,{a,b,x}=c.event,tire=by=>d.come.forEach(p=>c.fit[p]=limit(fitOf(c,p)+by,30,100)),luck=sober(c,act,r),say=fill(c,luck||text)
   const join=(name,fit)=>{d.out=d.out.filter(o=>o.name!==name);d.come.push(name);d.cond[name]=2;c.fit[name]=Math.min(fitOf(c,name),fit)}
   if(act==='bring')join(x,82)
@@ -269,11 +272,13 @@ const clockIn=at=>{const p=String(at).match(/^(\d+)\+(\d+)/),m=String(at).match(
 const firstHalfGoal=(g,brk)=>{const t=clockIn(g.at);return !!t&&(t.s<brk||!!t.plus&&t.s===brk)},lateGoal=(l,g)=>{const t=clockIn(g.at);return !!t&&!!l.brk&&(t.plus?t.s>l.brk:t.s>l.brk*1.74)}
 const halfOf=(goals,length)=>goals.reduce((t,g)=>{if(firstHalfGoal(g,length/16))t[g.side]++;return t},[0,0])
 // goals: [{name,side,at}] with side 0 for us. squad: our players as they finished, with energy and marks.
-function closeTie(c,{score,goals,squad,mom,style=c.plan.style,length=9600,saves,bench,extra},r=Math.random){
+function closeTie(c,{score,goals,squad,mom,style=c.plan.style,length=9600,saves,bench,extra,shots,cards,late},r=Math.random){
   if(c.bibs)settleBibs(c)
+  const abroad=onWorld(c),books=abroad?lockBooks(c):''
   const before=placeOf(c),[h,a]=ourTie(c),home=h===US,vs=home?a:h,learnt=[],sulk=[]
   let pens=null;const hard=typeof roughFoe==='function'?roughFoe(c):1
-  if((c.po||c.cupDay)&&score[0]===score[1])pens=shootOut(r,.74)
+  // shots: a shoot-out that has already been taken, kick by kick. Level in a group means level.
+  if(shots)pens=[...shots.score];else if((c.po||c.cupDay&&(!abroad||c.cupDay.stage>2))&&score[0]===score[1])pens=shootOut(r,.74)
   const big=limit(gapOf(c,vs),0,1.5),won=score[0]>score[1]?.1+.06*big:score[0]<score[1]?-.1+.05*big:.04*big,ranked=[...squad].sort((a,b)=>b.ca-a.ca).map(p=>p.name)
   c.know=c.know.map((v,i)=>Math.round(limit(i===style?v+6*(1+.25*staffOf(c,'analyst')):v-1,10,100)))
   for(const p of squad){
@@ -295,9 +300,9 @@ function closeTie(c,{score,goals,squad,mom,style=c.plan.style,length=9600,saves,
   goals.filter(g=>g.side===0&&member(g.name)).forEach(g=>statOf(c,g.name).g++)
   c.day.out.forEach(o=>c.fit[o.name]=Math.min(100,fitOf(c,o.name)+30))
   goals.filter(g=>g.side===0&&member(g.name)).forEach(g=>c.goals[g.name]=(c.goals[g.name]||0)+1)
-  c.last={vs,home,score,pens,goals,mom,learnt,po:!!c.po,before,after:before,others:[],cards:bookIn(c,squad),half:halfOf(goals,length),brk:length/16,...(saves?{saves}:{}),...(bench?.length?{bench}:{}),...(extra?.some(Boolean)?{extra:[...extra]}:{}),wasFoe:c.foes?.[vs]?.v||0,sat:c.day.come.filter(n=>!((squad.find(p=>p.name===n)?.minutes||0)>0))}
+  c.last={vs,home,score,pens,goals,mom,learnt,po:!!c.po,before,after:before,others:[],cards:bookIn(c,squad),half:halfOf(goals,length),brk:length/16,...(saves?{saves}:{}),...(bench?.length?{bench}:{}),...(extra?.some(Boolean)?{extra:[...extra]}:{}),...(shots?{shots:shots.list}:{}),...(late?{late:true}:{}),wasFoe:c.foes?.[vs]?.v||0,sat:c.day.come.filter(n=>!((squad.find(p=>p.name===n)?.minutes||0)>0))}
   if(goals.some(g=>g.side===0&&tipsyNames(c).includes(g.name)))c.boozed=(c.boozed||0)+1
-  if(c.cupDay){const n=closeCup(c,score,pens,r);c.last.cup=n.cup;c.last.others=n.day.filter(m=>!m.includes(US))}
+  if(c.cupDay){const n=abroad?closeWorld(c,score,pens,cards,late):closeCup(c,score,pens,r);c.last.cup=n.cup;c.last.others=abroad?n.day.filter(m=>m.h!==US&&m.a!==US).map(m=>[m.h,m.a,m.x,m.y,m.pens||null]):n.day.filter(m=>!m.includes(US))}
   else if(c.po){c.po.won=pens?pens[0]>pens[1]:score[0]>score[1]}
   else{
     const day=c.days[c.round].map(m=>{
@@ -306,11 +311,12 @@ function closeTie(c,{score,goals,squad,mom,style=c.plan.style,length=9600,saves,
     })
     c.results.push(day);c.last.others=day.filter(m=>!m.includes(US));c.last.after=placeOf(c)
   }
-  if(sulk.length&&(r()>.65||!raise(c,'bench',[sulk[0]],r)))tell(c,sulk.slice(0,2).join(', ')+(sulk.length>2?' 외 '+(sulk.length-2)+'명':'')+' 선수가 출전 시간에 불만이 있습니다. 면담해 보세요.','bad')
-  mercsAfter(c,squad,length);noteDay(c,squad,r);settle(c,squad);stir(c,squad,length,r);c.phase='result';stepped(c,'match',squad);return c.last
+  if(sulk.length&&!abroad&&(r()>.65||!raise(c,'bench',[sulk[0]],r)))tell(c,sulk.slice(0,2).join(', ')+(sulk.length>2?' 외 '+(sulk.length-2)+'명':'')+' 선수가 출전 시간에 불만이 있습니다. 면담해 보세요.','bad')
+  mercsAfter(c,squad,length);noteDay(c,squad,r);settle(c,squad);if(!abroad)stir(c,squad,length,r);c.phase='result';stepped(c,'match',squad);if(abroad)unlockBooks(c,books,squad);return c.last
 }
 // Where the season goes next once the result has been read.
 function moveOn(c,r=Math.random){
+  if(onWorld(c))return worldOn(c,r)
   if(typeof partySettle==='function')partySettle(c,r)
   if(c.po)return endSeason(c,c.po.won?'up':'stay')
   if(c.cupDay)c.cupDay=null;else c.round++
@@ -338,6 +344,11 @@ function nextSeason(c,r=Math.random){
   c.season++;openSeason(c,r)
 }
 // The strongest five for a shape, given today's condition and legs.
+// A man who was paid to come does not watch from the bench: he starts, in his own position if there is one.
+function hiredFirst(five,roles){
+  const i=five.findIndex(p=>p.merc&&p.rival);if(i<5)return five
+  const spots=roles.map((r,j)=>[five[j].ca-(r===five[i].pos?1000:0),j]).sort((a,b)=>a[0]-b[0]),j=spots[0][1];[five[i],five[j]]=[five[j],five[i]];return five
+}
 function bestFive(squad,roles,value){
   const rest=[...squad].sort((a,b)=>value(b)-value(a)),first=roles.map(role=>{const i=rest.findIndex(p=>p.pos===role);return i<0?null:rest.splice(i,1)[0]})
   return first.map(p=>p||rest.shift()).concat(rest)

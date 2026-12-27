@@ -1,7 +1,7 @@
 /* 모두의 풋살. A made-up futsal community that writes about the league, about us and about its own knees. Read only: it takes from the career and gives nothing back.
    Posts are written when the game's clock moves (a new match day, the morning of the match, the final whistle, the end of a season), are kept
    with the career as finished text, and are never written twice. What can be said is in feedbook.js. Rules only, no page code. */
-const {feedOf,feedNew,feedSeen,feedHot,feedLikes,feedAgo,feedMine,feedTop,feedFacts,FEED_KEEP}=(()=>{
+const {feedOf,feedNew,feedSeen,feedHot,feedLikes,feedAgo,feedMine,feedTop,feedFacts,feedAdd,FEED_KEEP}=(()=>{
   const FEED_KEEP=30,MIX={us:.3,league:.25,daily:.25,merc:.1,rumor:.1},HOUR=60,NIGHT=[60,7*60]
   /* ---------- what is true today ----------
      Every number in a post comes from here, and nothing is in here that did not happen. */
@@ -114,8 +114,12 @@ const {feedOf,feedNew,feedSeen,feedHot,feedLikes,feedAgo,feedMine,feedTop,feedFa
   const feedNew=c=>{const d=feedOf(c);return d.items.filter(m=>m.i>d.read).length}
   const feedSeen=c=>{const d=feedOf(c),was=d.read;d.read=d.seq;return was}
 
+  // Posts from another book, in the order they are handed over, under the same rules as all others.
+  function feedAdd(c,posts,f,slot,ts,r){const d=feedOf(c);for(const t of ts)for(const p of posts){const x=eligible(c,d,p,f,slot);if(x&&!(d.seq-(d.used[p.id]?.[0]??-99)<(p.rest||1))&&write(c,d,x,t,r))break}d.items.sort((x,y)=>x.t-y.t||x.i-y.i);d.items=d.items.slice(-FEED_KEEP)}
+
   /* ---------- the clock ---------- */
   ONSTEP.push((c,what,x)=>{
+    if(onWorld(c)||what==='home'){if(what==='match'&&x)c.last.few=null;if(typeof worldFeed==='function')worldFeed(c,what);return}
     if(!/^(day|ready|match|end|term)$/.test(what))return
     if(what==='match'&&x){const all=x.filter(p=>member(p.name)&&p.name!==COACH&&c.day.come.includes(p.name)).map(p=>Math.round((p.minutes||0)/480)).filter(m=>m<7);c.last.few=all.length?{m:Math.min(...all)}:null}
     const born=!c.feed,d=feedOf(c);if(born&&what==='day')return
@@ -142,5 +146,5 @@ const {feedOf,feedNew,feedSeen,feedHot,feedLikes,feedAgo,feedMine,feedTop,feedFa
   // The one line in the office: ours first, unless something else is far ahead.
   const feedTop=c=>{const l=feedHot(c),u=l.find(x=>x[0].us);return (u&&u[1]>l[0][1]*.3?u:l[0])?.[0]||null}
   const feedAgo=(c,t)=>{const m=Math.max(0,roomOf(c).now-t);if(m<1)return '방금';if(m<60)return m+'분 전';if(m<DAY)return Math.floor(m/60)+'시간 전';if(m<7*DAY)return Math.floor(m/DAY)+'일 전';const d=dateAt(t);return (d.getMonth()+1)+'월 '+d.getDate()+'일'}
-  return {feedOf,feedNew,feedSeen,feedHot,feedLikes,feedAgo,feedMine,feedTop,feedFacts,FEED_KEEP}
+  return {feedOf,feedNew,feedSeen,feedHot,feedLikes,feedAgo,feedMine,feedTop,feedFacts,feedAdd,FEED_KEEP}
 })()

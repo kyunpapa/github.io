@@ -64,13 +64,14 @@ const huddleFit=(q,kind,like)=>HUDDLE_FIT[like](q)*(HUDDLE_TWIST[kind]?.78:1)+(H
 /* ---------- what may be said today ---------- */
 // The first that fits is the one that matters most today. The one used last time steps back once.
 const HUDDLE_WHEN=[['final',x=>x.final],['decider',x=>x.decider],['playoff',x=>x.po],['streakL',x=>x.run<=-3],['rout',x=>x.rout],['derby',x=>x.derby],['vote',x=>x.vote],['avenge',x=>x.worst<=-3],['hurt',x=>x.hurt>2],['opener',x=>x.opener],['closer',x=>x.closer],['strong',x=>x.strong],['streakW',x=>x.run>2],['rematch',x=>!!x.met&&x.met[0]<x.met[1]],['weak',x=>x.weak],['merc',x=>x.merc>0],['dawn',x=>x.hour<9]]
-function huddleSpecial(c,x){const l=HUDDLE_WHEN.filter(([,f])=>f(x)).map(w=>w[0]);return l.length>1&&l[0]===c.huddles?.special&&!['final','decider','playoff'].includes(l[0])?l[1]:l[0]||null}
+function huddleSpecial(c,x){if(onWorld(c))return null;const l=HUDDLE_WHEN.filter(([,f])=>f(x)).map(w=>w[0]);return l.length>1&&l[0]===c.huddles?.special&&!['final','decider','playoff'].includes(l[0])?l[1]:l[0]||null}
 const huddleMemory=c=>c.huddles??={kinds:[],seen:{},beef:0,vs:{}}
 // Every line but the last few of its kind, drawn once per match and the same however often the page is opened.
 function huddleLine(c,kind,list,r){const seen=huddleMemory(c).seen[kind]||[],left=list.map((t,i)=>i).filter(i=>!seen.includes(i));return pickOne(left.length?left:list.map((t,i)=>i),r)}
 function huddleChoices(c,x=huddleDay(c)){
   const r=seeded(c.id+'huddle'+huddleKey(c)),out=Object.entries(HUDDLE_LINES).map(([k,b])=>{const i=huddleLine(c,k,b.lines,r);return {k,name:b.name,i,line:b.lines[i],like:k}})
-  const rare=r()<HUDDLE_RULES.rare?pickOne(Object.keys(HUDDLE_RARE),r):null,sp=rare?null:huddleSpecial(c,x)
+  if(onWorld(c)&&typeof worldHuddle==='function')out.push(...worldHuddle(c,r))
+  const rare=!onWorld(c)&&r()<HUDDLE_RULES.rare?pickOne(Object.keys(HUDDLE_RARE),r):null,sp=rare?null:huddleSpecial(c,x)
   if(rare||sp){const k=rare||sp,b=(rare?HUDDLE_RARE:HUDDLE_SPECIAL)[k],list=k==='opener'&&c.season===1?b.first:b.lines,i=huddleLine(c,k,list,r);out.push({k,name:b.name,i,line:list[i],like:b.like,star:true,rare:!!rare,mute:!!b.mute})}
   return out
 }

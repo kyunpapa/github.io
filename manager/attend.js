@@ -23,6 +23,7 @@ const rollBar=r=>'<div class="rollBar" role="img" aria-label="'+ROLL.map(([k,t])
 const turnoutWord=n=>n>15?'구장이 좁아 보입니다. 이런 날은 꼭 조끼가 모자랍니다.':n>12?'교체 인원까지 딱 좋습니다. 이런 날이 일 년에 몇 번 없습니다.':n>9?'돌아가며 쉬면 됩니다. 물론 아무도 먼저 안 나옵니다.':'화장실도 순서를 정해서 가야 합니다.'
 function attendPage(box){
   const c=career;if(!c.day){swapTo('office');return}
+  if(onWorld(c))return worldAttend(box)
   const r=rollOf(c),lines=voteOf(c).lines,sick=tipsyNames(c)
   if(sick.length)lines.unshift('어제 '+c.day.tipsy.where+'의 여파로 '+sick.join(', ')+' 선수가 숙취입니다.'+(c.day.tipsy.eased?' 해장은 했습니다.':''))
   box.innerHTML=inner('오늘의 출석','office','감독실')+card('',rollBar(r)+'<p class="rollSay">"'+turnoutWord(r.come.length)+'"<small>'+staffName('press')+'</small></p>'+lines.map(t=>'<p class="watchers">'+t+'</p>').join(''),'roll')
