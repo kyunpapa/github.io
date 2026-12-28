@@ -15,7 +15,7 @@ const chatterCache=new Map()
 function chattersOf(c){
   if(chatterCache.get('id')===c.id)return chatterCache.get('all')
   const out={},most=Math.max(...MEMBERS.map(p=>p.days)),rank=[...MEMBERS].sort((a,b)=>b.ca-a.ca).map(p=>p.name),own=typeof FOLKS==='undefined'?{}:FOLKS,names=MEMBERS.map(p=>p.name).filter(n=>!STAFF_CHAT[n]&&!own[n]),kinds=Object.keys(CHATTERS).filter(k=>!CHATTERS[k].own),spare=Object.values(own).map(x=>x[1])
-  const like=(n,k)=>seeded(c.id+n+k+'chat')()+(SUITS[temperOf(c,n)].includes(k)?.7:0)+(/flake|sleep/.test(k)?.8*(1-member(n).days/most):0)+(k==='ace'&&rank.indexOf(n)<8?.9:0)
+  const like=(n,k)=>seeded(c.id+n+k+'chat')()+(SUITS[temperOf(c,n)].includes(k)?.7:0)+(/flake|sleep/.test(k)?.8*(1-member(n).days/most):0)+(k==='ace'&&rank.indexOf(n)<8?.9:0)+(typeof CHAT_HABITS!=='undefined'&&CHAT_HABITS[n]?.includes(k)?2.4:0)
   // Every habit is in the room at least once, each with whoever suits it best.
   for(const k of mix(kinds.filter(k=>!Object.values(STAFF_CHAT).some(s=>s[0]===k)),seeded(c.id+'deal')).sort((a,b)=>spare.includes(a)-spare.includes(b))){const n=names.filter(n=>!out[n]).sort((a,b)=>like(b,k)-like(a,k))[0];if(n)out[n]=[k]}
   for(const n of names){const own=out[n]??=[[...kinds].sort((a,b)=>like(n,b)-like(n,a))[0]];own[1]=kinds.filter(k=>k!==own[0]&&!(/lurk|sleep|ace/.test(own[0])&&/hype|mood/.test(k))).sort((a,b)=>like(n,b)-like(n,a))[0]}
@@ -26,11 +26,11 @@ function chattersOf(c){
 }
 const chatterOf=(c,n)=>chattersOf(c)[n]||['sleep','lurk']
 // Three in ten write in the clipped way of the internet. The committee never does, and nobody does it to the manager.
-function voiceOf(c,n){const r=seeded(c.id+n+'voice'),clip=r()<.3&&!STAFF_CHAT[n]&&chatterOf(c,n)[0]!=='busan';return {clip,tail:pickOne(['','','~','~','!','..','ㅎㅎ','^^'],r),say:(CHATTERS[chatterOf(c,n)[0]].say*2+CHATTERS[chatterOf(c,n)[1]].say)/3}}
+function voiceOf(c,n){const r=seeded(c.id+n+'voice'),clip=r()<.3&&!STAFF_CHAT[n]&&chatterOf(c,n)[0]!=='busan';return {clip,tail:pickOne(['','','~','~','!','..','ㅎㅎ','^^'],r),say:typeof shareOf==='function'?shareOf(c,n):(CHATTERS[chatterOf(c,n)[0]].say*2+CHATTERS[chatterOf(c,n)[1]].say)/3}}
 const clipped=t=>t.replace(/([가-힣])니다(?=[.!?~\s]|$)/g,(m,s)=>{const k=s.charCodeAt(0)-44032;return s==='습'?'음':k%28===17?String.fromCharCode(s.charCodeAt(0)-1):m}).replace(/(이에요|예요)(?=[?.!]|$)/g,'임').replace(/(네|데|까|나|거든|잖아|지만)요(?=[?.!]|$)/g,'$1').replace(/죠(?=[?.!]|$)/g,'지').replace(/([했었았겠됐갔왔봤줬]어)요(?=[?.!]|$)/g,'$1')
 // way: 1 to an older man, -1 to a younger one (manners.js). Nobody is clipped with his elders.
 function inVoice(c,n,text,r,way=0){
-  if(!member(n)||n===COACH)return text
+  if(!member(n))return text;if(typeof voiceIn==='function'&&voiceIn(n))return accent(n,text,r,way);if(n===COACH)return text
   const v=voiceOf(c,n);if(v.clip&&!way&&!/감독님|부장님|팀장님|"|손님/.test(text))text=clipped(text)
   return v.tail&&way<1&&text.length>5&&text.length<30&&/[가-힣]$/.test(text)&&r()<.2?text+(/^[ㄱ-ㅎ^]/.test(v.tail)?' ':'')+v.tail:text
 }
@@ -96,27 +96,31 @@ function castTalk(c,e,f,r,given={},vars={}){
     if(cast[k])continue;const habit=e.by?.[k]
     let pool=f.pool.filter(n=>!busy.has(n)&&!(Object.values(cast).some(x=>feudingWith(c,x,n))));if(pool.length<2)pool=MEMBERS.map(p=>p.name).filter(n=>!busy.has(n))
     if(habit){const own=pool.filter(n=>chatterOf(c,n)[0]===habit),half=pool.filter(n=>chatterOf(c,n)[1]===habit);pool=own.length?own:half;if(!pool.length)return null}
-    const w=n=>(habit?1:voiceOf(c,n).say)*(STAFF_CHAT[n]?.55:1)*(recent.has(n)?.45:1)*(inTrouble(c,n)?.5:1)*(.2+r());cast[k]=pool.map(n=>[n,w(n)]).sort((a,b)=>b[1]-a[1])[0]?.[0];if(!cast[k])return null;busy.add(cast[k])
+    const w=n=>(habit?1:voiceOf(c,n).say)*(STAFF_CHAT[n]?.6:1)*(recent.has(n)?.45:1)*(inTrouble(c,n)?.5:1)*(.2+r());cast[k]=pool.map(n=>[n,w(n)]).sort((a,b)=>b[1]-a[1])[0]?.[0];if(!cast[k])return null;busy.add(cast[k])
   }
   return {e,v,line,cast,vars:{...plainFacts(f),...vars},picks}
 }
 const plainFacts=f=>Object.fromEntries(['lg','lv','nv','sky','cn','cn1','hn','rm','hh','hh2','hour','rn','cat','me','days','cash','pl'].filter(k=>f[k]!==undefined).map(k=>[k,f[k]]))
 const fillIn2=(t,cast,vars)=>t.replace(/\{(\w+)\}/g,(m,k)=>cast[k]??vars[k]??m)
 const nameOf=(k,cast)=>k==='K'?COACH:k==='L'?'이동현':k==='D'?'이도원':k==='S'?'김선엽':k[0]==='?'?k.slice(1):cast[k]
+// ^del, ^gap and the like. A smile such as ^_^ is part of what was written.
+const FLAG=/ \^(?![_^~0\[])(\S+)/g
 // Writes the lines into a list with times from t0 on, never later than `most`.
 function linesOf(c,text,cast,vars,t0,most,r,key,boss){
   const g=c.gc,out=[],parts=partsOf(text),who=parts.map(([k,s])=>k==='*'||s.includes(' ^del')?'':k==='me'?'me':nameOf(k,cast)),st={said:0};let t=t0,first=null,at=-1
   for(let [k,s] of parts){
     at++
-    const flags=[...s.matchAll(/ \^(\S+)/g)].map(m=>fillIn2(m[1],cast,vars));s=fillIn2(s.replace(/ \^\S+/g,'').replace(/\{(\w)!\}/g,(m,k)=>shoutName(cast[k])),cast,vars)
-    if(out.length)t+=flags.includes('gap')?45+Math.floor(r()*110):r()<.55?0:1+Math.floor(r()*3)
+    const flags=[...s.matchAll(FLAG)].map(m=>fillIn2(m[1],cast,vars));s=fillIn2(s.replace(FLAG,'').replace(/\{(\w)!\}/g,(m,k)=>shoutName(cast[k])),cast,vars)
+    if(out.length)t+=flags.includes('gap')?45+Math.floor(r()*110):out.at(-1).n===nameOf(k,cast)&&!out.at(-1).k||r()<.55?0:1+Math.floor(r()*3)
     const m={i:0,n:k==='*'||k==='me'?'':nameOf(k,cast),x:s,t:Math.min(t,most),l:12+Math.floor(r()*15),e:key}
     if(k==='*'){m.k='s';delete m.l}if(k==='me')m.me=1
     if(flags.includes('del')){m.k='d';delete m.l}if(flags.includes('re')&&first)m.r={n:first.n,x:first.x.slice(0,40)}
     const q=flags.find(x=>/\d$/.test(x));if(q)m.q=[[q.replace(/\d+$/,''),+q.match(/\d+$/)[0]]]
     if(/^[abdezyxLDS]$/.test(k)&&!m.k&&!flags.includes('raw')){
-      const prev=who.slice(0,at).findLast(n=>n&&n!==m.n),next=who.slice(at+1).find(n=>n&&n!==m.n),[x,way]=mind(m.n,m.x,{prev,next,boss:boss||prev==='me'||!prev&&next==='me'},r,st);m.x=/[LDS]/.test(k)?x:inVoice(c,m.n,x,r,way)}
+      const prev=who.slice(0,at).findLast(n=>n&&n!==m.n),next=who.slice(at+1).find(n=>n&&n!==m.n),[x,way]=mind(m.n,m.x,{prev,next,boss:boss||prev==='me'||!prev&&next==='me'},r,st);m.x=/[LDS]/.test(k)&&typeof voiceIn!=='function'?x:inVoice(c,m.n,x,r,way)}
+    else if(k==='K'&&!flags.includes('raw')&&typeof voiceIn==='function')m.x=accent(COACH,m.x,r)
     if(!first&&!m.k)first=m;out.push(m)
+    if(/^[abdezyxLDS]$/.test(k)&&!m.k&&!m.r&&!m.q&&typeof inPieces==='function'){const cut=inPieces(m.n,m.x,r);if(cut.length>1){m.x=cut[0];for(const x of cut.slice(1))out.push({...m,x})}}
   }
   return out
 }
@@ -125,7 +129,8 @@ const QUIPS2={w:['🔥','👍','ㅋㅋ'],l:['ㅠㅠ','🫂','👍'],sad:['ㅠㅠ
 function chimeIn(c,f,tone,cast,t,most,r,key,after){
   const g=c.gc,out=[],live=liveliness(c),n=(r()<.62*live?1:0)+(r()<.3*live?1:0),busy=new Set([COACH,...Object.values(cast)])
   for(let i=0;i<n;i++){
-    const who=f.pool.filter(x=>!busy.has(x)&&!Object.values(cast).some(y=>feudingWith(c,x,y))).map(x=>[x,voiceOf(c,x).say*(inTrouble(c,x)?.4:1)*(.2+r())]).sort((a,b)=>b[1]-a[1])[0]?.[0];if(!who)break;busy.add(who)
+    const who=f.pool.filter(x=>!busy.has(x)&&!Object.values(cast).some(y=>feudingWith(c,x,y))).map(x=>[x,voiceOf(c,x).say*(typeof voiceIn==='function'&&voiceIn(x)?voiceIn(x).reactionChance*1.4*(voiceIn(x).replyWeights[after]??1):1)*(inTrouble(c,x)?.4:1)*(.2+r())]).sort((a,b)=>b[1]-a[1])[0]?.[0];if(!who)break;busy.add(who)
+    if(typeof voiceIn==='function'&&voiceIn(who)&&r()<.78){t+=1+Math.floor(r()*6);out.push({i:0,n:who,x:reactionOf(who,{w:r()<.5?'joy':'laugh',l:'sad',sad:'sad',plan:'ok',food:r()<.5?'joy':'ok'}[tone]||(r()<.72?'laugh':'what'),r),t:Math.min(t,most),l:12+Math.floor(r()*15),e:key});continue}
     const type=chatterOf(c,who)[r()<.72?0:1],re=CHATTERS[type].re,line=mix(re[tone]||re.any,r).find(x=>!g.tags.includes(tagOf(x)))||null;if(!line)continue
     g.tags=[...g.tags,tagOf(line)].slice(-70);t+=1+Math.floor(r()*6);const [x,way]=mind(who,line,{prev:after},r);out.push({i:0,n:who,x:inVoice(c,who,x,r,way),t:Math.min(t,most),l:12+Math.floor(r()*15),e:key})
   }
@@ -171,6 +176,7 @@ function pickTalk(c,slot,t,r,{call=false,only}={}){
   if(/after|mid|three|eve/.test(slot)){const mem=RECALLS.filter(e=>e.at?here(e):slot!=='eve');for(const e of mem.filter(e=>e.must)){const x=tryTalk(c,e,f,r);if(x)return x}
     if(r()<.4)for(const e of mix(BOOK.filter(e=>e.hot&&here(e)),r)){const x=tryTalk(c,e,f,r);if(x)return x}
     if(r()<.2)for(const e of mix(mem,r)){const x=tryTalk(c,{...e,rest:3},f,r);if(x)return x}}
+  if(typeof flowTalk==='function'&&r()<.68){const x=flowTalk(c,slot,f,r);if(x)return x}
   const kinds=Object.keys(KINDS).filter(k=>k!=='call');for(let i=0;i<6;i++){
     let at=r()*kinds.reduce((a,k)=>a+KINDS[k],0);const k=kinds.find(k=>(at-=KINDS[k])<0)||'daily'
     for(const e of mix(BOOK.filter(e=>e.k===k&&here(e)),r).slice(0,40)){const x=tryTalk(c,e,f,r);if(x)return x}
@@ -243,12 +249,12 @@ function roomEnd(c){
   const g=roomOf(c),r=roomLuck(c,'end');closeOpen(c,r);// Champions of the first division have a plane to catch before the year is out, so the season is talked over at once.
   const abroad=c.verdict?.kind==='champion'&&c.verdict.league===2&&!!c.world?.owed,day=abroad?dayAt(g.now)+2:Math.max(dayAt(g.now)+3,minuteOf(new Date(yearOf(c.season),11,27))/DAY|0);moveOnTo(c,day*DAY-5)
   const now=day*DAY+20*60,kinds=['eAwards',{up:'eUp',champion:'eChamp',down:'eDown',stay:'eStay'}[c.verdict?.kind],...mix(['eEssay','eDues'],r).slice(0,1),'eVote'].filter(Boolean)
-  kinds.forEach((id,i)=>{const t=day*DAY+12*60+i*95+Math.floor(r()*40),e=BOOK.find(x=>x.id===id),talk=tryTalk(c,e,roomFacts(c,'end',t,r),r);if(talk){g.now=Math.max(g.now,t-1);putTalk(c,talk,t,now,r)}})
+  kinds.forEach((id,i)=>{const t=day*DAY+12*60+i*95+Math.floor(r()*40),e=BOOK.find(x=>x.id===id),f=roomFacts(c,'end',t,r),own=typeof flowTalk==='function'&&{eUp:'promo',eChamp:'champ',eDown:'releg',eStay:'stay',eVote:'vote'}[id],talk=own&&r()<.7&&flowTalk(c,'end',f,r,own)||tryTalk(c,e,f,r);if(talk){g.now=Math.max(g.now,t-1);putTalk(c,talk,t,now,r)}})
   g.now=now;g.pin=null;trimRoom(c)
 }
 const AFTERVOTE={won:['* 투표 결과, 감독님이 1년 더 함께합니다. / a 축하드립니다!! / b 저 한 표 보탰습니다 / d 저도요 / a 표가 이상하게 많네요 ^🎉18'],lost:['* 투표 결과, 감독님의 임기가 끝났습니다. / a ... / b 감독님 이 방은 안 나가셔도 됩니다 / K 하체는 계속해라 / d 다음 주에 선수로 나오세요 ^😭17']}
 function roomVote(c){
-  const g=roomOf(c),won=!!c.term?.won,r=roomLuck(c,'vote'),f=roomFacts(c,'mid',g.now+60,r),talk=castTalk(c,{id:won?'voteWon':'voteLost',say:AFTERVOTE[won?'won':'lost']},f,r);if(talk){talk.f=f;putTalk(c,talk,g.now+60,g.now+180,r)};g.now+=180
+  const g=roomOf(c),won=!!c.term?.won,r=roomLuck(c,'vote'),f=roomFacts(c,'mid',g.now+60,r),talk=castTalk(c,{id:won?'voteWon':'voteLost',say:AFTERVOTE[won?'won':'lost']},f,r);if(talk){talk.f=f;putTalk(c,talk,g.now+60,g.now+180,r)};if(won&&typeof flowTalk==='function'){const x=flowTalk(c,'end',f,r,'won');if(x)putTalk(c,x,g.now+20,g.now+150,r)}g.now+=180
 }
 // A new name on the shirt is talked about the same hour.
 function roomSponsor(c,id){const g=roomOf(c),r=seeded(c.id+'sp'+id+c.season);if(roomBusy(c))return;const t=pickTalk(c,'mid',g.now+2,r,{only:id==='butcher'?'sDad':'sSign'});if(t)putTalk(c,t,g.now+1,g.now+25,r)}

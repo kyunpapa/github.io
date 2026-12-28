@@ -145,22 +145,24 @@ function chatFor(c){
     const free=mix(come.filter(n=>!busy.has(n)),r).sort((x,y)=>said.has(x)-said.has(y));for(const k of ['a','b','d'])if(pick[1].some(([q,s])=>q===k||s.includes('{'+k+'}'))){own[k]=free.shift();said.add(own[k])}if(off.length)own.o=pick[0]==='noshow'?noShowOf(c):pickOne(off,r)
     if(['a','b','d'].some(k=>k in own&&!own[k]))return false
     lines.push(...pick[1].map(([k,s])=>[own[k],words(s,own),id]));return true}
-  const res=f.has('W')?'W':f.has('L')?'L':l.result,us=come.filter(n=>n!==m),led=come.includes(COACH)
-  add(say(who(us),res),say(who(us),l.result));add(say(COACH,led?(tipsy.length&&r()<.6?'ch':'c'+l.result):'cx'))
+  const res=f.has('W')?'W':f.has('L')?'L':l.result,us=come.filter(n=>n!==m),led=come.includes(COACH),flow=typeof flowMatch==='function'?flowMatch(c,f,r):null
+  // First what each of them has to say in his own way (voices.js), as it is written there.
+  if(flow?.length)add(...flow.map(([n,t])=>[n,t,0,t]))
+  else{add(say(who(us),res),say(who(us),l.result));add(say(COACH,led?(tipsy.length&&r()<.6?'ch':'c'+l.result):'cx'))}
   // What is brewing in the dressing room comes before the jokes.
   const quarrel=c.issues.find(i=>i.who.length>1&&!i.vow),lonely=c.issues.find(i=>i.who.length<2&&i.kind==='bench'&&!i.vow),pal=c.duos.find(d=>d.every(n=>come.includes(n)))
   if(quarrel){const [a,b]=quarrel.who,x=us.find(n=>!quarrel.who.includes(n)&&n!==COACH);[a,b,x].forEach(n=>said.add(n));add(say(a,'feuda',{o:b}),say(b,'feudb',{o:a}),x&&say(x,'feudx'))}
   else if(lonely){said.add(lonely.who[0]);add(say(lonely.who[0],'sulk'))}
   else if(pal&&l.result==='w'&&r()<.5){pal.forEach(n=>said.add(n));add(say(pal[0],'duo',{o:pal[1]}))}
   // One exchange about today, one about nothing in particular. The rarer the occasion, the likelier it is talked about.
-  const plain=['any','w','l','d'],rare=t=>t.split(' ').some(x=>!plain.includes(x));if(tipsy.length)talk(t=>t.includes('tipsy'));if(!tipsy.length||r()<.35)talk(rare)||talk(t=>t!=='any')
+  const plain=['any','w','l','d'],rare=t=>t.split(' ').some(x=>!plain.includes(x));if(tipsy.length)talk(t=>t.includes('tipsy'));if((!tipsy.length||r()<.35)&&(!flow||r()<.6))talk(rare)||talk(t=>t!=='any')
   const hurt=Object.keys(c.hurt).find(n=>c.day.out.some(o=>o.name===n&&o.fresh));if(hurt)add(say(hurt,'hurt'))
   const sent=l.cards?.r[0],warned=l.cards?.y.find(n=>!said.has(n));if(sent){said.add(sent);add(say(sent,'red'))}else if(warned&&r()<.55){said.add(warned);add(say(warned,'yellow'))}
-  if(off.length&&r()<.7&&lines.length<9){const n=who(off);add(say(n,'out'))}
+  if(off.length&&r()<.7&&lines.length<(flow?13:9)){const n=who(off);add(say(n,'out'))}
   const shy=scorers.find(n=>n!==m&&!said.has(n));if(shy&&r()<.4){said.add(shy);add(say(shy,'goal'))}
   const air=['rain','snow','hot','cold','night'].filter(k=>f.has(k));if(air.length&&r()<.6)add(say(who(us),pickOne(air,r)));if(['dinner','picnic','bowling'].includes(c.day.outing)&&r()<.6)add(say(who(us),'outing'))
   if(lines.length<8)talk(t=>t==='any');while(lines.length<6||lines.length<8&&r()<.4){const x=say(who(us)||pickOne(us,r),'any');if(!x)break;add(x)}
   c.heard=[...(c.heard||[]),...fresh].slice(-220)
-  const list=lines.slice(0,12),st={};list.forEach((x,i)=>{const same=y=>y&&x[2]&&y[2]===x[2]?y[0]:null;x[3]=mind(x[0],x[1],{prev:same(list[i-1]),next:same(list[i+1])},r,st[x[2]||'n'+i]??={said:0})[0]});let t=hourOf(c)*60+110+Math.floor(r()*20);return list.map(([name,,,text],i)=>{t+=i?Math.floor(r()*3):0;const q={name,text,m:t,at:clockText(t),left:Math.max(0,Math.round(11-i*(11/list.length)-r()*2))};if(r()<.24)q.quip=[pickOne(QUIP,r),2+Math.floor(r()*9)];return q})
+  const list=lines.slice(0,flow?16:12),st={};list.forEach((x,i)=>{if(x[3])return;const same=y=>y&&x[2]&&y[2]===x[2]?y[0]:null;x[3]=mind(x[0],x[1],{prev:same(list[i-1]),next:same(list[i+1])},r,st[x[2]||'n'+i]??={said:0});if(typeof accent==='function')x[3]=accent(x[0],x[3][0],r,x[3][1]);else x[3]=x[3][0]});let t=hourOf(c)*60+110+Math.floor(r()*20);return list.map(([name,,,text],i)=>{t+=i&&list[i-1][0]!==name?Math.floor(r()*3):0;const q={name,text,m:t,at:clockText(t),left:Math.max(0,Math.round(11-i*(11/list.length)-r()*2))};if(r()<.24)q.quip=[pickOne(QUIP,r),2+Math.floor(r()*9)];return q})
 }
 const clockText=t=>{const h=Math.floor(t/60)%24;return (h<12?'오전 ':'오후 ')+(h%12||12)+':'+String(t%60).padStart(2,'0')}

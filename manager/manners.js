@@ -6,6 +6,8 @@ const {mind,plainTalk,elderBy,titleFor,shoutName}=(()=>{
 const elderBy=(a,b)=>(BORN[b]??1992)-(BORN[a]??1992)
 // These three write for the club: always polite, whoever they write to.
 const OFFICE=['이동현','이도원','김선엽']
+// And these are polite to everybody in the room, younger or not. Old friends aside.
+const CIVIL=['서세원','함동지','최정주','박용근','박건해','김경환','남원석','승현욱'],civilTo=(by,n)=>CIVIL.includes(by)&&!(n&&typeof isPal==='function'&&isPal(by,n))
 const syl=ch=>{const k=ch.charCodeAt(0)-44032;return k<0||k>11171?null:[Math.floor(k/588),Math.floor(k%588/28),k%28]},glue=(l,v,t=0)=>String.fromCharCode(44032+l*588+v*28+t)
 const tailOf=w=>syl(w.at(-1)||' ')?.[2]||0,setTail=(w,t)=>{const s=syl(w.at(-1));return s?w.slice(0,-1)+glue(s[0],s[1],t):w}
 const firstName=n=>n.slice(1),plainName=n=>firstName(n)+(tailOf(n)?'이':''),shoutName=n=>firstName(n)+(tailOf(n)?'아':'야')
@@ -114,7 +116,7 @@ function named(text,by,staff){
     if(!(n in BORN)||n===by)return m
     if(elderBy(n,by)>0){seen.up.push(n);return titleFor(by,n)+(j||'')}
     seen.down.push(n);if(staff)return m
-    const rest=text.slice(at+m.length);if(!j&&/^([,!]|\?$|$)/.test(rest))return shoutName(n);if(!j&&at===0&&/^ (저|제|나|내)/.test(rest))return shoutName(n)+','
+    const rest=text.slice(at+m.length);if(civilTo(by,n))return firstName(n)+'씨'+(j?{이시네:'네',이신데:'인데',이셨:'였',이었:'였',이에요:'예요',이:/^ /.test(rest)?'가':'',은:'는',을:'를',과:'와',으로:'로'}[j]??j:'');if(!j&&/^([,!]|\?$|$)/.test(rest))return shoutName(n);if(!j&&at===0&&/^ (저|제|나|내)/.test(rest))return shoutName(n)+','
     return plainName(n)+(j?{이시네:'네',이신데:'인데',이셨:'였',이었:'였',이에요:'예요',이:/^ /.test(rest)?'가':'',은:'는',을:'를',과:'와',으로:'로'}[j]:'')})
   // A bare name is no way to speak of an older man. The office keeps its lists as they are.
   if(!staff)t=t.replace(/(?<![가-힣])([가-힣]{2,3})(가|는|를|와|랑|로|야|아)?(?= (?!님|선수|코치|형)|[,.?!]|한테|에게|도 |만 |의 |$)/g,(m,n,j)=>{if(!(n in BORN)||n===by||n===COACH||elderBy(n,by)<1)return m;seen.up.push(n);return titleFor(by,n)+(j?JOSA[j]:'')})
@@ -145,7 +147,7 @@ function mind(by,text,{prev,next,boss},r,st={said:0}){
   const staff=OFFICE.includes(by),asked=text.match(/^([가-힣]{2,3}) 님(?=[ ,!?]|$)/)?.[1],about=text.match(/(?:^|[^가-힣])([가-힣]{2,3}) 님/)?.[1],real=n=>n&&n!==by&&n in BORN?n:null,to=real(asked)||(prev!==by&&prev)||(next!==by&&next)||real(about)||st.to?.[by]||null
   if(to)(st.to??={})[by]=to
   const {t,up,down}=named(text,by,staff),known=to&&to in BORN&&to!==COACH
-  if(!staff&&!up.length&&(known?elderBy(by,to)>=0:!to&&elderBy(by,'임동균')>3)){const x=casual(t);if(x!==null)return [seeded(by+'soft')()<.5?soften(x):x,-1];if(down.length)return [text,0]}
+  if(!staff&&!civilTo(by,known?to:null)&&!up.length&&(known?elderBy(by,to)>=0:!to&&elderBy(by,'임동균')>3)){const x=casual(t);if(x!==null)return [seeded(by+'soft')()<.5?soften(x):x,-1];if(down.length)return [text,0]}
   if(known&&elderBy(to,by)>0&&!/감독님/.test(t))return [staff?t:humble(t,by,to,r,st),1]
   return [!staff&&down.length&&!up.length?lower(t):t,up.length?1:0]
 }

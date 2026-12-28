@@ -230,7 +230,7 @@ function partySay(c,line,cast,r){
   const l=c.last,list=chatOf(c),off=c.day.out.filter(o=>!o.hurt&&member(o.name)),us=mix(tableOf(c,l.party).filter(n=>member(n)),r),who={K:COACH,L:'이동현',D:'이도원',S:'김선엽',o:off.length?pickOne(off,r).name:null,...cast};let t=Math.max(hourOf(c)*60+190,...list.filter(m=>m.late).map(m=>m.m+4))+Math.floor(r()*20)
   for(const k of 'abd')if(!who[k]||!member(who[k]))who[k]=us.find(n=>!Object.values(who).includes(n))||us[0];if(!who.o)who.o=us.at(-1);if(who.s==='감독님')delete who.s
   const rows=line.split(' / ').map(x=>[who[x[0]],x.slice(2).replace('{n}',l.party.who.length).replace(/\{(\w)\}/g,(m,k)=>who[k]||'감독님').replace(/\b([ab]) 님/g,(m,k)=>who[k]+' 님')]);if(rows.some(x=>!x[0]))return
-  const st={said:0};rows.forEach((x,i)=>x[2]=mind(x[0],x[1],{prev:rows.slice(0,i).findLast(y=>y[0]!==x[0])?.[0],next:rows.slice(i+1).find(y=>y[0]!==x[0])?.[0]},r,st)[0])
+  const st={said:0};rows.forEach((x,i)=>x[2]=mind(x[0],x[1],{prev:rows.slice(0,i).findLast(y=>y[0]!==x[0])?.[0],next:rows.slice(i+1).find(y=>y[0]!==x[0])?.[0]},r,st));if(typeof accent==='function')rows.forEach(x=>x[2]=[accent(x[0],x[2][0],r,x[2][1])]);rows.forEach(x=>x[2]=x[2][0])
   rows.forEach(([name,,text])=>{t+=Math.floor(r()*4);list.push({name,text,m:t,at:clockText(t),left:Math.floor(r()*5),late:true})});l.chat=list
 }
 function partyChat(c,k,r){const used=c.tables||[],l=k==='home'&&c.league===1?TABLETALK.bus:TABLETALK[k],t=mix(l,r).sort((a,b)=>used.indexOf(tagOf(a))-used.indexOf(tagOf(b)))[0];c.tables=[...used.filter(x=>x!==tagOf(t)),tagOf(t)].slice(-24);partySay(c,t,{},r)}

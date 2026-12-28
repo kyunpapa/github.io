@@ -148,11 +148,11 @@ function dmPage(box,id){
   box.querySelectorAll('[data-dm]').forEach(b=>b.onclick=()=>{if(sendDm(c,n,b.dataset.dm)){dmPlay=n;saveCareer(c);dmPage(box,id)}})
 }
 /* ---------- who is in there, and what has happened ---------- */
-const chatKnown=(c,n)=>(roomOf(c).cnt[n]||0)>=8,habitsOf=(c,n)=>chatterOf(c,n).map(k=>CHATTERS[k].name).join(', ')
+const chatKnown=(c,n)=>(roomOf(c).cnt[n]||0)>=8,habitsOf=(c,n)=>VOICES[n]?.chatRole[0]||chatterOf(c,n).map(k=>CHATTERS[k].name).join(', '),noteOf=(c,n)=>VOICES[n]?.chatRole[1]||CHATTERS[chatterOf(c,n)[0]].note
 function peoplePage(box){
   const c=career,g=roomOf(c),l=[...MEMBERS].sort((a,b)=>(g.cnt[b.name]||0)-(g.cnt[a.name]||0)),known=l.filter(p=>chatKnown(c,p.name)).length,rank=MEMBERS.map(p=>p.name).sort((a,b)=>elderBy(b,a))
-  box.innerHTML='<div class="topline">'+back('chat','단톡방')+'</div><h1 class="large">참여자 '+roomSize(c)+'명</h1><p class="under">성향을 알아낸 사람 '+known+' / '+MEMBERS.length+'. 몇 명은 실제 성격을 살짝 빌렸고, 나머지는 커리어마다 새로 정해집니다. 위아래는 깍듯합니다. 형에게는 존댓말, 동생에게는 편한 말입니다.</p>'
-    +card('','<ul class="firstWords">'+l.map(p=>'<li><a href="#chat-dm'+p.id+'">'+photo(p)+'<div><b>'+p.name+(p.name===rank[0]?' <i class="rankTag">최고참</i>':p.name===rank.at(-1)?' <i class="rankTag">막내</i>':'')+'</b><p>'+(chatKnown(c,p.name)?habitsOf(c,p.name)+'. '+CHATTERS[chatterOf(c,p.name)[0]].note:'아직 파악 중')+'</p></div><small class="cntOf">'+(g.cnt[p.name]||0)+'개</small></a></li>').join('')+'</ul>')
+  box.innerHTML='<div class="topline">'+back('chat','단톡방')+'</div><h1 class="large">참여자 '+roomSize(c)+'명</h1><p class="under">성향을 알아낸 사람 '+known+' / '+MEMBERS.length+'. 스물두 명은 실제 말투를 살짝 빌렸고, 나머지는 커리어마다 새로 정해집니다. 위아래는 깍듯합니다. 형에게는 존댓말, 동생에게는 편한 말입니다. 누구에게나 존댓말인 사람도 있습니다.</p>'
+    +card('','<ul class="firstWords">'+l.map(p=>'<li><a href="#chat-dm'+p.id+'">'+photo(p)+'<div><b>'+p.name+(p.name===rank[0]?' <i class="rankTag">최고참</i>':p.name===rank.at(-1)?' <i class="rankTag">막내</i>':'')+'</b><p>'+(chatKnown(c,p.name)?habitsOf(c,p.name)+'. '+noteOf(c,p.name):'아직 파악 중')+'</p></div><small class="cntOf">'+(g.cnt[p.name]||0)+'개</small></a></li>').join('')+'</ul>')
     +card('읽기만 하는 분들','<p>'+RESTING.join(', ')+' 님은 장기 휴면입니다. 알림은 켜 두셨답니다.</p>')
 }
 function filesPage(box){
