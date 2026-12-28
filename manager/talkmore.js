@@ -178,7 +178,7 @@ BOOK.push(
   {id:'defpride',at:'mid three',k:'squad',if:(c,f)=>oneOf(MEMBERS.filter(p=>p.pos==='수비').map(p=>p.name).filter(n=>n!==COACH),f),say:['z 수비수는 잘하면 아무도 모르고 못하면 다 압니다 / a 그래서 요즘 다 아는 거예요? / z ...방금 상처받았습니다','z 수비수 모임 만들었습니다. 공격수는 못 들어옵니다 / a 왜요? / z 돌아가는 길을 모르시잖아요']},
   {id:'midpride',at:'mid three',k:'squad',if:(c,f)=>oneOf(MEMBERS.filter(p=>p.pos==='미드').map(p=>p.name).filter(n=>n!==COACH),f),say:['z 미드필더는 앞에서도 부르고 뒤에서도 부릅니다 / a 인기 많으시네 / z 다 "왜 안 와"입니다']},
   {id:'subking',at:'three eve',k:'squad',say:['a 벤치에서 제일 중요한 건 뭘까요 / b 준비된 자세요 / d 햇빛 드는 자리요 / a 두 번째가 진짜네요','a 교체 들어갈 때 멋있게 들어가는 법 아시는 분 / b 넘어지지 않는 겁니다 / a 저번에 넘어지셨죠 / b 그래서 압니다']},
-  {id:'langday',at:'mid',k:'daily',by:{a:'tactic'},say:['a 앞으로 전술 용어 정확히 씁시다. 픽소, 알라, 피보 / b 피보가 뭐였죠 / d 피 보는 자리요 / a 아닙니다. 아닌데 맞는 것 같기도 하고','a "디스마르케"가 뭔지 아시는 분 / b 백화점이요 / d 바지 브랜드요 / a 마크 떼는 움직임입니다 / b 바지 떼는 줄 알았네']},
+  {id:'langday',at:'mid',k:'daily',by:{a:'tactic'},say:['a 앞으로 전술 용어 정확히 씁시다. 픽소, 아라, 피보 / b 피보가 뭐였죠 / d 피 보는 자리요 / a 아닙니다. 아닌데 맞는 것 같기도 하고','a "디스마르케"가 뭔지 아시는 분 / b 백화점이요 / d 바지 브랜드요 / a 마크 떼는 움직임입니다 / b 바지 떼는 줄 알았네']},
   {id:'readme',at:'mid three',k:'daily',by:{a:'notice'},say:['a (공지) 공지를 공지로 읽어 주세요 / b 이것도 공지예요? / a 네 / d 하나 더 올리셔야겠는데요. 공지의 공지를 읽으라고','a (공지) 앞으로 공지에 하트 말고 이름으로 답해 주세요 / b ❤️ / d ❤️ / a ...']},
   {id:'flakepre',at:'three',k:'squad',by:{a:'flake'},say:['a 이번엔 진짜 갑니다 / b 저번에도요 / a 그때는 가짜였습니다 / d 솔직해서 할 말이 없네','a 참석 눌렀다가 취소했다가 다시 눌렀습니다 / L 지금은 뭐로 돼 있어요? / a 저도 모르겠습니다']},
   {id:'rideagain',at:'eve three',k:'daily',by:{a:'ride'},say:['a 저 이번엔 제가 태워 드리겠습니다 / b 차 사셨어요? / a 자전거입니다 / d 뒤에 앉으면 되나요 / a 앞에서 같이 밀어 주셔야 합니다']},

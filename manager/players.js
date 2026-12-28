@@ -129,7 +129,7 @@ const likesOf=list=>{const o={};for(const k of list||[])for(const [a,v] of Objec
 // 역할마다 필요한 능력치. 앞에 있을수록 비중이 큽니다.
 const ROLES={
 공격:{'포처':'fin fin mov','타깃 피보':'tch mov fin pas','섀도 스트라이커':'mov dri fin lng','처진 공격수':'pas vis tch','압박형 공격수':'twk sta dec'},
-미드:{'인사이드 알라':'dri fin lng','플레이메이커':'pas vis tch','침투형 알라':'mov fin sta','박스 투 박스':'sta twk dec','볼 위닝 미드필더':'tck pst twk'},
+미드:{'인사이드 아라':'dri fin lng','플레이메이커':'pas vis tch','침투형 아라':'mov fin sta','박스 투 박스':'sta twk dec','볼 위닝 미드필더':'tck pst twk'},
 수비:{'픽소':'mar pst dec','볼 플레잉 픽소':'pas vis pst','공격형 윙백':'fin mov dri','커버형 수비수':'pst sta mar'}}
 
 const engineOf=at=>({speed:at.spd??11,accel:at.acc??11,agility:at.agi??11,strength:at.str??11,touch:at.tch,tackle:(at.tck+at.mar)/2,dribble:at.dri,long:at.lng,power:at.pow??11,head:at.hea??11,vision:at.vis,movement:at.mov,stamina:at.sta,mind:at.dec??11})

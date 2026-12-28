@@ -4,7 +4,7 @@ const ORDER_TABS=[['shape','대형'],['form','형태'],['def','수비'],['att','
 const ORDERS=[
   {key:'shape',tab:'shape',plan:true,name:'대형',options:()=>FORMATIONS.map((x,i)=>[i,x.name,x.note])},
   {key:'style',tab:'form',plan:true,name:'팀 성향',options:()=>STYLES.map((x,i)=>[i,x[0],x[1]])},
-  {key:'width',tab:'form',name:'좌우 폭',options:()=>[[-1,'좁게','붙어서 짧게 주고받습니다. 뺏겨도 금방 에워쌉니다.'],[0,'보통','대형 간격을 그대로 씁니다.'],[1,'넓게','알라가 터치라인까지 벌려 수비를 늘립니다.']]},
+  {key:'width',tab:'form',name:'좌우 폭',options:()=>[[-1,'좁게','붙어서 짧게 주고받습니다. 뺏겨도 금방 에워쌉니다.'],[0,'보통','대형 간격을 그대로 씁니다.'],[1,'넓게','아라가 터치라인까지 벌려 수비를 늘립니다.']]},
   {key:'tempo',tab:'form',name:'패스 템포',options:()=>[[-1,'천천히','공을 세워 두고 봅니다. 체력을 아낍니다.'],[0,'보통','상황에 맞춥니다.'],[1,'빠르게','원터치, 투터치로 돌립니다. 패스 실수가 조금 늡니다.']]},
   {key:'free',tab:'form',name:'자유도',options:()=>[[-1,'약속대로','개인기를 줄이고 주고 뛰기를 반복합니다.'],[0,'보통','반은 약속, 반은 눈치입니다.'],[1,'자유롭게','1대1과 개인기를 마음껏 시도합니다.']]},
   {key:'defence',tab:'def',plan:true,name:'수비 방식',options:()=>DEFENCES},
@@ -26,7 +26,7 @@ const DUTIES=[
   {key:'pass',name:'패스',options:[[-1,'안전하게','확실히 비어 있는 동료에게만 줍니다.'],[0,'보통','상황에 맞게 줍니다.'],[1,'찔러주기','기회가 보이면 전진 패스를 시도합니다.']]},
   {key:'press',name:'압박',options:[[-1,'기다리기','거리를 두고 길목을 막습니다.'],[0,'보통','기회가 보이면 붙습니다.'],[1,'달라붙기','상대가 공을 잡으면 적극적으로 달라붙습니다.']]},
   {key:'back',name:'수비 복귀',options:[[-1,'전방 대기','공을 빼앗겨도 앞에 남아 역습을 기다립니다.'],[0,'보통','팀이 내려설 때 함께 내려옵니다.'],[1,'즉시 복귀','공을 빼앗기면 빠르게 수비에 가담합니다.']]}]
-const FUTSAL={수비:'픽소',미드:'알라',공격:'피보'}
+const FUTSAL={수비:'픽소',미드:'아라',공격:'피보'}
 const ordersText=o=>ORDERS.filter(x=>!x.plan&&o?.[x.key]).map(x=>x.name+' '+x.options().find(v=>same(v[0],o[x.key]))[1]).join(', ')
 const orderValue=(plan,o)=>o.plan?plan[o.key]:plan.orders?.[o.key]??0
 const same=(a,b)=>String(a)===String(b)
