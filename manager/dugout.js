@@ -149,7 +149,9 @@ function newDugout({boss,base,total,mates,drawOk=true,random=Math.random,shapes=
       const m=ANSWERS[key];if(key==='rest'||on[m.group]?.key===key&&key!=='flank'&&key!=='mark')continue
       if((used[key]||0)>=R.same||dropped[key]!==undefined&&p-dropped[key]<R.again&&!(late&&key==='push'))continue
       if(m.group!=='mode'&&!v.enough&&key!=='mark')continue
-      const w={};let seen=m.see(v,x)+blur()
+      const w={},plain=m.see(v,x);let seen=plain+blur()
+      // A blurred eye misjudges the play, never the scoreboard: nobody throws men forward in front, or sits back behind.
+      if((key==='push'||key==='hold')&&plain<=0)continue
       if(key==='flank'){w.lane=v.left>=v.right?'left':'right';if(random()<R.slip*(1-boss.read/100))w.lane=w.lane==='left'?'right':'left';if(on.cover?.key==='flank'&&on.cover.w.lane===w.lane)continue}
       if(key==='mark'){w.who=v.star;if(v.second&&random()<R.slip*(1-boss.read/100))w.who=v.second;w.by=marker();if(!w.who||!w.by||on.mark?.w.who===w.who)continue}
       if(key==='push')w.up=runner()

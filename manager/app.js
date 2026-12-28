@@ -218,9 +218,10 @@ function drawLegs(){
 function drawCoach(){
   const el=$('coachStrip'),pre=tie?huddleDone(tie.c)?.tip:'',last=coachNotes[0],past=[...coachNotes.slice(last?1:0),...(pre?[{at:'경기 전',text:pre}]:[])]
   el.hidden=!aiCoral&&!last;if(el.hidden)return
-  const text=last?last.text:!k?'킥오프하면 상대 벤치를 지켜보겠습니다.':k<TOTAL?'아직 상대가 바꾼 건 없습니다. 보이면 바로 말씀드리겠습니다.':'상대는 끝까지 그대로 갔습니다.'
+  const text=last?last.text:!k?'킥오프하면 상대 벤치를 지켜보겠습니다.':k<TOTAL?'상대 벤치, 아직 변화 없습니다.':'상대는 끝까지 그대로 갔습니다.'
   const open=coachOpen&&past.length>0,now=JSON.stringify([text,last?.at,past.length,open]);if(el.dataset.now===now)return
-  el.dataset.now=now;const key=$('coachKey'),more=el.querySelector('em'),own=member(COACH)
+  // With nothing to tell it is one quiet line, and the room goes to the match.
+  el.classList.toggle('idle',!last&&!open);el.dataset.now=now;const key=$('coachKey'),more=el.querySelector('em'),own=member(COACH)
   if(!$('coachFace').firstChild&&own)$('coachFace').innerHTML=photo(own)
   el.querySelector('b').textContent=coachName;el.querySelector('time').textContent=last?last.at:'';el.querySelector('.csText').textContent=text
   more.hidden=!past.length;more.textContent=open?'접기':'지난 조언 '+past.length;key.disabled=!past.length;key.setAttribute('aria-expanded',open)
@@ -354,7 +355,7 @@ function scoreboard(){
   const c=sim.play,phase=$('phase'),stopped=k&&!running&&!half&&!done&&replay===null
   phase.className=running?'t'+sim.attack:''
   phase.textContent=replay!==null?'골 다시보기':sim.party||sim.hurry?(sim.party||sim.hurry).p.name+(sim.party?' 골':', 서두릅니다'):sim.subbing?'선수 교체':so&&!done?'승부차기':sim.whistle&&!done?WHISTLED[sim.whistle.foul]:done?(winnerNow()<0?'무승부':TEAM[winnerNow()]+' 승리'):half?legName()+' 종료':!k?'킥오프 전':stopped?'일시정지':TEAM[sim.attack]+' '+sim.mode
-  $('nowText').textContent=replay!==null?'느린 화면으로 보여줍니다.':sim.party?'세레머니, '+sim.party.style.name:sim.hurry?'세레머니 없이 공부터 챙깁니다.':sim.subbing?sim.subs.map(v=>v.out.name+' 대신 '+v.inn.name).join(', ')+' 투입':so&&!done?so.now?SHORT[so.now.s]+' '+so.now.n+'번째 키커, '+so.now.p.name:'다음 키커가 걸어 나옵니다.':sim.whistle&&!done?sim.whistle.name+' 반칙, '+sim.whistle.p.name+' 준비':!k?'감독석에서 선발과 전술을 정하고 킥오프하세요.':half?'전술을 바꾸고 '+(clock2.part?'연장전을':'후반을')+' 시작하세요.':done?'슈팅 '+a.shots+' 대 '+b.shots+', 점유율 '+pct(share)+' 대 '+pct(1-share):stopped?'전술과 선수를 바꾼 뒤 계속하세요.':c?c.runner.name+' 침투, '+c.far.name+' 반대편 지원':latest
+  $('nowText').textContent=replay!==null?'느린 화면으로 보여줍니다.':sim.party?'세레머니, '+sim.party.style.name:sim.hurry?'세레머니 없이 공부터 챙깁니다.':sim.subbing?sim.subs.map(v=>v.out.name+' 대신 '+v.inn.name).join(', ')+' 투입':so&&!done?so.now?SHORT[so.now.s]+' '+so.now.n+'번째 키커, '+so.now.p.name:'다음 키커가 걸어 나옵니다.':sim.whistle&&!done?sim.whistle.name+' 반칙, '+sim.whistle.p.name+' 준비':!k?'감독석에서 선발과 전술을 정하고 킥오프하세요.':half?'전술을 바꾸고 '+(clock2.part?'연장전을':'후반을')+' 시작하세요.':done?'슈팅 '+a.shots+' 대 '+b.shots+', 점유율 '+pct(share)+' 대 '+pct(1-share):stopped?'전술과 선수를 바꾼 뒤 계속하세요.':c?c.runner.name+' 침투, '+c.far.name+' 반대편 지원':latest===TEAM[sim.attack]+' · '+sim.mode||latest===SHORT[sim.attack]+' · '+sim.mode?'':latest
   $('skip').hidden=so?!!so.now||!running:show?.kind==='half'?show.over:!(sim.party||sim.hurry||sim.subbing||sim.whistle&&!sim.whistle.ready)||!running
   $('scorers').hidden=!goals.length
   $('scorers').querySelectorAll('ul').forEach((ul,s)=>ul.innerHTML=goals.filter(g=>g.side===s).map(g=>'<li>'+g.name+' <small>'+g.at+'</small></li>').join(''))

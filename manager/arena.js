@@ -33,6 +33,8 @@ function arena(field){
    ball.add(panel)
  }
  ball.castShadow=true
+ // A dark rim, so the ball never melts into a white line. From far off the ball is drawn larger than it is.
+ const rim=new T.Mesh(new T.IcosahedronGeometry(1.26,2),new T.MeshBasicMaterial({color:0x0c1410,side:T.BackSide}));ball.add(rim);let big=1
  // The other balls lie about only before kick-off.
  const spare=[]
  const shadow=b(0x2c3a24,0,.012,0,.15,.004,.13,orb);shadow.material.transparent=true;shadow.material.opacity=.55
@@ -98,7 +100,7 @@ function arena(field){
  const worn=p.name+'/'+number+'/'+kits[side].shirt+kits[side].word+(kits[side].back||'')+(p.info?.tipsy??p.tipsy??0);if(player.worn!==worn){player.worn=worn;player.dress({kit:kits[side],gk:i<0,number,name:i<0?'골키퍼':p.name,flush:!!(p.info?.tipsy??p.tipsy)})}
  const cond=i<0?undefined:p.cond??p.info?.cond,shown=cond===undefined||cond===2?'':String(cond);if(label.dataset.cond!==shown)label.dataset.cond=shown
  const booked=String(p.card??p.info?.card??'');if(label.dataset.card!==booked)label.dataset.card=booked
- const heard=!live.show&&p.info?.react&&heardNow(p.info),text=heard?'"'+heard+'"':i<0&&p.hands&&!live.show?'GK · 확보':i<0&&p.out&&!live.show?'GK · 파워플레이':p.move?p.name+' · '+p.move:p.name;if(label.textContent!==text)label.textContent=text
+ const heard=!live.show&&p.info?.react&&heardNow(p.info),text=heard?'"'+heard+'"':i<0&&p.hands&&!live.show?'GK · 확보':i<0&&p.out&&!live.show?'GK · 파워플레이':p.move?p.name+' · '+p.move:p.name;player.plain=p.name;if(label.textContent!==text)label.textContent=text
  const spot=at(p,j),step=Math.hypot(spot.x-player.px,spot.z-player.pz);player.px=spot.x;player.pz=spot.z
  root.position.set(spot.x,0,spot.z)
  const speed=Math.hypot(p.vx,p.vz),run=Math.min(1,speed/5.4),sin=Math.sin(p.heading),cos=Math.cos(p.heading)
@@ -231,9 +233,10 @@ function arena(field){
    if(cardOf.visible){const up=Math.min(1,(s-.55)/.22);cardOf.material.color.set(w.card==='r'||w.card==='yr'&&s>1.5?'#d8262c':'#ffd21f');cardOf.position.set(.62,0,0).applyQuaternion(camera.quaternion).add(q.root.position);cardOf.position.y=1.55+.12*Math.sin(Math.PI*up);cardOf.scale.setScalar(.3+.7*up);cardOf.quaternion.copy(camera.quaternion);cardOf.rotateZ(.12*Math.sin(s*5))}}
  podium.tick(live.show?.prize,players,dt)
  follow.lerp(v,1-Math.exp(-3.2*dt))
- if(live.flight?.kind==='shot'&&!live.flight.wind&&Math.abs(v.x)<20.2){
+ if(live.flight&&!live.flight.wind&&!live.show&&Math.abs(v.x)<20.2){
+   const shot=live.flight.kind==='shot';trail.material.opacity=shot?.55:.34
    tail.push(v.clone());if(tail.length>9)tail.shift()
-   const from=tail[0],len=Math.min(2.6,from.distanceTo(v));trail.visible=len>.2
+   const from=tail[0],len=Math.min(shot?2.6:1.7,from.distanceTo(v));trail.visible=len>.2
    if(trail.visible){const dir=v.clone().sub(from).normalize();trail.position.copy(v).addScaledVector(dir,-len/2);trail.scale.set(1,len,1);trail.quaternion.setFromUnitVectors(up,dir)}
  }else{tail.length=0;trail.visible=false}
  {const more=live.balls||[];while(spare.length<more.length){const o=ball.clone(),s=shadow.clone();scene.add(o,s);spare.push([o,s])}
@@ -291,12 +294,18 @@ function arena(field){
  slid+=(aside-slid)*(1-Math.exp(-8*dt));if(Math.abs(slid)<.002)slid=0
  const shift=live.show?.shift||(rise||slid?[slid/2,rise]:null)
  if(shift)camera.setViewOffset(field.clientWidth,field.clientHeight,shift[0]*field.clientWidth,shift[1]*field.clientHeight,field.clientWidth,field.clientHeight);else if(camera.view?.enabled)camera.clearViewOffset()
+ // Never smaller than a few points across on the screen, however far the camera stands.
+ {const away=camera.position.distanceTo(v),px=BALL_R*field.clientHeight/(2*Math.tan(camera.fov*Math.PI/360)*away),want=live.show||live.whistle?1:Math.max(1,Math.min(2.1,3.4/px));big+=(want-big)*(1-Math.exp(-8*dt));ball.scale.setScalar(BALL_R*big);v.y+=(big-1)*BALL_R;shadow.scale.x*=big;shadow.scale.z*=big;rim.visible=big>1.04}
  venue.haze(camera.position.distanceTo(ball.position),ball.position);renderer.render(scene,camera)
- const width=field.clientWidth,height=field.clientHeight,placed=[];for(let {root,label,i} of [...players].sort((a,b)=>a.root.position.distanceToSquared(v)-b.root.position.distanceToSquared(v))){
+ // Names: the men round the ball in full. The rest are faint, without a plate, and give way to any man they would cover.
+ const width=field.clientWidth,height=field.clientHeight,placed=[],spots=players.filter(q=>q.root.visible).map(q=>{const a=q.root.position.clone();a.y=.95;a.project(camera);return {q,x:(a.x+1)*width/2,y:(1-a.y)*height/2,h:height/(2*Math.tan(camera.fov*Math.PI/360)*camera.position.distanceTo(q.root.position))}});let rank=0;for(let one of [...players].sort((a,b)=>a.root.position.distanceToSquared(v)-b.root.position.distanceToSquared(v))){
+ const {root,label,i}=one
  if(!root.visible||live.show?.bare||live.show?.prize&&(live.show.prize.up>.3||players[live.show.prize.man].label===label)){label.hidden=true;continue}
  const pt=root.position.clone();pt.y=2.02;pt.project(camera)
  label.style.left=(pt.x+1)*50+'%';let ly=(1-pt.y)*height/2,lx=(pt.x+1)*width/2;const overlaps=()=>placed.some(([x,y])=>Math.abs(x-lx)<(width<510?45:50)&&Math.abs(y-ly)<14);if(overlaps())ly-=14;label.style.top=ly+"px"
- label.hidden=pt.z>1||overlaps()||ly<16||Math.abs(pt.x)>.95||Math.abs(pt.y)>.93||(width<510&&i<0&&!label.textContent.startsWith('GK ·'));if(!label.hidden)placed.push([lx,ly])
+ const talks=label.textContent!==one.plain,close=started&&!live.show?talks||label.classList.contains('on')||rank<(one.close?5:3):true;if(root.visible&&i>=0)rank++;one.close=close;label.classList.toggle('far',!close)
+ const covers=!close&&spots.some(o=>o.q!==one&&Math.abs(o.x-lx)<20&&ly-6>o.y-o.h*.95&&ly-14<o.y+o.h*.8)
+ label.hidden=pt.z>1||covers||overlaps()||ly<16||Math.abs(pt.x)>.95||Math.abs(pt.y)>.93||(width<510&&i<0&&!label.textContent.startsWith('GK ·'));if(!label.hidden)placed.push([lx,ly])
  }
  }
  resize()

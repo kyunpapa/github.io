@@ -919,3 +919,15 @@ img:is([src$="crests/cream.svg"],[src$="crests/gunsan.svg"],[src$="crests/parmas
 .askFirst div.one{grid-template-columns:1fr}
 .askFirst{text-align:center}.askFirst p{text-wrap:balance}
 .pentagon .shape{fill:var(--icon);stroke:var(--icon)}.pentagon circle{fill:var(--icon)}.pentagon .top{fill:var(--actText)}
+/* Names away from the ball: faint, no plate. */
+.tag{transition:opacity .25s}.tag.far{opacity:.62;padding:0 1px;background:none!important;font-weight:600;text-shadow:0 0 2px #0a120d,0 1px 3px #0a120d}.tag.far.t1{color:color-mix(in oklab,var(--away) 38%,#fff)!important}.tag.far::before{display:none!important}
+#coachStrip.idle #coachKey{align-items:center;padding:7px 12px 7px 9px}#coachStrip.idle #coachFace,#coachStrip.idle #coachFace :is(img,.face){width:26px;height:26px}#coachStrip.idle .csBody{display:flex;align-items:center;gap:8px;white-space:nowrap}#coachStrip.idle .csTop{flex:none;order:0}#coachStrip.idle .csText{margin:0;font-size:14px;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:679px){
+  html:not(.full) [data-tab=game] #field{height:min(88vw,44svh)}
+  [data-tab=game] .info{margin-top:8px}[data-tab=game] #coachStrip{margin-bottom:8px}
+  [data-tab=game] .feed>h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  [data-tab=game] #shot{margin-top:0;padding:4px 14px;border-radius:12px}[data-tab=game] #shot>div{display:flex;align-items:baseline;gap:8px;min-width:0}[data-tab=game] #shot svg{width:66px}
+  [data-tab=game] #shot:not(:has(svg)){display:none}
+  [data-tab=game] #log{margin-top:2px}[data-tab=game] #log li{padding:6px 0;font-size:15px}
+}
+@media(max-width:679px) and (max-height:640px){html:not(.full) [data-tab=game] #field{height:min(80vw,40svh)}[data-tab=game] #coachStrip.idle,[data-tab=game] #shot{display:none}}
