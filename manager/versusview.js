@@ -59,7 +59,7 @@ function versusPage(box){
   // A form that is being filled in is left alone.
   const typing=document.activeElement?.closest?.('#vsName,#vsCode'),R=vsR
   if(vsWire===undefined)vsConnect()
-  const top='<div class="topline">'+(R?'<a class="back" href="#home" data-vsquit><span>방 나가기</span></a>'+vsTalkKey():back('home','처음으로',true))+'</div>'
+  const top='<div class="topline">'+(R?'<a class="back" href="#home" data-vsquit><span>방 나가기</span></a>':back('home','처음으로',true))+'</div>'
   let html
   if(tie&&k>0&&k<TOTAL)html=top+'<h1 class="large">대결</h1>'+card('','<p>커리어 경기가 진행 중입니다. 그 경기를 끝내고 다시 와 주세요.</p>')+'<div class="foot"><a class="primary" href="#match">경기로 돌아가기</a></div>'
   else if(!R)html=vsLobby(top)
@@ -195,8 +195,8 @@ function vsBar(){
   const el=$('vsBar');if(!el)return;el.hidden=!vs;$('vsTime').hidden=!vs||!vsCanStop();if(!vs)return
   const V=vs,L=V.step,foe=esc(V.names[1-V.side]),ready=L.theirs?.n===L.phase,quiet=vsR.gone?Date.now()-vsR.gone:0,lost=quiet>2000,away=vsR.mate.away,over=k>0&&k===TOTAL
   const off=!vsR.line.on(),text=L.odd?'두 기기의 경기가 어긋났습니다. 나가서 다시 시작해 주세요.':over?'경기가 끝났습니다.':off?'내 인터넷 연결이 끊겼습니다. 다시 연결하는 중입니다.':lost?foe+' 감독의 연결이 끊겼습니다. '+(quiet>20000?'오래 걸리면 나가서 방을 새로 만들어 주세요.':'돌아오면 이어집니다.'):V.rest?(V.locked?foe+' 감독을 기다립니다.':ready?foe+' 감독은 준비를 마쳤습니다.':'선발과 전술을 정하세요.'):V.stall&&Date.now()-V.stall>1200?foe+(away?' 감독이 다른 화면을 보고 있습니다. 돌아오면 이어집니다.':' 감독의 신호를 기다립니다.'):V.want!==null?'공이 나가면 작전 타임입니다.':foe+' 감독과 대결'
-  const html='<i class="'+(off||lost||L.odd?'bad':V.rest&&!ready?'wait':'')+'"></i><span>'+text+'</span>'+(V.rest&&!V.locked?'<b>'+vsLeft()+'초</b>':'')+vsTalkKey()+(!V.rest&&!over&&vsCanStop()?'<button data-vsact="stop">작전 타임</button>':'')+'<button data-vsact="leave">나가기</button>'
-  if(el.dataset.now!==html){el.dataset.now=html;el.innerHTML=html};{const b=$('vsSay2');b.hidden=!vsR?.mate;b.textContent='채팅'+(vsR?.unread?' '+vsR.unread:'')}
+  const html='<i class="'+(off||lost||L.odd?'bad':V.rest&&!ready?'wait':'')+'"></i><span>'+text+'</span>'+(V.rest&&!V.locked?'<b>'+vsLeft()+'초</b>':'')+(!V.rest&&!over&&vsCanStop()?'<button data-vsact="stop">작전 타임</button>':'')+'<button data-vsact="leave">나가기</button>'
+  if(el.dataset.now!==html){el.dataset.now=html;el.innerHTML=html}
 }
 $('vsTime').onclick=()=>{openMore(false);vsAsk('t',vs?.side)}
 $('vsBar').onclick=e=>{const a=e.target.closest('button')?.dataset.vsact;if(a==='stop')vsAsk('t',vs.side);else if(a==='talk')vsTalkOpen(true);else if(a==='leave')vsLeave()}
@@ -206,7 +206,7 @@ function vsHold(next){if(!vs||next==='match')return false;if(k>0&&k===TOTAL){con
 function vsEnd(){vsBack();if(vsR){const m=vsR.me;if(m.role==='h'){m.st='wait';m.seed=null}m.pk=[];vsR.turnI=-1;vsTell()}location.hash='versus'}
 // Everything on this device is put back as it was before.
 function vsBack(){
-  if(!vs)return;vs=null;running=false;k=0;document.documentElement.classList.remove('vsOn','vsRest');$('play').disabled=$('hudPlay').disabled=false;const K=vsKeep;vsKeep=null;$('vsBar').hidden=$('vsTime').hidden=$('vsSay2').hidden=true
+  if(!vs)return;vs=null;running=false;k=0;document.documentElement.classList.remove('vsOn','vsRest');$('play').disabled=$('hudPlay').disabled=false;const K=vsKeep;vsKeep=null;$('vsBar').hidden=$('vsTime').hidden=true
   if($('lineup').open){introduced=false;$('lineup').close()}
   if(K){aiCoral=K.aiCoral;halfMinutes=K.half;skyNow=K.sky;teams=K.teams;K.plans.forEach((p,s)=>Object.assign(plans[s],p));setVenue(K.venue,false);setSpeed(K.speed,false)}
   desk=0;dress(['그린 FC','레드 FC'],['그린','레드'],'red.svg','');P.forEach(p=>freshen(p,drawCondition()));start()
