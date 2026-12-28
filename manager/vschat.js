@@ -8,14 +8,17 @@ function vsTalkOpen(on){
   vsTalkOn=on&&!!vsR?.mate;if(vsTalkOn){vsR.unread=0;$('vsPop').hidden=true;if(typeof openMore==='function')openMore(false)}else document.activeElement?.closest?.('#vsTalk')&&document.activeElement.blur()
   vsTalkDraw();vsTalkMark();if(vsTalkOn&&matchMedia('(pointer:fine)').matches)$('vsTalkText').focus()
 }
+addEventListener('resize',()=>{if(vsTalkOn)vsTalkFit()})
 // The little number on the button.
 const vsTalkMark=()=>{if(vs)vsBar();else if(vsR)vsRedraw()}
 function vsTalkDraw(){
   const R=vsR,el=$('vsTalk');if(!R?.mate&&vsTalkOn)vsTalkOn=false;el.hidden=!vsTalkOn;if(!R)$('vsPop').hidden=true;if(!vsTalkOn)return
   const log=R.talk||[],kind=vs?k>0&&k===TOTAL?'done':vs.rest?'room':'play':'room',html=log.length?log.map((m,i)=>'<li class="'+(m.me?'mine':m.sys?'sys':'')+'">'+(m.me||m.sys||log[i-1]&&!log[i-1].me&&!log[i-1].sys?'':'<b>'+esc(m.n)+'</b>')+'<span>'+esc(m.t)+'</span></li>').join(''):'<li class="sys"><span>'+esc(R.mate.n)+' 감독에게 말을 걸어 보세요. 대화는 저장되지 않습니다.</span></li>'
-  const ol=$('vsTalkLog');if(ol.dataset.now!==html){ol.dataset.now=html;ol.innerHTML=html;ol.scrollTop=1e6}
+  vsTalkFit();const ol=$('vsTalkLog');if(ol.dataset.now!==html){ol.dataset.now=html;ol.innerHTML=html;ol.scrollTop=1e6}
   if(el.dataset.kind!==kind){el.dataset.kind=kind;$('vsChips').innerHTML=VS_CHIPS[kind].map(t=>'<button type="button">'+t+'</button>').join('')}
 }
+// During a match the sheet ends where the picture ends, so that the pitch stays in sight. With the keyboard up there is only room for the last words and the line being typed.
+function vsTalkFit(){const el=$('vsTalk'),f=vs&&innerHeight>innerWidth&&$('field')?.getBoundingClientRect();el.classList.toggle('low',!!f);if(f)el.style.setProperty('--room',Math.max(214,Math.round(innerHeight-f.bottom))+'px')}
 const vsLog=m=>{const l=vsR.talk??=[];l.push(m);if(l.length>40)l.shift()}
 function vsSpeak(text){
   const t=vsLine(text),me=vsR?.me;if(!t||!me||!vsR.mate||Date.now()-vsSaidAt<500)return false;vsSaidAt=Date.now()
@@ -33,4 +36,4 @@ $('vsTalkForm').onsubmit=e=>{e.preventDefault();const i=$('vsTalkText');if(vsSpe
 $('vsTalkText').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'&&e.isComposing)e.preventDefault();if(e.key==='Escape')vsTalkOpen(false)}
 addEventListener('hashchange',()=>{if(vsTalkOn&&!/^#(versus|match)$/.test(location.hash))vsTalkOpen(false);else if(vsTalkOn)vsTalkDraw()})
 // The phone's keyboard covers what stands at the foot of the page, so the sheet stands on top of it.
-{const v=window.visualViewport,up=()=>$('vsTalk').style.setProperty('--kb',Math.max(0,Math.round(innerHeight-v.height-v.offsetTop))+'px');if(v){v.addEventListener('resize',up);v.addEventListener('scroll',up)}}
+{const v=window.visualViewport,up=()=>{const kb=Math.max(0,Math.round(innerHeight-v.height-v.offsetTop)),el=$('vsTalk');el.style.setProperty('--kb',kb+'px');el.classList.toggle('typing',kb>120);$('vsTalkLog').scrollTop=1e6};if(v){v.addEventListener('resize',up);v.addEventListener('scroll',up)}}

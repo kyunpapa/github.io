@@ -138,6 +138,8 @@ function courtSound(ctx,out=ctx.destination){
     // The stand leans forward as the ball nears a goal, and sits down again. Never while it is still roaring about something.
     lean(v){const c=crowd.roar;if(!c||!crowd.size||ctx.currentTime<crowd.busy)return;const t=ctx.currentTime;c.g.setTargetAtTime(.3*v*crowd.size,t,v>.5?.45:.9);c.f.frequency.setTargetAtTime(2600+1800*v,t,.5)},
     greet(people){if(people>20)swell(.7,.35,1.2,1.3,{open:5600,shut:3000})},
+    // Two soft knocks, close together.
+    heart(v=.3){play(drumOf(),{v:v*1.5,rate:.62,far:true,room:0});play(drumOf(),{v:v,rate:.54,far:true,room:0,at:.19})},
     drums(vol=.16){[0,.42,.84,1.05,1.26,1.68,1.89,2.1,2.52].forEach((x,i)=>{play(drumOf(),{v:vol*(i%4?1.5:2.1),x:-14,z:-14,at:x+rnd(.008)});if(i%2===0)for(let k=0;k<4;k++)play(clapOf(),{v:vol*1.3,x:rnd(-18,-8),z:-14,at:x+rnd(.02)})})},
     life(p){const l=p.wet?['car','car','next']:p.look==='wind'?['gust','gust','gust','car','next','scooter']:p.look==='heat'?['cicada','cicada','cicada','cicada','car','next','scooter']:p.part==='dawn'?['sparrow','sparrow','magpie','cock','car','dog','bell']:p.night?['cricket','cricket','cricket','car','scooter','next','dog']:['sparrow','sparrow','sparrow','magpie','car','next','next','bell','dog','scooter'];const k=pickOf(p.cold?l.filter(x=>x!=='cricket'):l);LIFE[k]?.();return k},
     // Thunder follows the flash by a second or so: a crack, then a long roll that wanders off.

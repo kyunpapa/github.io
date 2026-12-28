@@ -194,7 +194,7 @@ const vsSmallest=()=>({kick:'경기 전',half:'하프타임',out:'작전 타임'
 function vsBar(){
   const el=$('vsBar');if(!el)return;el.hidden=!vs;$('vsTime').hidden=!vs||!vsCanStop();if(!vs)return
   const V=vs,L=V.step,foe=esc(V.names[1-V.side]),ready=L.theirs?.n===L.phase,quiet=vsR.gone?Date.now()-vsR.gone:0,lost=quiet>2000,away=vsR.mate.away,over=k>0&&k===TOTAL
-  const off=!vsR.line.on(),text=L.odd?'두 기기의 경기가 어긋났습니다. 나가서 다시 시작해 주세요.':over?'경기가 끝났습니다.':off?'내 인터넷 연결이 끊겼습니다. 다시 연결하는 중입니다.':lost?foe+' 감독의 연결이 끊겼습니다. '+(quiet>20000?'오래 걸리면 나가서 방을 새로 만들어 주세요.':'돌아오면 이어집니다.'):V.rest?(V.locked?foe+' 감독을 기다립니다.':ready?foe+' 감독은 준비를 마쳤습니다.':'선발과 전술을 정하세요.'):V.stall&&Date.now()-V.stall>1200?foe+(away?' 감독이 다른 화면을 보고 있습니다. 돌아오면 이어집니다.':' 감독의 신호를 기다립니다.'):V.want!==null?'공이 나가면 작전 타임입니다.':foe+' 감독과 대결 중'
+  const off=!vsR.line.on(),text=L.odd?'두 기기의 경기가 어긋났습니다. 나가서 다시 시작해 주세요.':over?'경기가 끝났습니다.':off?'내 인터넷 연결이 끊겼습니다. 다시 연결하는 중입니다.':lost?foe+' 감독의 연결이 끊겼습니다. '+(quiet>20000?'오래 걸리면 나가서 방을 새로 만들어 주세요.':'돌아오면 이어집니다.'):V.rest?(V.locked?foe+' 감독을 기다립니다.':ready?foe+' 감독은 준비를 마쳤습니다.':'선발과 전술을 정하세요.'):V.stall&&Date.now()-V.stall>1200?foe+(away?' 감독이 다른 화면을 보고 있습니다. 돌아오면 이어집니다.':' 감독의 신호를 기다립니다.'):V.want!==null?'공이 나가면 작전 타임입니다.':foe+' 감독과 대결'
   const html='<i class="'+(off||lost||L.odd?'bad':V.rest&&!ready?'wait':'')+'"></i><span>'+text+'</span>'+(V.rest&&!V.locked?'<b>'+vsLeft()+'초</b>':'')+vsTalkKey()+(!V.rest&&!over&&vsCanStop()?'<button data-vsact="stop">작전 타임</button>':'')+'<button data-vsact="leave">나가기</button>'
   if(el.dataset.now!==html){el.dataset.now=html;el.innerHTML=html};{const b=$('vsSay2');b.hidden=!vsR?.mate;b.textContent='채팅'+(vsR?.unread?' '+vsR.unread:'')}
 }

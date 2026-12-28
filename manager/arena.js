@@ -290,6 +290,8 @@ function arena(field){
    camera.position.set(outcome.d*11.2,3.9,outcome.z>0?-5.6:5.6)
    camera.lookAt(outcome.d*20,.7,0)
  }
+ // Penalties: one place to watch from, behind the man on the spot, from his walk to the keeper getting up. A step closer when it is over.
+ if(live.shoot&&!live.show&&cam===0){const d=live.shoot.p.d,s=live.shoot.end?Math.min(1,(live.elapsed-live.shoot.at)/1.6):0,e=s*s*(3-2*s);camera.position.set(d*(14-(narrow?8.4:6.6)+e*2.6),(narrow?3.4:2.5)-e*.5,(narrow?.9:1.7)*(1-e*.4));camera.lookAt(d*20,.7+e*.2,0)}
  // After the whistle the scene brings its own camera, and moves the picture aside for the result.
  const cut=live.show?.cam
  if(cut){

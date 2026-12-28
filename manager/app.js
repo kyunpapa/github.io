@@ -8,7 +8,7 @@ let halfMinutes=15,HALF=15*TICKS,TOTAL=2*HALF,clock2=newClock(15,TICKS)
 const wind=()=>{clock2=newClock(halfMinutes,TICKS);HALF=clock2.mid;TOTAL=clock2.end},readClock=()=>{HALF=clock2.mid;TOTAL=clock2.end}
 const FORMATIONS=[['2-2-1','수비 수비 미드 미드 공격','가장 고른 대형입니다. 앞뒤 간격이 일정합니다.'],['2-1-2','수비 수비 미드 공격 공격','공격수 둘이 골문 앞을 채웁니다. 가운데가 비기 쉽습니다.'],['1-2-2','수비 미드 미드 공격 공격','공격적인 대형입니다. 뒤에 한 명만 남아 역습에 약합니다.'],['1-3-1','수비 미드 미드 미드 공격','다이아몬드에 한 명을 더한 대형입니다. 양쪽 날개와 가운데에서 패스 길이 많이 나옵니다.'],['3-1-1','수비 수비 수비 미드 공격','뒤에 셋을 세워 단단하게 지킵니다. 앞은 둘이 해결합니다.'],['2-3-0','수비 수비 미드 미드 미드','공격수 없이 셋이 자리를 바꾸는 제로톱입니다. 로테이션과 잘 맞습니다.']].map(([name,roles,note])=>({name,roles:roles.split(' '),note}))
 const STYLES=[['균형','하프라인 근처에서 압박을 시작하고 체력을 고르게 씁니다.'],['압박','상대 진영부터 따라붙고 사이드라인에서 두 명이 가둡니다. 체력이 빨리 줄어듭니다.'],['역습','물러서서 기다리다 공을 빼앗으면 두 명이 바로 침투합니다.'],['점유','짧은 패스로 공을 오래 지키고 확실할 때 슛합니다.']]
-const PATTERNS=[['auto','자유','상황에 맞게 선수들이 고릅니다.'],['pivot','피보','전방 공격수가 등을 지고 받아 내주거나 돌아섭니다.'],['para','파라','측면에 준 선수가 수비 뒤로 뛰어 라인 패스를 받습니다.'],['rotate','로테이션','패스하고 바로 뛰며 서로 자리를 바꿉니다. 체력이 조금 더 듭니다.'],['wing','측면 돌파','날개에서 제치고, 골라인에서 뒤로 내주는 컷백이나 파포스트로 깔아 차는 패스로 끝냅니다.'],['direct','다이렉트','앞으로 길게 빨리 보냅니다. 골키퍼도 길게 던집니다.']]
+const PATTERNS=[['auto','자유','상황에 맞게 선수들이 고릅니다.'],['pivot','피보','전방 공격수가 등을 지고 받아 내주거나 돌아섭니다.'],['para','파라','측면에 준 선수가 수비 뒤로 뛰어 라인 패스를 받습니다.'],['rotate','로테이션','패스하거나 발바닥으로 넘겨주고 서로 자리를 바꿉니다. 체력이 조금 더 듭니다.'],['wing','측면 돌파','날개에서 제치고, 골라인에서 뒤로 내주는 컷백이나 파포스트로 깔아 차는 패스로 끝냅니다.'],['direct','다이렉트','앞으로 길게 빨리 보냅니다. 골키퍼도 길게 던집니다.']]
 // How the four men off the ball defend.
 const DEFENCES=[['man','대인','한 명씩 맡아 끝까지 따라붙습니다.'],['zone','지역','자기 구역을 지키며 들어온 선수를 맡습니다. 체력을 아끼지만 먼 거리 슛을 내줍니다.'],['mix','혼합','공 근처는 대인, 반대편은 지역으로 섭니다.']]
 const plans=[0,1].map(()=>({shape:0,style:0,pattern:'auto',defence:'man',orders:{},men:{},posts:{}}))
@@ -291,7 +291,7 @@ function tick(){
   trackFlow()
   addTime()
   if(k===clock2.over()){
-    const level=sim.stats[0].goals===sim.stats[1].goals&&mustWin();if(clock2.part===1&&level)return goExtra();if(clock2.part===3&&level)return goShoot()
+    const level=sim.stats[0].goals===sim.stats[1].goals&&mustWin();if(clock2.part===1&&level)return onWorld(tie.c)?goExtra():goShoot();if(clock2.part===3&&level)return goShoot()
     if(clock2.part%2)return fullTime()
     hear('half');half=true;running=false;bannerUntil=0;picked=null;const rest=clock2.part?6:15;breathe(rest);flushSubs()
     log(legName()+' 종료. 모든 선수의 체력이 '+rest+' 회복됩니다.');if(homely())log(pickOne(HALVES),'aside');log(coachTalk(tie?sim.stats[0].goals-sim.stats[1].goals:0),'aside');if(vs)vsHalt('half');endOfHalf();render()
@@ -321,14 +321,14 @@ function loop(now){
     const i=Math.floor(replay);shot={live:reel[i+1],before:reel[i],alpha:replay-i,started:true,scale:.65}
   }else{
     if(running){
-      const was=k;carry+=dt*speed*(vs?vsPace():1)
+      const was=k;carry+=dt*paceNow()*(vs?vsPace():1)
       while(carry>=.025&&running&&(!vs||vsMay())){carry-=.025;tick()}
       if(vs)carry=Math.min(carry,.05)
       if(Math.floor(k/8)!==Math.floor(was/8)||(sim.party||sim.hurry||sim.subs||sim.whistle)&&steps%20===0)scoreboard()
       if(Math.floor(k/40)!==Math.floor(was/40))energy()
     }
     if(demo&&(now-demo.at)/1000>4.3)demo=null
-    shot=demo?demoShot(now):show?showShot(dt):!k&&!running&&!flat&&stage?warmShot(dt):{live:sim,before,alpha:running?Math.min(1,carry/.025):1,started:k>0,scale:speed,quiet:k===TOTAL||half}
+    shot=demo?demoShot(now):show?showShot(dt):!k&&!running&&!flat&&stage?warmShot(dt):{live:sim,before,alpha:running?Math.min(1,carry/.025):1,started:k>0,scale:paceNow(),quiet:k===TOTAL||half}
   }
   flat?drawFlat(shot):stage?.draw(now,shot)
 }
@@ -648,7 +648,7 @@ function render(){
   if(!sim)return
   const done=k===TOTAL
   document.documentElement.classList.toggle('live',k>0&&!done);document.documentElement.classList.toggle('over',done)
-  $('play').textContent=vs?vsWord():done?(tie?'결과 보기':'다시 경기하기'):running?'일시정지':half?nextLeg():k?'계속하기':'킥오프'
+  $('play').textContent=vs?vsWord():done?(tie?'결과 보기':'다시 경기하기'):running?'일시정지':half?nextLeg():so&&!so.list.length?'승부차기 시작':k?'계속하기':'킥오프'
   {const h=$('hudPower'),s=vs?.side??0;h.hidden=!(powers[s]||lateFor(s));h.innerHTML=powers[s]?'키퍼 복귀':'파워<wbr>플레이';h.setAttribute('aria-pressed',powers[s])}
   $('hudPlay').textContent=$('play').textContent;fitHud()
   $('timeout').hidden=!k||done;$('timeout').disabled=!running||!!vs&&!vsCanStop()

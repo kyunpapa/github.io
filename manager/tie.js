@@ -52,7 +52,7 @@ async function quickTie(c,show){
   c.day.first=squad[0].slice(0,5).map(p=>p.name)
   // Nobody has spoken to them yet: the head coach does it, in his own words.
   huddleAuto(c,squad[0]);huddleWear(c,squad[0])
-  const mustEnd=onWorld(c)&&c.cupDay.stage>2;let shots=null;handDuties(c.plan,squad[0]);handDuties(bench.plan,squad[1])
+  const mustEnd=decider(c);let shots=null;handDuties(c.plan,squad[0]);handDuties(bench.plan,squad[1])
   let e=null;e=matchEngine(squad,roles,s=>s?bench.plan.style:c.plan.style,(m,event,side)=>{if(event==='goal'){found.push({name:e.result.name,side,at:C.at(at+1)+(e.result.pen==='pen'?' PK':'')});C.goal()}else if(event==='foul')loseFoul(C.lost,e?.whistle);else if(event==='miss'&&far&&Math.random()<.5)lose(C.lost,'far')},Math.random,s=>s?bench.plan.pattern:c.plan.pattern,fatigue(),null,['할라피뇨',club.short],s=>s?bench.plan.defence:c.plan.defence,s=>{const d=e?e.stats[1-s].goals-e.stats[s].goals:0;return at>2*C.base*(s?bench.power:.86)&&d>0&&d<4},s=>s?bench.plan.orders:c.plan.orders,()=>wet);let was=bench.plan
   for(let i=0;i<C.end;i++){
     at=i;const share=Math.min(1,i/(2*C.base))
@@ -64,7 +64,7 @@ async function quickTie(c,show){
     e.step();while(e.whistle)e.step()
     if(C.tick(i+1,e)==='over'){
       const level=mustEnd&&e.stats[0].goals===e.stats[1].goals,rest=n=>squad.flat().forEach(p=>p.energy=Math.min(100,p.energy+n))
-      if(!C.part){C.turn();e.secondHalf();rest(15)}else if(C.part===1&&level){C.extend();C.turn();e.secondHalf(0);rest(8)}else if(C.part===2){C.turn();e.secondHalf(1);rest(6)}else if(C.part===3&&level){show('승부차기',e.stats.map(x=>x.goals));shots=quickShootout(e,squad)}
+      if(!C.part){C.turn();e.secondHalf();rest(15)}else if(C.part===1&&level&&onWorld(c)){C.extend();C.turn();e.secondHalf(0);rest(8)}else if(C.part===2){C.turn();e.secondHalf(1);rest(6)}else if(level){show('승부차기',e.stats.map(x=>x.goals));shots=quickShootout(e,squad)}
     }
     bench.tick(e,i+1);if(bench.plan!==was){was=bench.plan;handDuties(was,squad[1])}
   }
