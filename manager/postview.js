@@ -92,8 +92,8 @@ const topOf=o=>Object.entries(o||{}).sort((a,b)=>b[1]-a[1])[0]
 function scrimCard(c){const q=c.scrim,buy=topOf(q?.coffee),w=topOf(q?.wash),one=topOf(q?.first);return card('자체전 기록',q?.n?facts([pair('치른 경기',q.n+'번'),pair('커피를 가장 많이 산 사람',buy?buy[0]+' '+buy[1]+'번':'없음'),pair('조끼를 가장 많이 빤 사람',w?w[0]+' '+w[1]+'번':'없음'),pair('골포스트를 한 번에',one?one[0]+' '+one[1]+'번':'없음'),...(q.boss?[pair('감독이 빤 횟수',q.boss+'번')]:[])]):'<p>훈련 대신 자체전을 하면 커피 내기와 조끼 빨래 기록이 남습니다.</p>')}
 /* ---------- after a casual match ---------- */
 let bibLine=[],bibHand=false,bibLast=null
-const casualBuyer=()=>{const [a,b]=sim.stats.map(s=>s.goals);return a===b?null:TEAM[a>b?1:0]}
-const wagerLine=()=>{const l=casualBuyer();return '<div class="wager"><p>'+(l?'<b>커피는 '+l+josa(l,'이','가').slice(l.length)+' 삽니다.</b>':'<b>비겼습니다. 커피도 골포스트로 정하세요.</b>')+(bibLast?'<span>'+(l?'':'커피와 ')+'조끼 빨래는 '+bibLast+'</span>':'')+'</p><button data-fin="bibs">'+(bibLast?'다시 정하기':'조끼 빨래 정하기')+'</button></div>'}
+const casualBuyer=()=>{const [a,b]=sim.stats.map(s=>s.goals);return a===b?null:vs?esc(vs.names[a>b?1:0])+' 감독':TEAM[a>b?1:0]}
+const wagerLine=()=>{const l=casualBuyer();return '<div class="wager"><p>'+(l?'<b>커피는 '+l+josa(l,'이','가').slice(l.length)+' 삽니다.</b>':vs?'<b>비겼습니다. 커피는 한 판 더 붙어서 정하세요.</b>':'<b>비겼습니다. 커피도 골포스트로 정하세요.</b>')+(bibLast?'<span>'+(l?'':'커피와 ')+'조끼 빨래는 '+bibLast+'</span>':'')+'</p>'+(vs?'':'<button data-fin="bibs">'+(bibLast?'다시 정하기':'조끼 빨래 정하기')+'</button>')+'</div>'}
 // The same, in one line, for the picture that goes to the real chat.
 const wagerText=()=>{const l=casualBuyer();return [l?'커피는 '+l:'',bibLast?(l?'':'커피와 ')+'조끼 빨래는 '+bibLast:''].filter(Boolean).join(', ')}
 function openBibGame(){bibLine=[];bibPick();$('bibDialog').showModal()}

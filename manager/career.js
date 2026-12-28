@@ -1,6 +1,6 @@
 /* Career: menu, manager creation, saved games and the manager's office. Saves live on this device. */
 const SAVE_KEY='jfc-careers',SLOTS=3,LEAGUE_NOTES=['6팀 10경기, 1위 바로 승격','8팀 14경기, 1위 바로 승격','6팀 15경기, 우승이 최종 목표']
-const CAREER_PAGES=['career','manager','load','office','team','member','training','table','league','world','worldletter','worldwin','worldend']
+const CAREER_PAGES=['career','manager','load','versus','office','team','member','training','table','league','world','worldletter','worldwin','worldend']
 let spare=[],career=null,draftBoss=null,eraseId=null
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 function saves(){
@@ -36,6 +36,7 @@ const PAGES={office:officePage,team:teamPage,member:memberPage,training:training
 function careerPage(hash){
   const [page,at]=hash.split('-'),box=$('career');box.dataset.page=page;document.documentElement.dataset.page=page
   if(page==='manager')return managerPage(box)
+  if(page==='versus')return versusPage(box)
   if(page==='load')return loadPage(box)
   if(PAGES[page]||/^world/.test(page)){
     career=career||saves().find(x=>!x.over)||saves()[0]||null

@@ -5,8 +5,8 @@ document.addEventListener('touchstart',()=>{},{passive:true})
 /* ---------- why a button is off ----------
    The first line that fits speaks. A text, or a function of the button and the career. Nothing at all: the tap stays silent, as for a face on somebody's own message. */
 const lackOf=(cost,c)=>'운영비가 '+won(Math.ceil(Math.max(1,cost-Math.max(0,c?.money||0))))+' 모자랍니다.'
-const waitWord=()=>{const left=typeof shoutWait==='function'&&k?shoutWait(0):0;return aiCoral&&desk?'상대 팀은 AI가 지휘합니다.':left>0?clockOf(left)+' 뒤에 다시 외칠 수 있습니다.':'경기가 진행 중일 때 외칠 수 있습니다.'}
-const deskShut=()=>replay!==null?'다시보기가 끝나면 바꿀 수 있습니다.':desk&&aiCoral?'상대 팀은 AI가 지휘합니다.':k>=TOTAL?'경기가 끝나 바꿀 수 없습니다.':'지금은 바꿀 수 없습니다.'
+const waitWord=()=>{const left=typeof shoutWait==='function'&&k?shoutWait(vs?.side??0):0;return !vs&&aiCoral&&desk?'상대 팀은 AI가 지휘합니다.':left>0?clockOf(left)+' 뒤에 다시 외칠 수 있습니다.':'경기가 진행 중일 때 외칠 수 있습니다.'}
+const deskShut=()=>vs&&desk!==vs.side?'상대 팀은 상대 감독이 지휘합니다.':vs?.locked?'준비를 마쳐서 바꿀 수 없습니다. 상대를 기다리고 있습니다.':replay!==null?'다시보기가 끝나면 바꿀 수 있습니다.':desk&&aiCoral?'상대 팀은 AI가 지휘합니다.':k>=TOTAL?'경기가 끝나 바꿀 수 없습니다.':'지금은 바꿀 수 없습니다.'
 const OFF=[
   ['.quip,.postKick button,[data-lab],#allOpen,#comeBack',''],
   ['#length [data-step="-1"]','전후반 3분이 가장 짧습니다.'],['#length [data-step="1"]','전후반 30분이 가장 깁니다.'],
@@ -14,6 +14,8 @@ const OFF=[
   ['.sub,.qman',()=>editable()?'퇴장당해 뛸 수 없는 선수입니다.':deskShut()],
   ['[data-power]',()=>editable()?'파워플레이는 경기 중에만 켤 수 있습니다.':deskShut()],
   ['.token,[data-qorder]',deskShut],['[data-order],[data-post]',()=>view==='career'?'시즌이 끝나 바꿀 수 없습니다.':deskShut()],
+  ['[data-vsman]',()=>vsHost()?.st==='draft'?'상대 감독이 고르는 중입니다.':'지금은 고를 수 없습니다.'],['[data-vsset]','설정은 방을 만든 감독이 정합니다.'],['#vsGoDraft','상대가 들어와야 시작할 수 있습니다.'],['#vsMake,#vsJoin',()=>vsWire===false?'이 화면에서는 다른 기기와 연결할 수 없습니다.':'연결하는 중입니다.'],
+  ['#play,#hudPlay,[data-act=play]','상대 감독이 준비하기를 기다리고 있습니다.'],
   ['#timeout','경기가 진행 중일 때 부를 수 있습니다.'],['#coachKey','아직 지난 조언이 없습니다.'],
   ['#applyPick','한 팀에 다섯 명 이상 있어야 합니다.'],['.pickerBody button','장기 휴면 중인 선수입니다.'],
   ['#saveCard','이미지를 만들고 있습니다.'],['#predict','계산하고 있습니다.'],['#sign','사진을 다듬고 있습니다.'],

@@ -130,6 +130,7 @@ function settleIn(old){
 }
 function route(){
   const hash=location.hash.slice(1),old=step(hash),m=hash.match(/^player[-/](\d+)$/),next=m&&P[+m[1]]?'player':CAREER_PAGES.includes(hash.split('-')[0])?'career':['squad','match'].includes(hash)?hash:'home'
+  if(vsHold(next))return
   if(view==='match'&&next!=='match'&&running)pause()
   view=next;document.documentElement.dataset.view=next
   setFull(sideways.matches&&view==='match')

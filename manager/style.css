@@ -505,7 +505,7 @@ dialog>footer b{flex:1;font-size:14px}
   #match{display:flex;flex-direction:column;padding:0 14px calc(var(--bar) + 104px)}
   #match[hidden]{display:none}
   .floor,.play{display:contents}
-  .top{grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:0 -14px;padding:calc(7px + var(--headLift)) 14px 7px;height:calc(62px + var(--headLift));top:0}
+  .top{grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:0 -14px;padding:calc(7px + var(--headLift)) 14px 7px;height:calc(62px + var(--headLift) + var(--vsRow,0px));top:0}
   .live[data-view=match] .top{top:0}
   .top::after{display:none}
   .score{grid-template-columns:auto auto auto;justify-content:start;gap:10px}
@@ -520,7 +520,7 @@ dialog>footer b{flex:1;font-size:14px}
   .transport .primary{flex:none;min-width:84px;min-height:44px;font-size:14px;padding:0 10px}
   .over .transport{display:none}.over .score{justify-content:center;gap:18px}.over .top{grid-template-columns:1fr}
   .scorers{display:none}
-  .stage{position:sticky;top:calc(62px + var(--headLift));z-index:19;margin:0 -14px;padding-bottom:8px;background:var(--bg);box-shadow:0 1px 0 var(--line)}
+  .stage{position:sticky;top:calc(62px + var(--headLift) + var(--vsRow,0px));z-index:19;margin:0 -14px;padding-bottom:8px;background:var(--bg);box-shadow:0 1px 0 var(--line)}
   #field{margin:0;aspect-ratio:auto;height:min(70vw,38svh);transition:height .3s var(--ease)}
   #match:not([data-tab=game]) #field{height:max(132px,21svh)}
   #match:not([data-tab=game]) .tag{font-size:9px;padding:0 3px}
@@ -971,3 +971,20 @@ svg.bonds{position:absolute;inset:0;overflow:visible;pointer-events:none}
 .gmBody dl{margin:0}.gmBody dl div{display:grid;grid-template-columns:74px 1fr;gap:10px;padding:4px 0}.gmBody dt{font-weight:700}.gmBody dd{margin:0;color:var(--ink2)}.gmBody .gmBye{margin:14px 0 12px;color:var(--ink2)}
 #gmNote>footer{padding:12px 20px calc(16px + env(safe-area-inset-bottom)*.3)}#gmNote>footer .primary{flex:1;min-height:50px;border-radius:14px}
 #homeNote{position:relative}#noteDot{position:absolute;right:7px;top:11px;width:7px;height:7px;border-radius:50%;background:#ff6b5c}#noteDot[hidden]{display:none}
+
+/* ---------- 대결 ---------- */
+.modes2 .versusMode{grid-column:1/-1;min-height:0;padding:14px 16px}
+.vsRooms{margin:0;padding:0;list-style:none}.vsRooms li+li{border-top:1px solid var(--line)}.vsRooms button{display:grid;grid-template-columns:1fr auto;align-items:center;width:100%;height:auto;min-height:60px;padding:8px 0;background:none;color:inherit;text-align:left}.vsRooms b{font-weight:700}.vsRooms span{grid-row:2;color:var(--ink2);font-size:14px;font-variant-numeric:tabular-nums}.vsRooms em{grid-area:1/2/3/3;font-style:normal;font-weight:650;color:var(--actText)}
+.vsCodeRow{display:flex;gap:8px}.vsCodeRow input{flex:1;min-width:0;height:48px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--track);color:inherit;font:650 18px var(--num,var(--font));letter-spacing:.08em}.vsCodeRow input::placeholder{letter-spacing:0;font:400 15px var(--font);color:var(--ink2)}.vsCodeRow button{min-width:96px;height:48px;border-radius:12px}
+.vsBig{margin:0;font:800 52px/1.1 var(--title);letter-spacing:.12em;text-indent:.12em;text-align:center;font-variant-numeric:tabular-nums}
+.vsSeats{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}.vsSeats>i{font-style:normal;color:var(--ink2)}.vsSeat{display:grid;justify-items:center;gap:4px;padding:16px 8px;border-radius:16px;background:var(--card)}.vsSeat b{font-size:17px}.vsSeat small{color:var(--ink2);font-size:14px}.vsSeat.empty{background:none;box-shadow:inset 0 0 0 1.5px var(--line)}.vsSeat.empty img{opacity:.35}.vsSeat.empty b{font-weight:500;color:var(--ink2)}
+#career .vsSay{margin:0;text-align:center}
+#career .order>.seg.wide button{min-height:44px}
+.vsTurn{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-radius:14px;background:var(--card);font-size:17px}.vsTurn i{font:700 20px var(--num,var(--font));font-variant-numeric:tabular-nums}.vsTurn.mine{background:var(--act);color:var(--onAct)}.vsTurn.done{justify-content:center}
+.vsTeams{display:grid;grid-template-columns:1fr 1fr;gap:8px}.vsTeam{padding:10px;border-radius:14px;background:var(--card)}.vsTeam.on{box-shadow:inset 0 0 0 1.5px var(--act)}.vsTeam header{display:flex;align-items:center;gap:6px;margin-bottom:8px;font-size:15px}.vsTeam header b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vsTeam header small{color:var(--ink2);font-variant-numeric:tabular-nums}
+.vsTeam ul{display:grid;grid-template-columns:repeat(4,1fr);gap:6px 4px;margin:0;padding:0;list-style:none}.vsTeam li{display:grid;justify-items:center;gap:2px;font-size:12px}.vsTeam li .face{width:34px;height:34px;border-radius:11px}.vsTeam li.none::before{content:"";width:34px;height:34px;border-radius:11px;box-shadow:inset 0 0 0 1.5px var(--line)}.vsTeam li.none::after{content:"\00a0"}
+.vsTools .seg{width:100%}.vsTools .seg>*{flex:1;min-height:42px}.vsPool{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:8px}
+.vsMan{display:flex;align-items:center;gap:9px;height:auto;min-height:60px;padding:8px 10px 8px 8px;border-radius:14px;background:var(--card);color:inherit;text-align:left}.vsMan .face{flex:none;width:44px;height:44px;border-radius:13px}.vsMan span{flex:1;min-width:0}.vsMan b{display:flex;align-items:center;gap:6px;font-weight:700;white-space:nowrap}.vsMan small{display:block;margin-top:3px;font-size:13px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vsMan em{margin-right:5px;font:700 13px var(--num,var(--font));font-style:normal;color:#f4d99f;font-variant-numeric:tabular-nums}.vsMan:disabled{opacity:.62}
+.vsOn{--vsRow:48px}.vsBar{grid-column:1/-1;grid-row:2;display:flex;align-items:center;gap:9px;min-height:44px;padding:4px 6px 4px 14px;border-radius:12px;background:var(--card,var(--track));font-size:14px}.vsBar[hidden]{display:none}.vsBar i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--act)}.vsBar i.wait{background:#e6b94c}.vsBar i.bad{background:#ff6b5c}.vsBar span{flex:1;min-width:0;line-height:1.35}.vsBar b{font-variant-numeric:tabular-nums}.vsBar button{min-height:36px;padding:0 12px;border-radius:10px;font-size:14px;font-weight:650;background:var(--track);color:inherit}
+.vsOn :is(#skip,#prep,#aiRow,#reset,#venueSwap,#cele,#party,#speedCycle,#hudSpeed,#timeout,.transport .seg){display:none!important}.vsOn:not(.over) #replay{display:none!important}.vsOn .transport .primary:disabled{opacity:.6}
+.vsOn.live:not(.vsRest) :is(#play,#hudPlay){display:none!important}

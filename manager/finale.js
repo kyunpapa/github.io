@@ -154,7 +154,7 @@ function openFinale(){
     +'<h3>주요 기록</h3>'+row('점유율',share,1-share,pct)+row('슈팅',a.shots,b.shots)+row('기대 득점',a.xg,b.xg,v=>v.toFixed(1))+row('선방',a.saves,b.saves)+row('공 탈취',a.steals,b.steals)+row('반칙',a.fouls,b.fouls)+bookings()
     +(m?'<div class="best">'+(face&&(!tie||m.s===0)?photo(face):'<i class="shirt">'+(m.p.no??'')+'</i>')+'<div><small>경기 최우수 선수</small><b>'+m.p.name+'</b></div><strong>'+matchMark(m.p).toFixed(1)+'<small>평점</small></strong></div>':'')
     +'<p class="coachSays"><b>'+coachName+'</b> "'+pickOne(LASTWORDS[!tie||w<0&&!pens?'even':(pens?pens[0]<pens[1]:w)?'down':'up'])+'"</p></div>'
-    +'<div class="acts"><button class="primary" data-fin="next">'+(tie?'정산 보기':'다시 경기하기')+'</button><button data-fin="card">결과 이미지</button><button data-fin="close">경기 화면</button></div></div>'
+    +'<div class="acts"><button class="primary" data-fin="next">'+(tie?'정산 보기':vs?'다시 붙기':'다시 경기하기')+'</button><button data-fin="card">결과 이미지</button><button data-fin="close">경기 화면</button></div></div>'
   if(!tie){$('finale').querySelector('.coachSays').remove();bibLast=null;$('finale').querySelector('.final').insertAdjacentHTML('afterend',wagerLine())}
   // The scene needs the 3D pitch, even for someone who watched in 2D.
   if(flat&&stage){finaleBack='flat';setCamera(0)}

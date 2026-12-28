@@ -7,7 +7,7 @@ let quickTab='',quickOrders='def',quickKey='',quickTimer=0
 const quickOpen=()=>!!quickTab
 function openQuick(tab){
   if(!document.documentElement.classList.contains('full'))return
-  if(aiCoral||tie)desk=0;closeYell();openMore(false);quickTab=tab;if(tab!=='subs')quickOrders=tab;quickKey='';picked=null
+  if(aiCoral||tie)desk=0;if(vs)desk=vs.side;closeYell();openMore(false);quickTab=tab;if(tab!=='subs')quickOrders=tab;quickKey='';picked=null
   $('sidePanel').hidden=false;document.documentElement.classList.add('quickOn');render()
 }
 function closeQuick(){
@@ -46,10 +46,10 @@ $('sidePanel').onclick=e=>{
   else if('qplay' in d)toggle()
   else if(d.qorder){const o=ORDERS.find(x=>x.key===d.qorder),v=d.v!==''&&!isNaN(d.v)?+d.v:d.v,l=o.options().find(x=>same(x[0],v));setOrder(d.qorder,v,!!o.plan);quickSay(o.name+' '+l[1]+'. '+l[2])}
   else if('qtake' in d)takeAdvice()
-  else if('qrecall' in d){const on=sim.subbing?sim.subs.map(v=>v.out):[];waiting=waiting.filter(w=>w.s!==desk||on.includes(w.out));log(TEAM[desk]+' 교체 취소');render()}
+  else if('qrecall' in d)recall()
   else if(d.qman){
     const i=+d.qman,was=picked;choose(i)
-    if(was!==null&&was!==i&&picked===null)quickSay(k&&!half&&(was>4||i>4)?'공이 나가면 바로 교체합니다.':was>4||i>4?'교체했습니다.':'자리를 바꿨습니다.')
+    if(was!==null&&was!==i&&picked===null)quickSay(k&&!resting()&&(was>4||i>4)?'공이 나가면 바로 교체합니다.':was>4||i>4?'교체했습니다.':'자리를 바꿨습니다.')
   }
 }
 $('quickKeys').onclick=e=>{const b=e.target.closest('button');if(b)openQuick(b.dataset.quick==='subs'?'subs':quickOrders)}
