@@ -143,10 +143,10 @@ const sign1=v=>(v>0?'+':v<0?'−':'')+Math.abs(v)
 const dayState=(c,n)=>c.hurt[n]?['부상','bad']:c.ban[n]?['출전 정지','bad']:c.phase==='result'||c.phase==='end'?['','']:tipsyNames(c).includes(n)?[c.day.tipsy.eased?'해장함':'숙취','warn']:c.day.come.includes(n)?onWorld(c)?['원정','good']:['참석','good']:onWorld(c)?['한국','']:['불참','']
 // near: only the places round our own.
 function standings(c,upto,near=false){
-  const t=table(c,upto),last=t.length,up=c.league<2,at=Math.max(0,Math.min(t.findIndex(r=>r.id===US)-1,last-3)),seen=i=>!near||i>=at&&i<at+3
+  const t=table(c,upto),last=t.length,up=c.league<2,begun=t.some(r=>r.n),at=Math.max(0,Math.min(t.findIndex(r=>r.id===US)-1,last-3)),seen=i=>!near||i>=at&&i<at+3
   return '<table class="standing"><thead><tr><th>순위</th><th>팀</th><th>경기</th><th>득실</th><th>승점</th></tr></thead><tbody>'+t.map((r,i)=>{if(!seen(i))return ''
-    const d=r.gf-r.ga,zone=i===0?'up':i===1&&up?'po':i===last-1&&c.league?'down':''
-    return '<tr class="'+(r.id===US?'us ':'')+zone+'"><td>'+(i+1)+'</td><td>'+crest(r.id)+'<span>'+clubName(r.id)+'</span></td><td>'+r.n+'</td><td>'+sign1(d)+'</td><td><b>'+r.pts+'</b></td></tr>'
+    const d=r.gf-r.ga,zone=!begun?'':i===0?'up':i===1&&up?'po':i===last-1&&c.league?'down':''
+    return '<tr class="'+(r.id===US?'us ':'')+zone+'"><td>'+(begun?i+1:'–')+'</td><td>'+crest(r.id)+'<span>'+clubName(r.id)+'</span></td><td>'+r.n+'</td><td>'+sign1(d)+'</td><td><b>'+r.pts+'</b></td></tr>'
   }).join('')+'</tbody></table>'+(near?'':'<p class="zones">'+RULES[c.league].join(', ')+'</p>')
 }
 /* ---------- office ---------- */
@@ -185,24 +185,27 @@ function officePage(box){
   }
 }
 /* ---------- squad ---------- */
-let teamPos='전체',teamSort='ca',teamHere=false
+let teamPos='전체',teamSort='ca',teamUp=false,teamHere=false
+// The report stays as he left it, open or shut.
+const reportShut=v=>{try{if(v!==undefined)localStorage.setItem('jfc-report',v?'shut':'open');return localStorage.getItem('jfc-report')==='shut'}catch{return !!v}}
 // Who can be picked today: nobody hurt, banned or away.
 const canCome=(c,n)=>!c.hurt[n]&&!c.ban[n]&&(c.phase==='result'||c.phase==='end'||c.day.come.includes(n))
 const TEAM_COLS=[['fit','체력'],['sharp','감각'],['spirit','사기'],['ca','능력']]
 function teamPage(box){
   const c=career,areas=compare(c)
-  const rows=MEMBERS.filter(p=>teamPos==='전체'||p.pos===teamPos).map(p=>{const q=careerPlayer(c,p.name);return {p,ca:q.ca,up:q.ca-p.ca,fit:fitOf(c,p.name),sharp:sharpOf(c,p.name),spirit:spiritOf(c,p.name)}}).sort((x,y)=>y[teamSort]-x[teamSort]||y.ca-x.ca),here=rows.filter(x=>canCome(c,x.p.name)),gone=rows.filter(x=>!canCome(c,x.p.name))
+  const rows=MEMBERS.filter(p=>teamPos==='전체'||p.pos===teamPos).map(p=>{const q=careerPlayer(c,p.name);return {p,ca:q.ca,up:q.ca-p.ca,fit:fitOf(c,p.name),sharp:sharpOf(c,p.name),spirit:spiritOf(c,p.name)}}).sort((x,y)=>(y[teamSort]-x[teamSort])*(teamUp?-1:1)||y.ca-x.ca),here=rows.filter(x=>canCome(c,x.p.name)),gone=rows.filter(x=>!canCome(c,x.p.name))
   flipOrder=[...here,...teamHere?[]:gone].map(x=>x.p.id)
   const line=({p,ca,up,fit,sharp,spirit})=>{const [s,k]=dayState(c,p.name);return '<tr data-member="'+p.id+'"><td><a href="#member-'+p.id+'">'+photo(p)+'<span><b>'+p.name+trendMark(up)+'</b><small>'+posTag(p.pos)+(inTrouble(c,p.name)?'<em class="warn">면담</em>':s?'<em class="'+k+'">'+s+'</em>':'')+'</small></span></a></td><td class="'+tone(fit)+'">'+Math.round(fit)+'%'+meter(fit,tone(fit))+'</td><td class="'+tone(sharp)+'">'+sharp+'%'+meter(sharp,tone(sharp))+'</td><td class="'+spiritTone(spirit)+'">'+spiritName(spirit)+'</td><td>'+level(ca)+'</td></tr>'}
   box.innerHTML=pageTop('선수단')
-    +card('팀 리포트','<ul class="areas">'+areas.map(x=>'<li><span>'+x.name+'</span><i style="--v:'+limit((x.us-6)*10,4,100)+'%;--m:'+limit((x.avg-6)*10,4,100)+'%"></i><b>'+x.of+'팀 중 '+x.rank+'위</b></li>').join('')+'</ul><p class="hint">세로 선은 리그 평균입니다.</p><div class="crew say coachSay">'+photo(member(COACH))+'<div><small>'+coachName+'</small><p>'+reportLine(areas)+'</p></div></div>')
-    +'<div class="seg wide" role="group" aria-label="포지션">'+['전체','공격','미드','수비'].map(x=>'<button data-pos="'+x+'" aria-pressed="'+(x===teamPos)+'">'+x+'</button>').join('')+'</div>'
+    +'<details class="cardbox teamReport"'+(reportShut()?'':' open')+'><summary><h2>팀 리포트</h2><span>'+[...areas].sort((a,b)=>a.rank-b.rank||(b.us-b.avg)-(a.us-a.avg)).filter((x,i,l)=>!i||i===l.length-1).map((x,i)=>'<em>'+(i?'약점 ':'강점 ')+x.name+' <b>'+x.rank+'위</b></em>').join('')+'</span>'+chevron+'</summary><ul class="areas">'+areas.map(x=>'<li><span>'+x.name+'</span><i style="--v:'+limit((x.us-6)*10,4,100)+'%;--m:'+limit((x.avg-6)*10,4,100)+'%"></i><b>'+x.of+'팀 중 '+x.rank+'위</b></li>').join('')+'</ul><p class="hint">세로 선은 리그 평균입니다.</p><div class="crew say coachSay">'+photo(member(COACH))+'<div><small>'+coachName+'</small><p>'+reportLine(areas)+'</p></div></div></details>'
+    +'<div class="teamBar"><div class="seg wide" role="group" aria-label="포지션">'+['전체','공격','미드','수비'].map(x=>'<button data-pos="'+x+'" aria-pressed="'+(x===teamPos)+'">'+x+'</button>').join('')+'</div></div>'
     +'<label class="switch hereOnly"><span><b>참석 가능 선수만 보기</b></span><small>'+here.length+' / '+rows.length+'명</small><input type="checkbox" role="switch" id="hereOnly"'+(teamHere?' checked':'')+'></label>'
-    +'<table class="roster"><thead><tr><th>선수</th>'+TEAM_COLS.map(([k,t])=>'<th'+(k===teamSort?' aria-sort="descending"':'')+'><button data-sort="'+k+'">'+t+'</button></th>').join('')+'</tr></thead><tbody>'
+    +'<table class="roster"><thead><tr><th>선수</th>'+TEAM_COLS.map(([k,t])=>'<th'+(k===teamSort?' aria-sort="'+(teamUp?'ascending':'descending')+'"':'')+'><button data-sort="'+k+'">'+t+(k===teamSort?'<i aria-hidden="true">'+(teamUp?'↑':'↓')+'</i>':'')+'</button></th>').join('')+'</tr></thead><tbody>'
     +here.map(line).join('')+(gone.length&&!teamHere?'<tr class="goneRow"><th colspan="5" scope="colgroup">'+(c.phase==='result'||c.phase==='end'?'뛸 수 없는 선수':onWorld(c)?'원정에 없는 선수':'오늘 못 오는 선수')+' '+gone.length+'명</th></tr>'+gone.map(line).join(''):'')+'</tbody></table>'+tabbar('team')
   box.querySelectorAll('[data-pos]').forEach(b=>b.onclick=()=>{teamPos=b.dataset.pos;const y=pageY();teamPage(box);toY(y)})
+  box.querySelector('.teamReport').ontoggle=e=>reportShut(!e.target.open)
   $('hereOnly').onchange=e=>{teamHere=e.target.checked;const y=pageY();teamPage(box);toY(y);$('hereOnly').focus({preventScroll:true})}
-  box.querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{teamSort=b.dataset.sort;const y=pageY();teamPage(box);toY(y);box.querySelector('[data-sort="'+teamSort+'"]').focus({preventScroll:true})})
+  box.querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{teamUp=teamSort===b.dataset.sort&&!teamUp;teamSort=b.dataset.sort;const y=pageY();teamPage(box);toY(y);box.querySelector('[data-sort="'+teamSort+'"]').focus({preventScroll:true})})
   box.querySelector('tbody').onclick=e=>{const r=e.target.closest('[data-member]');if(r&&!e.target.closest('a'))location.hash='member-'+r.dataset.member}
 }
 /* ---------- one player ---------- */
@@ -220,21 +223,24 @@ function growthCard(c,p,q){
     +(path.length>2?'<ol class="path">'+path.map((v,i)=>'<li style="--h:'+Math.round(12+88*(v-least)/(most-least))+'%">'+(insider?'<b>'+v+'</b>':'')+'<i></i><small>'+(i===path.length-1?'지금':"'"+String(yearOf(c.season-path.length+2+i)).slice(2))+'</small></li>').join('')+'</ol>':'')
     +'<h3>에이징 커브</h3>'+chart+'<p class="hint">훈련을 하지 않을 때 나이만으로 변하는 정도입니다. 몸은 훈련과 출전으로 늦출 수 있습니다.</p>')
 }
+// Four short pages instead of a long one. Which opens first depends on what he came for: from the training pages it is the training.
+const PERSON_TABS=[['main','개요'],['duty','지침'],['train','훈련'],['record','기록']],TAB_FROM={training:'train',growth:'train',medical:'train',tactics:'duty'}
+let flipTab=null
+function personTab(){const at=trail[spot]||{};at.tab??=flipTab||TAB_FROM[trail[spot-1]?.hash]||'main';flipTab=null;return at.tab}
 function memberPage(box,id){
   const c=career,p=PLAYERS[+id];if(!p||!p.on){swapTo('team');return}
-  const n=p.name,q=careerPlayer(c,n),g=c.grow[n]||{},st=c.stats[n]||{n:0,g:0,mom:0,marks:[]},avg=averageMark(c,n),f=focusOf(c,n),fit=fitOf(c,n),sharp=sharpOf(c,n),sp=spiritOf(c,n),[state,kind]=dayState(c,n)
+  const n=p.name,q=careerPlayer(c,n),g=c.grow[n]||{},st=c.stats[n]||{n:0,g:0,mom:0,marks:[]},avg=averageMark(c,n),f=focusOf(c,n),fit=fitOf(c,n),sharp=sharpOf(c,n),sp=spiritOf(c,n),[state,kind]=dayState(c,n),tab=personTab(),duties=dutyCount(c.plan,n),trouble=inTrouble(c,n)
   const attrs=group=>'<div><h3>'+group+'</h3>'+ATTRIBUTES.filter(a=>a[2]===group).map(([k,t])=>{const now=q.at[k]??11,was=p.at[k]??11,up=now-was;return '<p><span>'+t+'</span><b class="'+(now>=15?'hi':now>=12?'md':now<=8?'lo':'')+'">'+now+'</b>'+(up?delta(up,'em'):(g[k]||0)>=.3?'<em class="near">성장 중</em>':'<em></em>')+'</p>'}).join('')+'</div>'
   box.innerHTML='<div class="topline">'+back('team','선수단')+flipKeys(p.id)+'</div><section class="person">'+photo(p)+'<div><h1>'+n+trendMark(q.ca-p.ca)+'</h1><p>'+posTag(p.pos)+p.role+'</p><p class="nickname">'+nick(p)+'</p></div><strong><small>능력</small>'+(insider?q.ca:stars(q.ca))+'</strong></section>'
     +'<dl class="vitals"><div><dt>체력</dt><dd class="'+tone(fit)+'">'+Math.round(fit)+'%<small>'+fitWord(fit)+'</small></dd></div><div><dt>경기 감각</dt><dd class="'+tone(sharp)+'">'+sharp+'%<small>'+(sharp>=80?'날카로움':sharp>=60?'보통':'무뎌짐')+'</small></dd></div><div><dt>사기</dt><dd class="'+spiritTone(sp)+'">'+spiritName(sp)+'</dd></div><div><dt>상태</dt><dd class="'+kind+'">'+(c.hurt[n]?c.hurt[n].what+'<small>'+c.hurt[n].n+'라운드</small>':state||'대기')+'</dd></div></dl>'
-    +card('능력',pentagon(realOf(c,n),p.at)+'<p class="key five5"><span>강점은 '+strongest(q.at)+'</span></p>'+(q.ca!==p.ca?'<p class="hint">점선은 처음 능력입니다.</p>':''))
-    +issueCard({issues:c.issues.filter(i=>i.who.includes(n))},'면담 요청')+card('한마디','<p id="talkNote">'+(said1||(c.promise[n]?'다음 경기 출전을 약속해 둔 상태입니다.':sp<=-.4?'요즘 기운이 없습니다.':'한 라운드에 한 번 이야기할 수 있습니다.'))+'</p><div class="pair2"><button class="second" data-talk="praise"'+(c.talked[n]?' disabled':'')+'>격려한다</button><button class="second" data-talk="promise"'+(c.talked[n]||c.promise[n]||c.hurt[n]?' disabled':'')+'>출전을 약속한다</button></div>')
-    +'<section class="cardbox orders"><header><h2>개인 지침</h2></header>'+dutyRows(c.plan,n,null)+(dutyCount(c.plan,n)?'<button class="second full" data-undo>모두 보통으로 되돌리기</button>':'')+'<p class="hint">이 선수가 어느 자리에서 뛰든 지킵니다. 자리마다 정하려면 <a href="#tactics">전술</a>에서 포지션 지침을 쓰세요.</p></section>'
-    +card('개인 훈련','<p>팀 훈련에 나온 날 추가로 합니다. 강하게 하면 빨리 늘지만 더 지치고 다치기 쉽습니다.</p><div class="chips2" role="group" aria-label="집중할 것">'+FOCUS.map(([k,t])=>'<button data-focus="'+k+'" aria-pressed="'+(f.key===k)+'">'+t+'</button>').join('')+'</div><div class="seg wide" role="group" aria-label="강도">'+EFFORT.map((x,i)=>'<button data-effort="'+i+'" aria-pressed="'+(f.load===i)+'">'+x.name+'</button>').join('')+'</div><p class="hint">'+(f.load?focusKeys(c,n).map(k=>NAME_OF[k]).join(', '):'개인 훈련을 쉬고 체력을 아낍니다.')+'</p>')
-    +card('이번 시즌','<dl class="vitals flat"><div><dt>출전</dt><dd>'+st.n+'</dd></div><div><dt>골</dt><dd>'+st.g+'</dd></div><div><dt>MOM</dt><dd>'+st.mom+'</dd></div><div><dt>평점</dt><dd>'+(avg?avg.toFixed(1):'–')+'</dd></div><div><dt>도움</dt><dd>'+(st.as||0)+'</dd></div><div><dt>탈취</dt><dd>'+(st.tk||0)+'</dd></div><div><dt>참석</dt><dd>'+(c.att[n]||0)+'</dd></div><div><dt>지원</dt><dd>'+(c.help[n]||0)+'</dd></div></dl>'+(st.marks.length?'<div class="form" role="img" aria-label="최근 평점 '+st.marks.slice(-6).join(', ')+'">'+st.marks.slice(-6).map(m=>'<span class="'+(m>=7?'good':m<6?'bad':'')+'" style="--h:'+limit((m-4)*17,8,100)+'%">'+m.toFixed(1)+'</span>').join('')+'</div>':''))
-    +oddMine(c,n)+growthCard(c,p,q)+card('선호하는 플레이',habitChips(p))
-    +(insider?card('능력치','<div class="abilities">'+attrs('기술')+attrs('정신')+attrs('신체')+'</div>'):'')+tabbar('team')
+    +'<div class="seg wide personTabs" role="tablist" aria-label="선수 정보">'+PERSON_TABS.map(([k,t])=>'<button role="tab" data-ptab="'+k+'" aria-selected="'+(k===tab)+'" aria-pressed="'+(k===tab)+'">'+t+(k==='duty'&&duties?'<i>'+duties+'</i>':k==='main'&&trouble&&tab!=='main'?'<i class="hot" aria-label="면담 요청">!</i>':'')+'</button>').join('')+'</div>'
+    +(tab==='duty'?'<section class="cardbox orders"><header><h2>개인 지침</h2></header>'+dutyRows(c.plan,n,null)+(dutyCount(c.plan,n)?'<button class="second full" data-undo>모두 보통으로 되돌리기</button>':'')+'<p class="hint">이 선수가 어느 자리에서 뛰든 지킵니다. 자리마다 정하려면 <a href="#tactics">전술</a>에서 포지션 지침을 쓰세요.</p></section>'
+    :tab==='train'?card('개인 훈련','<p>팀 훈련에 나온 날 추가로 합니다. 강하게 하면 빨리 늘지만 더 지치고 다치기 쉽습니다.</p><div class="chips2" role="group" aria-label="집중할 것">'+FOCUS.map(([k,t])=>'<button data-focus="'+k+'" aria-pressed="'+(f.key===k)+'">'+t+'</button>').join('')+'</div><div class="seg wide" role="group" aria-label="강도">'+EFFORT.map((x,i)=>'<button data-effort="'+i+'" aria-pressed="'+(f.load===i)+'">'+x.name+'</button>').join('')+'</div><p class="hint">'+(f.load?focusKeys(c,n).map(k=>NAME_OF[k]).join(', '):'개인 훈련을 쉬고 체력을 아낍니다.')+'</p>')+growthCard(c,p,q)
+    :tab==='record'?card('이번 시즌','<dl class="vitals flat"><div><dt>출전</dt><dd>'+st.n+'</dd></div><div><dt>골</dt><dd>'+st.g+'</dd></div><div><dt>MOM</dt><dd>'+st.mom+'</dd></div><div><dt>평점</dt><dd>'+(avg?avg.toFixed(1):'–')+'</dd></div><div><dt>도움</dt><dd>'+(st.as||0)+'</dd></div><div><dt>탈취</dt><dd>'+(st.tk||0)+'</dd></div><div><dt>참석</dt><dd>'+(c.att[n]||0)+'</dd></div><div><dt>지원</dt><dd>'+(c.help[n]||0)+'</dd></div></dl>'+(st.marks.length?'<div class="form" role="img" aria-label="최근 평점 '+st.marks.slice(-6).join(', ')+'">'+st.marks.slice(-6).map(m=>'<span class="'+(m>=7?'good':m<6?'bad':'')+'" style="--h:'+limit((m-4)*17,8,100)+'%">'+m.toFixed(1)+'</span>').join('')+'</div>':''))+oddMine(c,n)
+    :issueCard({issues:c.issues.filter(i=>i.who.includes(n))},'면담 요청')+card('능력',pentagon(realOf(c,n),p.at)+'<p class="key five5"><span>강점은 '+strongest(q.at)+'</span></p>'+(q.ca!==p.ca?'<p class="hint">점선은 처음 능력입니다.</p>':''))+card('특성',habitChips(p))+card('한마디','<p id="talkNote">'+(said1||(c.promise[n]?'다음 경기 출전을 약속해 둔 상태입니다.':sp<=-.4?'요즘 기운이 없습니다.':'한 라운드에 한 번 이야기할 수 있습니다.'))+'</p><div class="pair2"><button class="second" data-talk="praise"'+(c.talked[n]?' disabled':'')+'>격려한다</button><button class="second" data-talk="promise"'+(c.talked[n]||c.promise[n]||c.hurt[n]?' disabled':'')+'>출전을 약속한다</button></div>')+(insider?card('능력치','<div class="abilities">'+attrs('기술')+attrs('정신')+attrs('신체')+'</div>'):''))+tabbar('team')
   box.querySelectorAll('[data-talk]').forEach(b=>b.onclick=()=>{said1=talk(c,n,b.dataset.talk);saveCareer(c);redraw();said1=''})
   const redraw=()=>{const y=pageY();memberPage(box,id);toY(y)}
+  box.querySelectorAll('[data-ptab]').forEach(b=>b.onclick=()=>{trail[spot].tab=b.dataset.ptab;redraw();box.querySelector('[data-ptab="'+b.dataset.ptab+'"]').focus({preventScroll:true})})
   wireDuty(box,()=>c.plan,n,(key,v)=>{saveCareer(c);redraw();if(key)box.querySelector('[data-do="'+key+'"][data-v="'+v+'"]')?.focus({preventScroll:true})})
   box.querySelectorAll('[data-focus]').forEach(b=>b.onclick=()=>{c.focus[n]={...focusOf(c,n),key:b.dataset.focus};saveCareer(c);redraw()})
   box.querySelectorAll('[data-effort]').forEach(b=>b.onclick=()=>{c.focus[n]={...focusOf(c,n),load:+b.dataset.effort};saveCareer(c);redraw()})

@@ -3,12 +3,15 @@
 let deskOpen='',foeOpen=false,foeJust=false
 // Where the round stands: the day's event, then training, then the match.
 const deskSteps=(c,at,note)=>'<section class="deskDay"><ol class="steps3" aria-label="이번 라운드 순서">'+(onWorld(c)?worldSteps(c):['오늘의 일','훈련','경기']).map((t,i)=>'<li class="'+(i<at?'done':i===at?'here3':'')+'"'+(i===at?' aria-current="step"':'')+'><i aria-hidden="true">'+(i<at?'<svg viewBox="0 0 16 16"><path d="m3.500 8.300 3 3 6-6.600"/></svg>':i+1)+'</i>'+t+(i<at?'<span class="srOnly">끝남</span>':'')+'</li>').join('')+'</ol>'+(note?'<p class="dayNote" tabindex="-1">'+esc(note)+(at===2&&c.day.outing?' <a href="#outing">사진 보기</a>':'')+'</p>':'')+'</section>'
+/* The picture of the office: the lines of the court lie under the two crests, and VS stands in the centre circle. Each half has a breath of its team's colour. */
+const kitOf=id=>id===US?'#1fd286':clubOf(id).kit
+const COURT='<svg class="courtLines" viewBox="0 0 360 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.5"><path d="M180-10v190M-1 24h20c26 14 40 34 40 61s-14 47-40 61H-1M361 24h-20c-26 14-40 34-40 61s14 47 40 61h20"/><circle cx="180" cy="85" r="38"/></g><g fill="currentColor"><circle cx="82" cy="85" r="2.5"/><circle cx="278" cy="85" r="2.5"/></g></svg>'
 /* ---------- the next match, with what is known about the other side folded away under it ---------- */
 function deskMatch(c,{vs,h,a,rank,playing}){
   const abroad=onWorld(c)
   const club=clubOf(vs),sky=weatherOf(c),home=h===US,crowd=crowdOf(c),boss=MINDS[bossOf(vs).kind].name
   const where=c.po?(c.league?'승강':'승격')+' 플레이오프':abroad?'<a href="#world">'+worldSeal()+'WFCC '+WORLD_STAGES[c.cupDay.stage]+'</a>':c.cupDay?'<a href="#cup">'+CUP+' '+CUP_ROUNDS[c.cupDay.stage]+'</a>':(c.round+1)+'라운드 / '+c.days.length,side=id=>'<div>'+crest(id)+'<p><b>'+clubName(id)+'</b>'+(rank(id)?'<small>'+rank(id)+'</small>':'')+'</p></div>'
-  return '<section class="cardbox deskMatch'+(abroad?' wMatch':'')+'">'+(abroad?globeArt():'')+'<p class="round"><span>'+where+'</span><em>'+(abroad?c.cupDay.stage>2?'단판 승부':'중립 경기':c.cupDay?.stage===4?'단판 승부':home?'홈':'원정')+'</em></p><div class="pairUp">'+side(h)+(playing?'<strong>'+$('score').textContent+'</strong>':'<i>VS</i>')+side(a)+'</div>'
+  return '<section class="cardbox deskMatch'+(abroad?' wMatch':'')+'"'+(abroad?'':' style="--k0:'+kitOf(h)+';--k1:'+kitOf(a)+'"')+'>'+(abroad?globeArt():COURT)+'<p class="round"><span>'+where+'</span><em>'+(abroad?c.cupDay.stage>2?'단판 승부':'중립 경기':c.cupDay?.stage===4?'단판 승부':home?'홈':'원정')+'</em></p><div class="pairUp">'+side(h)+(playing?'<strong>'+$('score').textContent+'</strong>':'<i>VS</i>')+side(a)+'</div>'
     +'<ul class="line3"><li>'+PARTS[moodOf(c).part]+' '+(groundOf(c).inside?'':sky.name+' ')+sky.temp+'도</li><li>'+groundOf(c).name+'</li><li>관중 '+crowd+'명</li></ul>'
     +'<details class="foeFold"'+(deskOpen===vs?' open':'')+'><summary><span><b>상대 분석</b>'+boss+', '+STYLES[club.play][0]+'</span>'+chevron+'</summary>'+deskScout(c,vs,crowd)+'</details></section>'
 }
@@ -34,8 +37,9 @@ function deskTodo(c,playing){
   const offers=c.phase==='result'?[]:c.spon?.offers||[];if(offers.length){const s=sponsorOf(offers[0].id);add(1,'sponsor',ic('hand'),'스폰서 제안 '+offers.length+'건',s.name+', '+s.deal,'','')}
   return l.sort((x,y)=>y.w-x.w)
 }
-const foeRow=(c,q)=>'<li><details class="foeRow"'+(foeJust||foeOpen?' open':'')+'><summary>'+crestOf(q.id)+'<p><b>상대 팀 소식</b><span>'+esc(q.t)+'</span></p>'+(q.x.done?chevron:'<em class="go">선택</em>')+'</summary>'+foeCard(c,c.phase==='result'?'post':'pre')+'</details></li>'
-const deskTodoCard=(c,l,none='')=>{const n=l.filter(x=>!x.news?.x.done).length;return '<section class="cardbox todo"><header><h2>지금 할 일</h2>'+(n?'<i class="count">'+n+'</i>':'')+'</header>'+(l.length?'<ul>'+l.map(x=>x.html||(x.news?foeRow(c,x.news):'')||'<li><a href="#'+x.href+'">'+x.pic+'<p><b>'+esc(x.t)+'</b><span>'+esc(x.s)+'</span></p>'+(x.tag?'<em class="'+x.k+'">'+x.tag+'</em>':chevron)+'</a></li>').join('')+'</ul>':'<p class="nothing">'+(none||'급한 일은 없습니다. 바로 진행하셔도 됩니다.')+'</p>')+'</section>'}
+const foeRow=(c,q)=>'<li'+(q.x.done?'':' class="need"')+'><details class="foeRow"'+(foeJust||foeOpen?' open':'')+'><summary>'+crestOf(q.id)+'<p><b>상대 팀 소식</b><span>'+esc(q.t)+'</span></p>'+(q.x.done?chevron:'<em class="go">선택</em>')+'</summary>'+foeCard(c,c.phase==='result'?'post':'pre')+'</details></li>'
+const deskTodoCard=(c,l,none='')=>{// Counted and lit is only what needs a choice of his. The rest can wait and says so by keeping quiet.
+  const n=l.filter(x=>x.news?!x.news.x.done:x.tag).length;return '<section class="cardbox todo"><header><h2>지금 할 일</h2>'+(n?'<i class="count">'+n+'</i>':'')+'</header>'+(l.length?'<ul>'+l.map(x=>x.html||(x.news?foeRow(c,x.news):'')||'<li'+(x.tag?' class="need"':'')+'><a href="#'+x.href+'">'+x.pic+'<p><b>'+esc(x.t)+'</b><span>'+esc(x.s)+'</span></p>'+(x.tag?'<em class="'+x.k+'">'+x.tag+'</em>':chevron)+'</a></li>').join('')+'</ul>':'<p class="nothing">'+(none||'급한 일은 없습니다. 바로 진행하셔도 됩니다.')+'</p>')+'</section>'}
 /* ---------- who is here ---------- */
 function deskSquad(c,at,todo){
   if(onWorld(c)&&at<2)return worldParty(c)
@@ -43,7 +47,7 @@ function deskSquad(c,at,todo){
   const helpers=hired.length&&hireOpen(c)?'<p class="helpers">용병 '+hired.map(x=>'<a href="#hire-'+x.id+'">'+mercOf(x.id).name+'</a> '+hiredWord(x)).join(', ')+'</p>':''
   if(at<2)return card('오늘 인원',rollBar(r)+helpers+(find?'<p class="ends">'+find+'</p>':''),'deskRoll','<a class="more" href="#attend">출석 보기</a>')
   const roles=FORMATIONS[c.plan.shape].roles,five=bestFive(squads(c)[0],roles,worth).slice(0,5),tired=c.day.come.filter(n=>fitOf(c,n)<70),face=p=>{const m=member(p.name);return m?photo(m):mercNamed(p.name)?mercFace(mercNamed(p.name)):photo(p)}
-  return card(coachName+' 추천 선발','<ul class="picks5">'+five.map((p,i)=>'<li'+(p.energy<70?' class="low"':'')+'>'+face(p)+'<b>'+p.name+'</b><small>'+posTag(roles[i])+arrow(p)+'</small></li>').join('')+'</ul>'+(tired.length?'<p class="caution">지친 선수: '+tired.join(', ')+'</p>':'')+helpers+'<p class="ends"><a class="more" href="#attend">'+(onWorld(c)?'원정 '+r.come.length+'명, 한국에서 응원 '+c.day.out.filter(o=>o.away).length+'명':'참석 '+r.come.length+'명, 불참 '+r.no.length+'명')+'</a>'+find+'</p>','deskFive','<a class="more" href="#team">선수단</a>')
+  return card(coachName+' 추천 선발','<ul class="picks5">'+five.map((p,i)=>'<li'+(p.energy<70?' class="low"':'')+'>'+face(p)+'<b>'+p.name+'</b><small>'+posTag(roles[i])+arrow(p)+'</small></li>').join('')+'</ul>'+(tired.length?'<p class="caution">지친 선수: '+tired.join(', ')+'</p>':'')+helpers+'<p class="ends"><a class="more" href="#attend">'+(onWorld(c)?'원정 '+r.come.length+'명, 한국에서 응원 '+c.day.out.filter(o=>o.away).length+'명':'<span class="here">참석 '+r.come.length+'명</span><span class="gone">불참 '+r.no.length+'명</span>')+'</a>'+find+'</p>','deskFive','<a class="more" href="#team">선수단</a>')
 }
 /* ---------- the club at a glance, and what people are saying ---------- */
 function deskClub(c){

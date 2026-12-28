@@ -84,7 +84,7 @@ function flipPage(by,from=0){
   // The list he goes back to shows the player he looked at last.
   if(trail[spot-1]?.hash==='team')trail[spot-1].press=['#member-'+to,0]
   addEventListener('hashchange',()=>{toY(y);if(!calm.matches)[...box.children].forEach(e=>{if(!e.matches('.pillbar,.topline'))e.animate([{translate:by*56+'px 0',opacity:0},{translate:'0 0',opacity:1}],{duration:200,easing:'cubic-bezier(.2,.8,.2,1)'})})},{once:true})
-  swapTo('member-'+to)
+  flipTab=trail[spot]?.tab||null;swapTo('member-'+to)
 }
 addEventListener('click',e=>{const b=e.target.closest?.('[data-flip]');if(b)flipPage(+b.dataset.flip)})
 let flip=null

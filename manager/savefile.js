@@ -27,8 +27,8 @@ const clockNow=at=>{const d=new Date(at);return (d.getMonth()+1)+'월 '+d.getDat
 let fileSaid=''
 function savePage(box){
   const c=career;saveCareer(c);const ok=!c.unsaved&&!c.lab,old=!c.filed||Date.now()-c.filed>14*864e5
-  box.innerHTML=inner('저장하기')+'<section class="cardbox saveNow'+(ok?'':' off')+'" role="status">'+icon(ok?'save':'cross')+'<div><b>'+(ok?'이 기기에 저장했습니다':c.lab?'시험용 커리어는 저장하지 않습니다':'이 브라우저에서는 저장이 막혀 있습니다')+'</b><span>'+(ok?clockNow(c.at)+', '+roundOfSave(c):c.lab?'시험을 끝내면 사라집니다.':'아래에서 파일로 보관해 주세요.')+'</span></div></section>'
-    +(c.lab?'':card('파일로 보관하기','<p>평소에는 자동으로 저장됩니다. 다만 앱을 지우거나 인터넷 기록을 지우면 이 기기의 저장은 사라집니다. 파일로 보관해 두면 다른 기기에서도 이어서 할 수 있습니다.</p><button class="primary full" id="fileNow">세이브 파일로 저장하기</button><p class="hint'+(old&&!fileSaid?' warnHint':'')+'" id="fileWhen">'+(fileSaid||(c.filed?'마지막 보관 '+clockNow(c.filed):'아직 파일로 보관한 적이 없습니다.'))+'</p>')+'<a class="more" href="#load">보관한 파일 불러오기</a>')+tabbar('menu')
+  box.innerHTML=inner('세이브 파일 내보내기')+'<section class="cardbox saveNow'+(ok?'':' off')+'" role="status">'+icon(ok?'save':'cross')+'<div><b>'+(ok?'이 기기에 자동 저장됐습니다':c.lab?'시험용 커리어는 저장하지 않습니다':'이 브라우저에서는 저장이 막혀 있습니다')+'</b><span>'+(ok?clockNow(c.at)+', '+roundOfSave(c):c.lab?'시험을 끝내면 사라집니다.':'아래에서 파일로 백업해 주세요.')+'</span></div></section>'
+    +(c.lab?'':card('파일로 백업하기','<p>평소에는 자동으로 저장됩니다. 다만 앱을 지우거나 인터넷 기록을 지우면 이 기기의 저장은 사라집니다. 파일로 백업해 두면 다른 기기에서도 이어서 할 수 있습니다.</p><button class="primary full" id="fileNow">세이브 파일 내보내기</button><p class="hint'+(old&&!fileSaid?' warnHint':'')+'" id="fileWhen">'+(fileSaid||(c.filed?'마지막 백업 '+clockNow(c.filed):'마지막 백업 없음'))+'</p>')+'<a class="more" href="#load">백업 파일 불러오기</a>')+tabbar('menu')
   fileSaid='';if($('fileNow'))$('fileNow').onclick=async()=>{const r=await sendSave(c);if(!r)return;if(r==='blocked'){$('fileWhen').textContent=BLOCKED;$('fileWhen').classList.add('warnHint');return}c.filed=Date.now();fileSaid=r==='saved'?'파일을 내려받았습니다. 다운로드 폴더에 있습니다.':'파일을 보냈습니다. 파일 앱이나 나와의 채팅에 두면 안전합니다.';if(view==='career'&&location.hash==='#save')savePage(box);else saveCareer(c)}
 }
 /* ---------- in ---------- */

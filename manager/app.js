@@ -25,7 +25,7 @@ let bannerUntil=0,flat=false,previewId=0,latest='',quietSince=0,view='match'
 const planOf=s=>s&&aiCoral&&foeBench?foeBench.plan:plans[s],slots=s=>FORMATIONS[planOf(s).shape].roles
 const styleOf=s=>planOf(s).style,patternOf=s=>planOf(s).pattern,defenceOf=s=>planOf(s).defence||'man',ordersOn=s=>planOf(s).orders
 const planNow=s=>({...planOf(s),defence:defenceOf(s),orders:ordersOn(s)||{}}),giveCards=()=>teams.forEach((t,s)=>handDuties(planOf(s),t))
-const energyColor=e=>e<40?'#e5484d':e<65?'#e0a020':'var(--act)'
+const energyColor=e=>e<40?'#e5484d':e<65?'#e0a020':'var(--fill)'
 const tokenColor=e=>e<40?'#ff9b8f':e<65?'#f4d99f':'#fff'
 const pct=x=>Math.round(x*100)+'%'
 const mmss=ticks=>{const s=Math.floor(ticks/8);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},gameClock=()=>clock2.at(k)
