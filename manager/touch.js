@@ -54,7 +54,7 @@ addEventListener('click',e=>{if(e.clientX+e.clientY&&offAt(e)){e.preventDefault(
 /* ---------- a step that cannot be taken back ---------- */
 function askFirst({title,text,yes,no='취소'}){
   const el=document.createElement('dialog');el.className='askFirst';el.setAttribute('aria-labelledby','askFirstTitle')
-  el.innerHTML='<h2 id="askFirstTitle">'+title+'</h2><p>'+text+'</p><div><button class="second" value="">'+no+'</button><button class="primary" value="yes">'+yes+'</button></div>';document.body.append(el)
+  el.innerHTML='<h2 id="askFirstTitle">'+title+'</h2><p>'+text+'</p><div'+(no?'':' class="one"')+'>'+(no?'<button class="second" value="">'+no+'</button>':'')+'<button class="primary" value="yes">'+yes+'</button></div>';document.body.append(el)
   return new Promise(done=>{let ok=false;el.querySelectorAll('button').forEach(b=>b.onclick=()=>{ok=b.value==='yes';el.close()});el.onclick=e=>{if(e.target===el)el.close()};el.onclose=()=>{el.remove();done(ok)};el.showModal();el.querySelector('button').focus()})
 }
 /* ---------- from page to page ---------- */
@@ -105,3 +105,14 @@ const flipEnd=e=>{
   if(e.type==='touchend'&&(Math.abs(dx)>70||Math.abs(dx)>30&&Math.abs(dx)/(e.timeStamp-at)>.45))flipPage(dx<0?1:-1);else flipBack()
 }
 addEventListener('touchend',flipEnd);addEventListener('touchcancel',flipEnd)
+/* ---------- a word about the new stars ----------
+   Once per device, for a fortnight, and only for people who have played before: a newcomer has nothing to compare with. */
+const STARWORD='stars-1228',STARWORD_END=Date.UTC(2027,0,11)
+function starNotice(now=Date.now()){
+  try{
+    if(localStorage.getItem('jfc-notice')===STARWORD)return
+    const played=Object.keys(localStorage).some(q=>q.startsWith('jfc')),seen=()=>{try{localStorage.setItem('jfc-notice',STARWORD)}catch{}}
+    // Read is when it was closed: the page may start afresh under it while an update settles in.
+    if(played&&now<STARWORD_END)askFirst({title:'별 기준이 바뀌었습니다',text:'선수 능력을 보여 주는 별의 기준을 새로 맞췄습니다. 별이 줄어 보여도 선수들의 어빌리티는 변경 없이 그대로입니다.',yes:'확인',no:''}).then(seen);else seen()
+  }catch{}
+}
