@@ -13,7 +13,7 @@ function cupPage(box){
     +card('','<div class="podiumCard">'+trophyArt('cup')+'<div><b>'+(q.won?'우승':q.out!==null?cupReach(q):next?q.at?CUP_ROUNDS[q.at]+' 진출':'예선부터 시작':'16강 직행')+'</b><span>'+word+'</span></div></div>'+(path.length?'<ul class="days cupPath">'+path.join('')+'</ul>':''),'prize')
     +'<div class="seg wide" role="group" aria-label="라운드">'+CUP_ROUNDS.map((t,i)=>'<button data-cup="'+i+'" aria-pressed="'+(i===s)+'"'+(i>at?' disabled':'')+'>'+t+'</button>').join('')+'</div>'
     +card('',(q.stages[s]?'':'<p class="under">'+dayText(d)+(s===4?', '+GROUNDS[2]:', 아래 리그 팀 홈')+'</p>')+(ties?'<ul class="others">'+ties.map(cupRow).join('')+'</ul>':'<p>추첨 전입니다.</p>')+(q.at===0&&s===0?'<p class="hint">나머지 12팀은 16강부터 나옵니다.</p>':''))
-    +card('대회 안내',facts([pair('참가','동네풋살, FK리그2, FK리그1 전부'),pair('비기면','바로 승부차기'),pair('홈','아래 리그 팀'),pair('결승',GROUNDS[2]+', 단판'),pair('상금',CUP_PRIZE[0]+'만원부터 '+CUP_PRIZE[4]+'만원까지')]))+tabbar('table')
+    +card('대회 안내',facts([pair('참가','동네풋살, FK리그2, FK리그1 전부'),pair('비기면','바로 승부차기'),pair('홈','아래 리그 팀'),pair('결승',GROUNDS[2]+', 단판'),pair('상금',CUP_PRIZE[0]+'만 원부터 '+CUP_PRIZE[4]+'만 원까지')]))+tabbar('table')
   box.querySelectorAll('[data-cup]').forEach(b=>b.onclick=()=>{cupSeen=+b.dataset.cup;const y=pageY();cupPage(box);toY(y);cupSeen=null})
 }
 // Cup nights in the calendar, each before the league round that follows.

@@ -74,7 +74,8 @@ function hire(c,id){const n=staffOf(c,id);if(n>=3||c.money<HIRE[n])return false;
 /* ---------- money ---------- */
 const enter=(c,name,by)=>{by=Math.round(by*10)/10;c.money=Math.round((c.money+by)*10)/10;c.book[name]=Math.round(((c.book[name]||0)+by)*10)/10;return [name,by]}
 const spend=(c,name,by)=>enter(c,name,-by)
-const won=v=>(v<0?'-':'')+Math.abs(Math.round(v)).toLocaleString('ko-KR')+'만원'
+// The space inside an amount does not break: 55만 원 stays on one line.
+const won=v=>(v<0?'-':'')+Math.abs(Math.round(v)).toLocaleString('ko-KR')+'만 원'
 const RENT=[9,18,42],SPONSOR=[0,22,46],TICKET=[0,.05,.05]
 /* ---------- the committee ---------- */
 // Newcomers to a league are only asked to hold their own. Every further year there the committee asks for one place more, twice over.
@@ -85,7 +86,7 @@ const trustName=v=>v>=80?'절대 신임':v>=62?'두터움':v>=42?'보통':v>=22?
 const REQUESTS=[
   {id:'party',by:'김선엽',name:'회식을 지원해 주세요',note:'선수 전원의 사기가 오릅니다.',need:30},
   {id:'promo',by:'이동현',name:'동네에 현수막을 걸어 주세요',note:'관중의 관심이 크게 오릅니다.',need:40},
-  {id:'money',by:'김선엽',name:'운영비를 더 주세요',note:'40만원을 받습니다.',need:48},
+  {id:'money',by:'김선엽',name:'운영비를 더 주세요',note:'40만 원을 받습니다.',need:48},
   {id:'easier',by:'이도원',name:'목표를 낮춰 주세요',note:'이번 시즌 목표 순위가 한 계단 내려갑니다.',need:58}]
 const askWait=c=>Math.max(0,c.askAt+3-(c.season*100+c.round))
 const askChance=(c,id)=>limit(.5+(c.trust-REQUESTS.find(x=>x.id===id).need)/45,.05,.95)
@@ -96,7 +97,7 @@ function ask(c,id,r=Math.random){
   if(id==='promo')c.hype=limit(c.hype+14,0,100)
   if(id==='money')enter(c,'운영진 지원',40)
   if(id==='easier')c.eased=(c.eased||0)+1
-  return {party:'회식비가 나왔습니다. 선수들 사기가 올랐습니다.',promo:'역 앞에 현수막이 걸렸습니다. 구경 오겠다는 사람이 늘었습니다.',money:'운영비 40만원이 들어왔습니다.',easier:'운영진이 이번 시즌 목표를 '+goalText(c)+'로 낮췄습니다.'}[id]
+  return {party:'회식비가 나왔습니다. 선수들 사기가 올랐습니다.',promo:'역 앞에 현수막이 걸렸습니다. 구경 오겠다는 사람이 늘었습니다.',money:'운영비 40만 원이 들어왔습니다.',easier:'운영진이 이번 시즌 목표를 '+goalText(c)+'로 낮췄습니다.'}[id]
 }
 /* ---------- after every match ---------- */
 const FIRST_FANS=[[1,'지나가던 동네 주민이 멈춰 서서 구경했습니다.'],[5,'단골 관중이 생겼습니다. 이름을 부르며 응원합니다.'],[12,'철망 밖이 북적입니다. 누가 응원가를 만들었습니다.'],[25,'구장 사장님이 의자를 더 내놨습니다.']]

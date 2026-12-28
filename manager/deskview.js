@@ -49,8 +49,10 @@ function deskSquad(c,at,todo){
 function deskClub(c){
   const v=vibeOf(c),k=trendOf(c,v),[t,path]=TRENDS[k],old=vibeSeen?.id===c.id?vibeSeen.v:null;vibeSeen={id:c.id,v}
   return '<section class="cardbox deskClub"><a class="vibe3" href="#room" aria-label="선수단 분위기, 라커룸 보기"><header><h2>선수단 분위기</h2><em class="trend '+k+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+path+'</svg>'+t+'</em></header>'+vibeBars(v,old).replace('팀 사기','사기').replace('평균 체력','체력')+'<p>'+gossipOf(c,v)+'</p></a>'
-    +'<ul class="gate">'+[['trust','시즌 목표',goalText(c),''],['trust','신임',trustName(c.trust),trustKind(c.trust)],['money','운영비',won(c.money),c.money<0?'bad':'']].map(([to,a,b,q])=>'<li><a href="#'+to+'"><small>'+a+'</small><span class="'+q+'">'+b+'</span></a></li>').join('')+'</ul></section>'
+    +'<ul class="gate">'+[['trust','시즌 목표',goalText(c),''],['trust','신임',trustName(c.trust),trustKind(c.trust)],['money','운영비',won(c.money),c.money<0?'bad':'',purseMark(c)]].map(([to,a,b,q,m=''])=>'<li><a href="#'+to+'"><small>'+a+'</small><span class="'+q+'">'+b+'</span>'+m+'</a></li>').join('')+'</ul></section>'
 }
+// How the purse moved since the last match day, small beside what is in it.
+const purseMark=c=>{const d=purseTrend(c);return d?'<em class="'+(d>0?'good':'bad')+'" aria-label="지난 경기일보다 '+won(Math.abs(d))+' '+(d>0?'늘었습니다':'줄었습니다')+'">'+signed(d)+'</em>':''}
 // The one trophy that is not kept in the locker room.
 const cupShelf=c=>{const p=(c.world?.past||[]).filter(x=>x.reach==='champion');return p.length?'<section class="cardbox cupShelf"><a href="#trophies">'+trophyArt('world')+'<p><b>'+WFCC+'</b><span>'+[...p].reverse().map(x=>yearOf(x.s)).join(', ')+' 우승. 지문 금지라고 적혀 있지만 이미 늦었습니다.</span></p>'+chevron+'</a></section>':''}
 const chatLine2=c=>{const m=lastWords(c),n=roomUnread(c);return m?'<a href="#chat" aria-label="할라피뇨 단톡방'+(n?', 안 읽은 메시지 '+n+'개':'')+'">'+faceIn(m.n)+'<p><b>단톡방</b><span>'+(m.n?m.n+' ':'')+esc(textIn(m))+'</span></p>'+(n?'<i class="count">'+count9(n)+'</i>':chevron)+'</a>':''}

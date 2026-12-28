@@ -9,7 +9,7 @@ function scoreCard(c,{h,a,s,p}){
   const list=side=>{const m=new Map();l.goals.filter(g=>g.side===side).forEach(g=>m.set(g.name,[...(m.get(g.name)||[]),g.at]));return '<ul>'+[...m].map(([n,t])=>'<li>'+n+' <small>'+t.join(', ')+'</small></li>').join('')+'</ul>'}
   return '<section class="cardbox fixture scoreTop"><div class="versusRow">'+badge(h)+'<strong>'+s[0]+' : '+s[1]+(p?'<small>승부차기 '+p[0]+' : '+p[1]+'</small>':c.last.cup?.extra?'<small>연장 끝에</small>':'')+'</strong>'+badge(a)+'</div>'+(l.goals.length?'<div class="scored">'+list(left)+list(1-left)+'</div>':'')
     +(l.mom?'<div class="mom">'+mom+'<div><b>'+l.mom.name+'</b><span>MOM, '+((l.mom.side===0&&(nick({name:l.mom.name})||mercNamed(l.mom.name)&&'용병, '+mercNamed(l.mom.name).job))||clubName(l.vs))+'</span></div><strong>'+l.mom.mark+'</strong></div>':'')
-    +(l.fans===undefined?'':'<ul class="gate"><li><small>관중</small>'+l.fans+'명</li><li><small>정산</small><span class="'+(l.net<0?'bad':'good')+'">'+signed(l.net)+'만원</span></li><li><a href="#trust"><small>신임</small><span class="'+(l.trust<0?'bad':l.trust?'good':'')+'">'+trustName(c.trust)+(l.trust?' '+signed(l.trust):'')+'</span></a></li></ul>')+'</section>'
+    +(l.fans===undefined?'':'<ul class="gate"><li><small>관중</small>'+l.fans+'명</li><li><small>정산</small><span class="'+(l.net<0?'bad':'good')+'">'+signed(l.net)+'만 원</span></li><li><a href="#trust"><small>신임</small><span class="'+(l.trust<0?'bad':l.trust?'good':'')+'">'+trustName(c.trust)+(l.trust?' '+signed(l.trust):'')+'</span></a></li></ul>')+'</section>'
 }
 /* ---------- what waits for him tonight ---------- */
 function eveningTodo(c){

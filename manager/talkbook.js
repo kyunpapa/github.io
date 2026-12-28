@@ -55,7 +55,7 @@ const BOOK=[
   {id:'lostbox',at:'after mid',k:'daily',say:['D 구장 분실물입니다. 물통 2, 양말 1, 무릎 보호대 왼쪽 / a 양말 제 거예요 / D 구멍 위치 말씀해 보세요 / a ...엄지 쪽이요 / D 본인 확인됐습니다','D 물통 주인 찾습니다. 겉에 "물"이라고 적혀 있습니다 / a 제 거예요 / b 제 건데요 / D 안에 뭐 들었는지 먼저 말하는 분 드립니다 / a 물이요 / b 물이요']},
   {id:'vests',at:'after mid',k:'daily',if:c=>!freshBibs(c),say:['D 조끼 빨래 인증 부탁드립니다. 이번 당번 {a} 님 / a (세탁기 앞에서 찍은 사진) / D 조끼가 안 보이는데요 / a 지금 보니까 이불이네요','a 조끼 다 빨았습니다 / D 고생하셨습니다. 몇 장이에요? / a 14장이요 / D 15장인데요 / a ...저 지금 입고 있네요']},
   {id:'limp',at:'after',k:'daily',re:'any',say:['a 회사에서 절뚝거리니까 팀장님이 산재 되냐고 물어보셨습니다 / b 뭐라고 했어요 / a 취미라고요 / b 더 걱정하시겠네','a 회의하다 일어나는데 "아이고" 소리가 났습니다 / b 의자에서요? / a 저한테서요']},
-  {id:'split',at:'after',k:'daily',if:(c,f)=>f.supper&&{m:f.supper[0],p:f.supper[1]},say:['S 어제 {m} {p}만원 나왔습니다. 운영비로 처리했습니다 / a 저 물밖에 안 마셨는데요 / S 운영비라니까요 / a 그래도 알아 두시라고요','S 어제 {m} 영수증 확인 중입니다. 마지막에 아이스크림 누가 넣었어요? / a 👍 / S 엄지 말고 이름이요']},
+  {id:'split',at:'after',k:'daily',if:(c,f)=>f.supper&&{m:f.supper[0],p:f.supper[1]},say:['S 어제 {m} {p}만 원 나왔습니다. 운영비로 처리했습니다 / a 저 물밖에 안 마셨는데요 / S 운영비라니까요 / a 그래도 알아 두시라고요','S 어제 {m} 영수증 확인 중입니다. 마지막에 아이스크림 누가 넣었어요? / a 👍 / S 엄지 말고 이름이요']},
   {id:'clinic',at:'after mid',k:'daily',re:'sad',say:['a 정형외과 왔는데 대기실에 {b} 님 계시네요 / b 모른 척하기로 했잖아요 / a 선생님이 저희 단체냐고 물어보셨어요','a 물리치료 받는데 옆 침대에서 아는 코골이 소리가 납니다 / b 저 아닙니다 / a 어떻게 아셨어요']},
   {id:'watch',at:'after',k:'daily',say:['a 시계가 어제 제 운동 강도를 "위험"이라고 했습니다 / b 몇 분 뛰었는데요 / a 6분이요','a 스마트워치가 어제 "산책을 마칠까요?"라고 물었습니다 / b 경기 중에요? / a 네. 전력 질주할 때요']},
   {id:'dishes',at:'after',k:'daily',if:(c,f)=>oneOf(HUSBANDS,f),say:['z 어제 늦게 들어가서 오늘 설거지 당번입니다 / a 며칠이요? / z 기간은 안 정해 주셨습니다','z 집에 "한 게임만"이라고 하고 나갔는데 영상이 올라왔네요 / L 내릴까요? / z 이미 보셨습니다']},
@@ -264,7 +264,7 @@ const BOOK=[
   {id:'eStay',at:'end',k:'match',if:(c,f)=>f.verdict==='stay',say:['a 올해 {pl}위로 끝났습니다 / b 내년엔 {pl}위보다 위로요 / d 밑으로는 안 되나요 / b 안 됩니다','a 한 해 동안 고생하셨습니다 / b 무릎이 제일 고생했습니다 / d 무릎한테 전해 드릴게요']},
   {id:'eDown',at:'end',k:'match',if:(c,f)=>f.verdict==='down',say:['a 내려가는 건 처음이네요 / b 경치는 똑같을 거예요 / K 다시 올라간다. 끝']},
   {id:'eEssay',at:'end',k:'daily',by:{a:'essay'},hour:'dawn',say:['a 올 한 해를 돌아보며 몇 자 적습니다. 1월은 추웠습니다... (전체 보기) / b 지금 4월까지 읽었습니다 ^gap / d 저는 결말부터 봤습니다. 감동적이네요']},
-  {id:'eDues',at:'end',k:'daily',say:['S 운영비 결산입니다. 남은 돈 {cash}만원 / a 고기 몇 인분이죠? / S 공지에서 고기로 환산하지 말아 주세요']},
+  {id:'eDues',at:'end',k:'daily',say:['S 운영비 결산입니다. 남은 돈 {cash}만 원 / a 고기 몇 인분이죠? / S 공지에서 고기로 환산하지 말아 주세요']},
   {id:'eVote',at:'end',k:'squad',say:['a 감독님 연임 투표 다들 정했어요? / b 감독님 이 방에 계세요 / a 존경합니다 / d 저도 존경합니다. 늦게 말해서 죄송합니다','a 투표함은 누가 만들어요? / D 라면 상자에 구멍 뚫었습니다 / b 라면은요? / D 증거를 없앴습니다']}]
 
 /* 감독실에서 답한 일에 대한 반응. The words follow what the manager chose there: z and y are the two it was about, x the one who was missing. */
@@ -302,7 +302,7 @@ const RECALLS=[
   {id:'rHired',say:['a {q} 님 요즘 뭐 하세요? 저번에 우리랑 뛰었던 / b {j} 하시죠 / a 저 거기 가면 할인되나요 / b 일당 받고 오신 분한테 그걸 물어봐요?'],if:(c,f)=>{const h=c.gc.mem.hired;return h&&f.cnt-h.k>1&&{q:mercOf(h.id).name,j:mercOf(h.id).job}}},
   {id:'rVowDone',at:'after mid',must:1,say:['a {goal}연승입니다. {z} 님 반바지 출근 언제예요? / z 회사에 규정이 있어서요 / b 캡처 있습니다 / z ...내일 출근 사진 올리겠습니다'],if:(c,f)=>{const v=c.gc.mem.vow;return v&&f.run>=v.goal&&{z:v.n,goal:v.goal}},done:c=>{c.gc.mem.vow=null}},
   {id:'rVowGone',at:'after mid',say:['a {z} 님 반바지 출근은 없던 일이 됐네요 / z 아쉽습니다 / b 표정이 밝으신데요'],if:(c,f)=>{const v=c.gc.mem.vow;return v&&f.run<=0&&f.pool.includes(v.n)&&{z:v.n}},done:c=>{c.gc.mem.vow=null}},
-  {id:'rBeef',at:'after mid',must:1,say:['a 감독님, {goal}연승입니다. 소고기요 / b 캡처 다시 올립니다 (사진) / S 운영비에서 {bc}만원 나갔습니다 ^gap / a 한우였습니다 / d 감독님 표정 봤어요? 웃고 계시는데 눈이'],if:(c,f)=>{const v=c.gc.mem.treat;return v&&v.k==='beef'&&f.run>=v.goal&&{goal:v.goal,bc:[15,30,60][c.league]}},done:(c,v)=>{c.gc.mem.treat=null;spend(c,'연승 소고기',v.bc);MEMBERS.forEach(p=>cheer(c,p.name,.12))}},
+  {id:'rBeef',at:'after mid',must:1,say:['a 감독님, {goal}연승입니다. 소고기요 / b 캡처 다시 올립니다 (사진) / S 운영비에서 {bc}만 원 나갔습니다 ^gap / a 한우였습니다 / d 감독님 표정 봤어요? 웃고 계시는데 눈이'],if:(c,f)=>{const v=c.gc.mem.treat;return v&&v.k==='beef'&&f.run>=v.goal&&{goal:v.goal,bc:[15,30,60][c.league]}},done:(c,v)=>{c.gc.mem.treat=null;spend(c,'연승 소고기',v.bc);MEMBERS.forEach(p=>cheer(c,p.name,.12))}},
   {id:'rDance',at:'after mid',must:1,say:['a {goal}연승입니다. 감독님 춤 영상 올립니다 (0:14) / b 저장 / d 저장 / K 하체가 좋다'],if:(c,f)=>{const v=c.gc.mem.treat;return v&&v.k==='dance'&&f.run>=v.goal&&{goal:v.goal}},done:c=>{c.gc.mem.treat=null;MEMBERS.forEach(p=>cheer(c,p.name,.08));c.hype=limit(c.hype+4,0,100)}},
   {id:'rTreatGone',at:'after mid',say:['a 연승 끊겼네요. {tw} 얘기는요? / b 다음에요 / d 감독님이 제일 아쉬워하시네요. 아닌가'],if:(c,f)=>{const v=c.gc.mem.treat;return v&&f.run<=0&&{tw:v.k==='beef'?'소고기':'감독님 춤'}},done:c=>{c.gc.mem.treat=null}},
   {id:'rCautions',at:'three eve',say:['D {z} 님 경고 두 장입니다. 한 장만 더 받으면 한 경기 쉽니다 / z 저 이제 말도 살살 하겠습니다 / a 태클을 살살 하셔야죠'],if:(c,f)=>{const n=Object.keys(c.cautions||{}).find(n=>c.cautions[n]%3===2&&f.pool.includes(n));return n&&{z:n}}}]

@@ -73,7 +73,7 @@ function growthPage(box){
 function medicalPage(box){
   const c=career,hurt=Object.entries(c.hurt),tired=MEMBERS.filter(p=>!c.hurt[p.name]&&fitOf(c,p.name)<75).sort((a,b)=>fitOf(c,a.name)-fitOf(c,b.name)),lv=staffOf(c,'physio')
   box.innerHTML=inner('메디컬 센터')+card('부상자',hurt.length?'<ul class="works">'+hurt.map(([n,h])=>'<li><a href="#member-'+member(n).id+'"><b>'+n+'</b><span>'+h.what+'</span><small class="bad">'+h.n+'라운드</small></a></li>').join('')+'</ul>':'<p>다친 선수가 없습니다.</p>')
-    +card('쉬어야 할 선수',tired.length?'<ul class="works">'+tired.map(p=>{const f=fitOf(c,p.name),hard=focusOf(c,p.name).load===2;return '<li><a href="#member-'+p.id+'"><b>'+p.name+'</b><span>'+(hard?'개인 훈련이 너무 셉니다':f<55?'이번 경기는 쉬는 게 좋습니다':'강한 훈련은 피하세요')+'</span><small class="'+tone(f)+'">체력 '+Math.round(f)+'</small></a></li>'}).join('')+'</ul>'+'<button class="second full" id="ease">지친 선수 개인 훈련 쉬게 하기</button>':'<p>모두 뛸 준비가 됐습니다.</p>')
+    +card('쉬어야 할 선수',tired.length?'<ul class="works">'+tired.map(p=>{const f=fitOf(c,p.name),hard=focusOf(c,p.name).load===2;return '<li><a href="#member-'+p.id+'"><b>'+p.name+'</b><span>'+(hard?'개인 훈련이 너무 셉니다':f<55?'이번 경기는 쉬는 게 좋습니다':'강한 훈련은 피하세요')+'</span><small class="'+tone(f)+'">체력 '+Math.round(f)+'%</small></a></li>'}).join('')+'</ul>'+'<button class="second full" id="ease">지친 선수 개인 훈련 쉬게 하기</button>':'<p>모두 뛸 준비가 됐습니다.</p>')
     +card('트레이너','<div class="crew say">'+photo(member(STAFF[1].who))+'<div><small>'+staffName('physio')+', '+lv+'단계</small><p>'+STAFF[1].gives[lv-1]+'</p></div></div><a class="more" href="#staff">스태프 보기</a>')+tabbar('menu')
   if($('ease'))$('ease').onclick=()=>{tired.forEach(p=>c.focus[p.name]={...focusOf(c,p.name),load:0});saveCareer(c);$('ease').textContent='쉬게 했습니다';$('ease').disabled=true}
 }
@@ -84,15 +84,15 @@ function fixturesPage(box){
   box.innerHTML=inner('경기 일정')+'<p class="under">'+LEAGUES[c.league]+' '+seasonName(c.season)+', 리그는 일요일, 컵은 수요일</p>'+card('','<ul class="dates">'+c.days.map(row).join('')+(c.world?.cur?worldDates(c):'')+'</ul>')+yearCard(c)+soccerCard(c)+scrimCard(c)+tabbar('menu')
 }
 function moneyPage(box){
-  const c=career,b=c.bills[0],book=Object.entries(c.book).sort((a,z)=>z[1]-a[1]),sum=book.reduce((a,x)=>a+x[1],0),list=l=>'<ul class="facts">'+l.map(([n,v])=>pair(n,signed(v)+'만원',v>0?'good':'bad')).join('')+'</ul>'
-  box.innerHTML=inner('재정')+card('','<p class="big">'+won(c.money)+'</p><p class="under">운영비 잔액, 계좌 관리 김선엽</p>')
-    +(b?card(roundText(b.r)+' 정산',list(b.rows)+'<p class="total"><span>합계</span><b class="'+(b.net<0?'bad':'good')+'">'+signed(b.net)+'만원</b></p>'):'')
-    +(book.length?card('이번 시즌',list(book)+'<p class="total"><span>합계</span><b class="'+(sum<0?'bad':'good')+'">'+signed(sum)+'만원</b></p>'):card('','<p>첫 경기가 끝나면 정산 내역이 나옵니다.</p>'))
+  const c=career,b=c.bills[0],book=Object.entries(c.book).sort((a,z)=>z[1]-a[1]),sum=book.reduce((a,x)=>a+x[1],0),list=l=>'<ul class="facts">'+l.map(([n,v])=>pair(n,signed(v)+'만 원',v>0?'good':'bad')).join('')+'</ul>'
+  box.innerHTML=inner('재정')+card('','<p class="big purse">'+won(c.money)+purseMark(c)+'</p><p class="under">운영비 잔액, 계좌 관리 김선엽'+(purseTrend(c)?'. 옆의 작은 숫자는 지난 경기일과 비교한 금액입니다':'')+'</p>')
+    +(b?card(roundText(b.r)+' 정산',list(b.rows)+'<p class="total"><span>합계</span><b class="'+(b.net<0?'bad':'good')+'">'+signed(b.net)+'만 원</b></p>'):'')
+    +(book.length?card('이번 시즌',list(book)+'<p class="total"><span>합계</span><b class="'+(sum<0?'bad':'good')+'">'+signed(sum)+'만 원</b></p>'):card('','<p>첫 경기가 끝나면 정산 내역이 나옵니다.</p>'))
     +'<p class="hint">1월과 7월에 회비가 들어오고 구장 예약비가 먼저 나갑니다. 위 리그로 가면 입장 수입과 후원이 생깁니다. 모은 돈으로 스태프를 교육 보낼 수 있습니다.</p>'+tabbar('menu')
 }
 function staffPage(box){
   const c=career
-  box.innerHTML=inner('스태프')+'<p class="under">운영비 '+won(c.money)+'. 모두 우리 선수라 급여는 없습니다.</p>'+STAFF.map(s=>{const n=staffOf(c,s.id),cost=HIRE[n];return card('','<div class="crew">'+photo(member(s.who))+'<div><small>'+s.job+'</small><h2>'+s.who+'</h2><p>'+s.does+' '+n+'단계, '+s.gives[n-1]+'</p></div><span class="pips" aria-hidden="true">'+[0,1,2].map(i=>'<i class="'+(i<n?'on':'')+'"></i>').join('')+'</span></div>'+(n<3?'<button class="second full" data-hire="'+s.id+'"'+(c.money<cost?' disabled':'')+'>'+(n+1)+'단계 교육 보내기'+', '+cost+'만원</button><p class="hint">'+s.gives[n]+(c.money<cost?'. '+Math.ceil(cost-c.money)+'만원 모자랍니다':'')+'</p>':'<p class="hint">최고 단계입니다.</p>'))}).join('')+tabbar('menu')
+  box.innerHTML=inner('스태프')+'<p class="under">운영비 '+won(c.money)+'. 모두 우리 선수라 급여는 없습니다.</p>'+STAFF.map(s=>{const n=staffOf(c,s.id),cost=HIRE[n];return card('','<div class="crew">'+photo(member(s.who))+'<div><small>'+s.job+'</small><h2>'+s.who+'</h2><p>'+s.does+' '+n+'단계, '+s.gives[n-1]+'</p></div><span class="pips" aria-hidden="true">'+[0,1,2].map(i=>'<i class="'+(i<n?'on':'')+'"></i>').join('')+'</span></div>'+(n<3?'<button class="second full" data-hire="'+s.id+'"'+(c.money<cost?' disabled':'')+'>'+(n+1)+'단계 교육 보내기'+', '+cost+'만 원</button><p class="hint">'+s.gives[n]+(c.money<cost?'. '+Math.ceil(cost-c.money)+'만 원 모자랍니다':'')+'</p>':'<p class="hint">최고 단계입니다.</p>'))}).join('')+tabbar('menu')
   box.querySelectorAll('[data-hire]').forEach(b=>b.onclick=()=>{if(hire(c,b.dataset.hire)){medals(c);saveCareer(c);const y=pageY();staffPage(box);toY(y)}})
 }
 let answered=''

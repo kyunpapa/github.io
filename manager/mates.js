@@ -43,6 +43,24 @@ function adviceOf(c){
   return [{id:'guard',text:josa(vs,'은','는')+' '+a+' 쪽이 셉니다. 피할 생각 없습니다. 정면으로 막습니다.'},{id:'attack',text:vs+' 상대로 작전은 하나입니다. 먼저 넣고, 또 넣습니다.'},{id:'pass',text:'패스는 말없이 믿고 주는 겁니다. 믿음이 생길 때까지 돌립시다.'},{id:'run',text:'후반에 걷는 사람이 보입니다. 오늘은 토할 때까지 뜁니다. 제가 앞장섭니다.'}][(c.round+c.season)%4]
 }
 
+/* What the coach makes of the five ranks of the team report: the best of them, the worst, and what to do about it. One line, his own way of talking. */
+const COVER={
+  수비:{패스:'공을 안 뺏기는 게 최선입니다.',공격:'먹는 만큼 더 넣으면 됩니다. 단, 라인은 내립시다.',드리블:'앞에서 공을 오래 쥐고 있는 것도 수비입니다.',체력:'못 막으면 한 발 더 뛰어서 막읍시다.'},
+  공격:{패스:'한 번 더 돌려서 쉬운 슛을 만듭시다.',드리블:'제치고 나면 옆을 봅시다. 혼자 끝내려다 끝납니다.',수비:'한 골이면 됩니다. 넣고 잠급시다.',체력:'못 넣으면 많이 차면 됩니다. 계속 뜁시다.'},
+  패스:{공격:'돌리지 말고 앞으로 바로 찌릅시다.',드리블:'못 주겠으면 몰고 가면 됩니다.',수비:'뺏으면 길게, 역습으로 갑시다.',체력:'짧게 주고 많이 움직입시다.'},
+  드리블:{공격:'끌지 말고 잡으면 바로 찹시다.',패스:'제칠 생각 말고 벽 패스로 빠져나갑시다.',수비:'뺏었으면 욕심내지 말고 옆으로 줍시다.',체력:'못 제치면 앞질러 뛰면 됩니다.'},
+  체력:{공격:'전반에 넣고 후반에 버팁시다. 교체를 아끼지 맙시다.',패스:'사람 말고 공이 뛰게 합시다.',드리블:'템포를 늦추고 교체를 자주 합시다.',수비:'라인 내리고 덜 뛰면서 막읍시다.'}}
+function reportLine(areas){
+  const l=[...areas].sort((a,b)=>a.rank-b.rank||(b.us-b.avg)-(a.us-a.avg)),a=l[0],z=l.at(-1),n=a.of
+  if(z.rank===1)return '다섯 개 전부 리그 1위입니다. 이러고 지면 제 탓입니다.'
+  if(a.rank===n)return '전부 리그 꼴찌입니다. 내려갈 데가 없습니다. 하체부터 다시 합시다.'
+  if(z.rank<=Math.max(2,Math.floor(n/3)))return josa(a.name,'은','는')+' 리그 '+a.rank+'위, 제일 낮은 '+z.name+'도 '+z.rank+'위입니다. 하던 대로 갑시다.'
+  const last=z.rank===n?'리그 꼴찌입니다':z.rank+'위입니다'
+  if(a.rank>n/2)return '그나마 '+josa(a.name,'이','가')+' '+a.rank+'위입니다. '+josa(z.name,'은','는')+' '+last+'. '+COVER[z.name][a.name]
+  if(a.rank===z.rank)return '다 '+a.rank+'위입니다. 튀는 데가 없습니다. 하나만 골라서 죽어라 합시다.'
+  return josa(a.name,'은','는')+(a.rank===1?' 리그 1위인데 ':' 좋은데 ')+josa(z.name,'이','가')+' '+last+'. '+COVER[z.name][a.name]
+}
+
 /* The other three on the staff: what they say about the last match. */
 const CREWLINES={
   physio:{hurt:['{h} 선수 얼음찜질시켰습니다. 저도 한 조각 먹었습니다.','{h} 선수는 쉬게 합시다. 제가 업고 왔습니다.'],tired:['다들 다리가 돌입니다. 다음 훈련은 살살 갑시다.','파스를 한 통 다 썼습니다. 회비로 처리하겠습니다.'],fine:['다친 사람 없습니다. 제 무릎만 빼고요.','스트레칭 안 한 사람 제가 다 봤습니다.']},

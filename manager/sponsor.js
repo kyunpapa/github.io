@@ -1,10 +1,10 @@
 /* 명성과 동네 스폰서. The better known the club, the more shops want their name on it. Rules and words only, no page code.
    스폰서를 더 넣으려면 SPONSORS 에 한 줄 추가하면 됩니다. 삼성정육점 말고는 모두 지어낸 가게입니다.
-     fame 필요한 명성, slot 자리(chest 가슴, back 등판, board 광고판), cash 연간 후원금, per 경기당 후원금(만원), perk 아래 PERKS 의 효과
+     fame 필요한 명성, slot 자리(chest 가슴, back 등판, board 광고판), cash 연간 후원금, per 경기당 후원금(만 원), perk 아래 PERKS 의 효과
      want 사장님의 부탁: 한 시즌 안에 지키면 다음 해에 더 좋은 조건으로 이어집니다 */
 const wonThis=c=>(c.results||[]).flat().filter(r=>r[0]===US&&r[2]>r[3]||r[1]===US&&r[3]>r[2]).length,went=k=>c=>c.went?.[k]||0,ourMoms=c=>Object.values(c.stats||{}).reduce((a,s)=>a+(s.mom||0),0),ourGoals=c=>Object.values(c.goals||{}).reduce((a,b)=>a+b,0)
 const SPONSORS=[
-  {id:'butcher',name:'삼성정육점',kind:'정육점',fame:0,slot:'chest',cash:30,perk:'beef',deal:'연간 30만원, 명절마다 소고기',col:'#a3202b',ink:'#fff4dc',sub:'한우 한돈, 당일 도축',family:'임동균',say:'우리 사위가 거기서 뛴다면서? 고기는 내가 댈 테니 이기기만 하게.',more:['장인어른이 잠시 말이 없으셨습니다. 임동균 선수가 뛰어와서 그대로 도장을 찍었습니다.',0],want:['뒤풀이로 삼겹살집 두 번 가기',2,went('grill')],bye:'장인어른이 "내년에는 고기 좀 먹고 다니게"라고 하셨습니다. 계약은 그대로입니다. 가족이니까요.'},
+  {id:'butcher',name:'삼성정육점',kind:'정육점',fame:0,slot:'chest',cash:30,perk:'beef',deal:'연간 30만 원, 명절마다 소고기',col:'#a3202b',ink:'#fff4dc',sub:'한우 한돈, 당일 도축',family:'임동균',say:'우리 사위가 거기서 뛴다면서? 고기는 내가 댈 테니 이기기만 하게.',more:['장인어른이 잠시 말이 없으셨습니다. 임동균 선수가 뛰어와서 그대로 도장을 찍었습니다.',0],want:['뒤풀이로 삼겹살집 두 번 가기',2,went('grill')],bye:'장인어른이 "내년에는 고기 좀 먹고 다니게"라고 하셨습니다. 계약은 그대로입니다. 가족이니까요.'},
   {id:'chicken',name:'망원날개통닭',kind:'치킨집',fame:7,slot:'board',cash:8,perk:'wings',deal:'이기면 치킨 두 마리',col:'#e8a020',ink:'#3a1608',sub:'날개만 서른 개, 다리는 비밀',say:'이기면 두 마리, 비기면 한 마리 구경. 어때요?',want:['시즌에 네 번 이기기',4,wonThis],bye:'"치킨을 줄 일이 없었습니다"라는 편지를 남기고 떠났습니다.'},
   {id:'pc',name:'연남다고쳐컴퓨터',kind:'컴퓨터 수리점',fame:11,slot:'board',cash:6,perk:'camera',deal:'경기 촬영 장비 지원',col:'#1d4f91',ink:'#ffffff',sub:'껐다 켜 보셨어요?',say:'카메라 세 대 빌려드릴게요. 한 대는 가끔 꺼지는데, 껐다 켜시면 됩니다.',want:['한 시즌에 열다섯 골 넣기',15,ourGoals],bye:'촬영본에 골 장면이 부족해서 떠났습니다. 카메라는 두고 갔습니다.'},
   {id:'tire',name:'상암형제타이어',kind:'타이어 가게',fame:15,slot:'board',cash:10,perk:'oil',deal:'우리 선수가 MOM이면 엔진오일 교체권',col:'#1b1d20',ink:'#ffd23f',sub:'형은 앞바퀴, 동생은 뒷바퀴',say:'잘 뛰는 사람은 엔진부터 다르죠. 오일은 저희가 갈아 드립니다.',want:['우리 선수가 MOM 네 번 받기',4,ourMoms],bye:'형제가 의논했는데 의견이 갈렸답니다. 떠나자는 쪽이 이겼습니다.'},
@@ -13,11 +13,11 @@ const SPONSORS=[
   {id:'song',name:'신촌앙코르코인노래방',kind:'노래방',fame:27,slot:'board',cash:6,perk:'song',deal:'노래방 2차 반값',col:'#6a2c86',ink:'#ffe37a',sub:'서비스 시간은 사장님 기분',say:'그 팀이죠? 군가 네 곡 연속으로 부르신. 반값에 해 드릴게요. 군가는 두 곡까지만요.',want:['노래방 2차 세 번 가기',3,went('song')],bye:'"안 오실 거면 후원을 왜 받으셨어요"라는 문자를 남겼습니다.'},
   {id:'lunch',name:'마포김밥천하',kind:'분식집',fame:32,slot:'board',cash:14,perk:'lunch',deal:'원정 경기마다 도시락',col:'#f0642c',ink:'#ffffff',sub:'메뉴 184개, 다 됩니다',say:'원정 가실 때 김밥 싸 드릴게요. 참치는 주장만요.',want:['시즌에 여섯 번 이기기',6,wonThis],bye:'도시락 통이 안 돌아와서 떠났습니다. 열여덟 개랍니다.'},
   {id:'sauna',name:'홍제불가마사우나',kind:'사우나',fame:37,slot:'board',cash:12,perk:'sauna',deal:'경기 뒤 이용권, 체력 회복',col:'#5a3a24',ink:'#ffe9c4',sub:'식혜는 두 잔까지',say:'양머리 접을 줄 아는 분만 받습니다. 계시죠?',want:['스물다섯 골 넣기',25,ourGoals],bye:'수건이 서른 장 없어졌답니다. 우리는 아니라고 했습니다.'},
-  {id:'insure',name:'여의도칼퇴보험',kind:'보험',fame:43,slot:'board',cash:10,perk:'insure',deal:'다치면 보험금 6만원',col:'#0d3b66',ink:'#faf0ca',sub:'18시 01분부터 전화 안 받음',say:'이 팀은 위험률이 재밌네요. 후원하면서 연구하겠습니다.',want:['관중 스무 명 넘겨 보기',20,c=>c.topFans||0],bye:'보험금이 후원금을 넘어서 떠났습니다. 계산은 정확했습니다.'},
-  {id:'shoes',name:'성수수제축구화',kind:'신발 공방',fame:50,slot:'back',cash:20,per:4,perk:'shoes',deal:'등판 광고, 경기당 4만원과 풋살화 지원',col:'#262626',ink:'#f5efe4',sub:'한 켤레에 3주, 한 짝에 1주 반',say:'발 모양을 다 떠 가겠습니다. 냄새는 안 떠 갑니다.',want:['우리 선수가 MOM 여섯 번 받기',6,ourMoms],bye:'밑창이 한 달 만에 닳아서 장인이 상처받았답니다.'},
-  {id:'robot',name:'강남로봇커피',kind:'카페',fame:56,slot:'chest',cash:45,per:5,perk:'coffee',deal:'가슴 광고, 연간 45만원에 경기당 5만원',col:'#0b6e4f',ink:'#ffffff',sub:'로봇이 내리고 사람이 쏟습니다',say:'가슴 자리를 원합니다. 로봇이 분석한 결과, 거기가 제일 잘 보입니다.',want:['시즌에 여덟 번 이기기',8,wonThis],bye:'로봇이 계약 종료 버튼을 눌렀습니다. 설득이 안 통했습니다.'},
-  {id:'water',name:'한강맑은물',kind:'생수',fame:68,slot:'board',cash:35,per:4,perk:'water',deal:'연간 35만원, 경기당 4만원과 물 무제한',col:'#cfeaf5',ink:'#0a4d80',sub:'한강 물은 아닙니다',say:'물 많이 드시는 팀이라고 들었습니다. 뛰어서인지 숙취인지는 안 묻겠습니다.',want:['관중 삼백 명 넘겨 보기',300,c=>c.topFans||0],bye:'물값이 후원금보다 많이 나왔답니다.'},
-  {id:'star',name:'남산별빛전자',kind:'전자 회사',fame:80,slot:'chest',cash:120,per:10,perk:'camera',deal:'가슴 광고, 연간 120만원에 경기당 10만원',col:'#101623',ink:'#9fd3ff',sub:'동네 팀을 우주까지',say:'본사 직원이 다 같이 봅니다. 회의 시간에요.',want:['시즌에 아홉 번 이기기',9,wonThis],bye:'분기 실적 발표에서 우리 이름이 빠졌습니다.'}]
+  {id:'insure',name:'여의도칼퇴보험',kind:'보험',fame:43,slot:'board',cash:10,perk:'insure',deal:'다치면 보험금 6만 원',col:'#0d3b66',ink:'#faf0ca',sub:'18시 01분부터 전화 안 받음',say:'이 팀은 위험률이 재밌네요. 후원하면서 연구하겠습니다.',want:['관중 스무 명 넘겨 보기',20,c=>c.topFans||0],bye:'보험금이 후원금을 넘어서 떠났습니다. 계산은 정확했습니다.'},
+  {id:'shoes',name:'성수수제축구화',kind:'신발 공방',fame:50,slot:'back',cash:20,per:4,perk:'shoes',deal:'등판 광고, 경기당 4만 원과 풋살화 지원',col:'#262626',ink:'#f5efe4',sub:'한 켤레에 3주, 한 짝에 1주 반',say:'발 모양을 다 떠 가겠습니다. 냄새는 안 떠 갑니다.',want:['우리 선수가 MOM 여섯 번 받기',6,ourMoms],bye:'밑창이 한 달 만에 닳아서 장인이 상처받았답니다.'},
+  {id:'robot',name:'강남로봇커피',kind:'카페',fame:56,slot:'chest',cash:45,per:5,perk:'coffee',deal:'가슴 광고, 연간 45만 원에 경기당 5만 원',col:'#0b6e4f',ink:'#ffffff',sub:'로봇이 내리고 사람이 쏟습니다',say:'가슴 자리를 원합니다. 로봇이 분석한 결과, 거기가 제일 잘 보입니다.',want:['시즌에 여덟 번 이기기',8,wonThis],bye:'로봇이 계약 종료 버튼을 눌렀습니다. 설득이 안 통했습니다.'},
+  {id:'water',name:'한강맑은물',kind:'생수',fame:68,slot:'board',cash:35,per:4,perk:'water',deal:'연간 35만 원, 경기당 4만 원과 물 무제한',col:'#cfeaf5',ink:'#0a4d80',sub:'한강 물은 아닙니다',say:'물 많이 드시는 팀이라고 들었습니다. 뛰어서인지 숙취인지는 안 묻겠습니다.',want:['관중 삼백 명 넘겨 보기',300,c=>c.topFans||0],bye:'물값이 후원금보다 많이 나왔답니다.'},
+  {id:'star',name:'남산별빛전자',kind:'전자 회사',fame:80,slot:'chest',cash:120,per:10,perk:'camera',deal:'가슴 광고, 연간 120만 원에 경기당 10만 원',col:'#101623',ink:'#9fd3ff',sub:'동네 팀을 우주까지',say:'본사 직원이 다 같이 봅니다. 회의 시간에요.',want:['시즌에 아홉 번 이기기',9,wonThis],bye:'분기 실적 발표에서 우리 이름이 빠졌습니다.'}]
 const sponsorOf=id=>SPONSORS.find(s=>s.id===id),SLOTNAME={chest:'유니폼 가슴',back:'유니폼 등판',board:'경기장 광고판'}
 /* ---------- fame ---------- */
 const FAMES=[[0,'우리만 아는 팀'],[7,'골목에서 알아보는 팀'],[19,'동네에서 유명한 팀'],[37,'옆 동네까지 소문난 팀'],[55,'서울이 아는 팀'],[74,'리그의 얼굴'],[90,'전국구']]
@@ -59,7 +59,7 @@ function refuseSponsor(c,id){const q=sponOf(c),s=sponsorOf(id);q.offers=q.offers
 /* ---------- what they give ---------- */
 function sponsorMatch(c,r){
   const l=c.last,win=l.score[0]>l.score[1],out=[],all=f=>c.day.come.forEach(f),rest=v=>all(n=>c.fit[n]=limit(fitOf(c,n)+v,30,100)),say=(d,t)=>out.push([d.id,t])
-  for(const d of dealsOn(c)){const s=d.s;if(d.per){enter(c,s.name+' 후원금',d.per);say(d,'경기당 후원금 '+d.per+'만원이 들어왔습니다.')}
+  for(const d of dealsOn(c)){const s=d.s;if(d.per){enter(c,s.name+' 후원금',d.per);say(d,'경기당 후원금 '+d.per+'만 원이 들어왔습니다.')}
     if(s.perk==='wings'&&win){all(n=>cheer(c,n,.05));say(d,'치킨 두 마리가 도착했습니다. '+c.day.come.length+'명이 나눴습니다. 다리는 네 개였습니다.')}
     if(s.perk==='camera'){c.know[c.plan.style]=Math.min(100,c.know[c.plan.style]+1);c.hype=limit(c.hype+1,0,100);if(r()<.4)say(d,pickOne(['카메라 세 대로 찍었습니다. 두 대는 우리 벤치를 찍고 있었습니다.','빌려준 카메라로 전술 영상을 만들었습니다. 배경 음악이 조금 큽니다.'],r))}
     if(s.perk==='oil'&&l.mom?.side===0&&member(l.mom.name)){cheer(c,l.mom.name,.16);say(d,l.mom.name+' 선수가 엔진오일 교체권을 받았습니다. 이번 시즌 '+ourMoms(c)+'장째입니다.')}
@@ -69,7 +69,7 @@ function sponsorMatch(c,r){
     if(s.perk==='coffee')all(n=>cheer(c,n,.02));if(s.perk==='water')rest(3)}
   // Doctors and insurers look at whoever went down today.
   const down=Object.entries(c.hurt).filter(([n,h])=>!h.seen&&c.day.out.some(o=>o.name===n&&o.fresh));for(const [n,h] of down){h.seen=true
-    if(hasPerk(c,'clinic')&&h.n>1){h.n--;out.push(['clinic',n+' 선수가 바로 진료를 받았습니다. 회복이 한 라운드 빨라집니다.'])}if(hasPerk(c,'insure')){enter(c,'보험금',6);out.push(['insure',n+' 선수 보험금 6만원이 나왔습니다. 6시 전이라 빨랐습니다.'])}}
+    if(hasPerk(c,'clinic')&&h.n>1){h.n--;out.push(['clinic',n+' 선수가 바로 진료를 받았습니다. 회복이 한 라운드 빨라집니다.'])}if(hasPerk(c,'insure')){enter(c,'보험금',6);out.push(['insure',n+' 선수 보험금 6만 원이 나왔습니다. 6시 전이라 빨랐습니다.'])}}
   // The day the father-in-law came to watch.
   if(c.day.dad){const n=c.day.dad,g=l.goals.filter(g=>g.side===0&&g.name===n).length,sat=(l.sat||[]).includes(n)||!c.day.come.includes(n)
     if(g){enter(c,'삼성정육점 특별 보너스',3*g);cheer(c,n,.2);out.unshift(['butcher','장인어른 앞에서 '+n+' 선수가 '+(g>1?g+'골을':'골을')+' 넣었습니다. 소고기 '+g+'근 값이 더 들어왔습니다.'])}else if(sat){cheer(c,n,-.12);out.unshift(['butcher','장인어른이 보러 오셨는데 '+n+' 선수는 벤치에 있었습니다. 다음 달 고기가 조금 얇아질 것 같습니다.'])}else{cheer(c,n,.08);out.unshift(['butcher','장인어른이 끝까지 보고 가셨습니다. '+n+' 선수 이름을 네 번 부르셨습니다. 한 번은 "밥 먹었나"였습니다.'])}}

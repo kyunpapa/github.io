@@ -44,14 +44,13 @@ function log(text,kind='',side){
   if($('log').childElementCount>120)$('log').lastChild.remove()
   latest=text
 }
-function flash(text,ticks,goal){const el=$('flash');el.textContent=text;el.className=goal?'goal':'';el.hidden=false;bannerUntil=k+ticks}
+function flash(text,ticks,goal){closeGoal();const el=$('flash');el.textContent=text;el.className=goal?'goal':'';el.hidden=false;bannerUntil=k+ticks}
 const RESULT={goal:'골',wide:'골대 옆으로 벗어남',high:'크로스바 위로 벗어남',post:'골포스트',bar:'크로스바',save:'선방',block:'수비 차단'}
 function showResult(r){
   const crossed=!['block','save'].includes(r.kind),x=Math.max(6,Math.min(120,63+r.z*r.d*16)),y=Math.max(6,55-r.y*16)
   const card=$('shot');card.hidden=false;card.innerHTML='<div><small></small><b></b></div>'+(crossed?'<svg viewBox="0 0 126 62" role="img" aria-label="슈터가 본 골문과 공의 위치"><path fill="none" stroke="currentColor" stroke-width="2.4" d="M32.6 56V19.8H93.4V56"/><path stroke="currentColor" opacity=".35" d="M0 56H126"/><circle cx="'+x+'" cy="'+y+'" r="4.2" fill="'+(r.kind==='goal'?'#910012':'#8d988f')+'" stroke="#fff"/></svg>':'')
   card.querySelector('small').textContent=gameClock()+' '+r.name;card.querySelector('b').textContent=r.off?(r.off==='bar'?'크로스바':'골대')+' 맞고 골':RESULT[r.kind]
-  if(r.kind==='goal')flash(r.name+' 골 '+sim.stats.map(s=>s.goals).join(' : '),22,true)
-  else flash(RESULT[r.kind],crossed?54:28)
+  if(r.kind==='goal'){$('flash').hidden=true;bannerUntil=0}else flash(RESULT[r.kind],crossed?54:28)
 }
 const HURRY=['{p} 선수, 세레머니는 없습니다. 공부터 챙깁니다.','{p} 선수가 골망에서 공을 꺼내 들고 뜁니다. 웃음기가 없습니다.','{p} 선수가 공을 안고 전력 질주합니다. 상대 팀은 일부러 천천히 걷습니다.','좋아할 점수가 아닙니다. {p} 선수가 공을 들고 하프라인으로 뜁니다.']
 function comment(msg,event,side){
@@ -61,7 +60,7 @@ function comment(msg,event,side){
   if(event==='goal'){
     for(const s of [0,1])teams[s].slice(0,5).forEach(p=>moveMood(p,s===side?.14:-.1*(1-HUDDLE_RULES.mend*Math.max(0,p.urge?.mend||0))));reel=frames.slice();reel.push(snapshot());goals.push({name:sim.result.name,side,at:gameClock()+(sim.result.pen==='pen'?' PK':''),k,empty:powers[1-side]&&!powers[side],off:sim.result.off})
     if(clock2.goal()){readClock();setTimeout(()=>{if(view==='match')log(pickOne(BOARD.goal),'aside')},900)}
-    if(!calm.matches)$('score').animate([{transform:'scale(1)'},{transform:'scale(1.22)',offset:.3},{transform:'scale(1)'}],{duration:700,easing:'cubic-bezier(.16,1,.3,1)'})
+    goalCard(goals.at(-1),side)
   }
   if(event==='goal'&&sim.stats[1-side].goals-sim.stats[side].goals>=2)setTimeout(()=>{if(view==='match'&&sim.hurry)log(pickOne(HURRY).replace('{p}',sim.hurry.p.name),'aside')},500)
   else if(event==='goal'&&(powers[0]||powers[1]))setTimeout(()=>{if(view==='match')log(powers[side]?'파워플레이가 통했습니다. 골키퍼가 제일 크게 소리 지릅니다.':'빈 골대에 들어갔습니다. 골키퍼는 하프라인에서 보고 있었습니다.','aside')},600)
@@ -345,9 +344,9 @@ function fitHud(){
 document.fonts?.ready.then(()=>{hudKey='';fitHud()})
 function scoreboard(){
   const [a,b]=sim.stats,done=k===TOTAL,share=k?a.pos/(a.pos+b.pos||1):.5
-  $('score').textContent=a.goals+' : '+b.goals
+  drawScore(a.goals,b.goals);if(half||done||replay!==null||!k)closeGoal(true)
   $('time').textContent=done?'경기 종료':so?soFace():half?clock2.part===1?'연장전 준비':clock2.part?'연장 하프타임':'하프타임':!k?'경기 전':clock2.face(k);for(const el of [$('time'),$('hudTime')])el.classList.toggle('over',!!k&&!done&&!half&&clock2.min>=0)
-  $('hudScore').textContent=$('score').textContent;$('hudTime').innerHTML=$('time').textContent.replace(' 남음','<i> 남음</i>')+(k&&k<TOTAL?[0,1].map(s=>sim.short(s)?' <em class="t'+s+'">'+(6-sim.short(s))+'명</em>':'').join(''):'');fitHud()
+  $('hudTime').innerHTML=$('time').textContent.replace(' 남음','<i> 남음</i>')+(k&&k<TOTAL?[0,1].map(s=>sim.short(s)?' <em class="t'+s+'">'+(6-sim.short(s))+'명</em>':'').join(''):'');fitHud()
   refLine();{const w=sim.whistle;if(w&&w.foul!=='fk'&&w.told===1&&w.card&&sim.elapsed-w.at>2.1)announce(w,true)}
   renderNext()
   $('shareBar').style.width=share*100+'%'
@@ -826,7 +825,7 @@ $('applyPick').onclick=()=>{teams=[0,1].map(s=>orderTeam(P.filter(p=>p.on&&assig
 $('help').onclick=$('help2').onclick=()=>{$('guide').showModal();$('guide').querySelector('.prose').scrollTop=0}
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close())
 document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)d.close()}))
-function setSpeed(v){speed=v;document.querySelectorAll('[data-speed]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.speed===v));$('hudSpeed').textContent=$('speedCycle').textContent=v+'×';$('speedCycle').setAttribute('aria-label','진행 속도 '+v+'배. 누르면 바뀝니다');renderLength()}
+function setSpeed(v,save=true){speed=v;if(save)try{localStorage.setItem('jfc-speed',v)}catch{};document.querySelectorAll('[data-speed]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.speed===v));$('hudSpeed').textContent=$('speedCycle').textContent=v+'×';$('speedCycle').setAttribute('aria-label','진행 속도 '+v+'배. 누르면 바뀝니다');renderLength()}
 document.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>setSpeed(+b.dataset.speed))
 document.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>setCamera(b.dataset.cam))
 $('venue').onclick=e=>{const b=e.target.closest('[data-venue]');if(b)setVenue(b.dataset.venue)}
@@ -964,5 +963,7 @@ function boot(){
   {let v='out';try{v=localStorage.getItem('jfc-venue')||v}catch{}setVenue(v,false)}
   try{const saved=+localStorage.getItem('jfc-half');if(saved>=3)setLength(saved,false)}catch{}
   {let t='on';try{t=localStorage.getItem('jfc-tags')||t}catch{}setTags(t!=='off',false)}
+  // The pace he likes stays with him, from match to match and after closing the game.
+  try{const v=+localStorage.getItem('jfc-speed');if([1,1.5,2,5].includes(v))setSpeed(v,false)}catch{}
   renderSound();draft(false);route();setFull(sideways.matches);requestAnimationFrame(loop)
 }

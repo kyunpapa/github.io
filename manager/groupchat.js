@@ -302,7 +302,7 @@ function closeOpen(c,r){
   if(q.e.miss)roomEffect(c,q.e.miss,o.cast,o.vars);if(o.story)markPart(c,-1)
   const n=o.cast.z||o.cast.a;if(n&&!/feud|gripe/.test(o.id||'')&&c.phase!=='end'){cheer(c,n,-.05);if(r()<.15)raise(c,'call',[n],r)}
 }
-/* 효과: mood 오늘 분위기, all 전원 사기, who {역할: 개인 사기}, trust 신임, money 만원, know 전술 이해도, sharp 감각, fit 체력, hype 관중 관심,
+/* 효과: mood 오늘 분위기, all 전원 사기, who {역할: 개인 사기}, trust 신임, money 만 원, know 전술 이해도, sharp 감각, fit 체력, hype 관중 관심,
    promise 출전 약속, back 불참 취소, gone 갑자기 불참, duo 단짝, call 용병 연락 한 번 더, learn 개인 성장, vow 연승 공약, cat 고양이 이름, later [언제, 대사, 효과] */
 function roomEffect(c,x,cast,vars){
   if(!x)return;const g=c.gc,d=c.day,on=['event','train','ready'].includes(c.phase),each=(o,v)=>(d?.come||[]).forEach(n=>o[n]=Math.round(limit((o===c.fit?fitOf(c,n):sharpOf(c,n))+v,o===c.fit?30:20,100)))

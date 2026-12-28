@@ -120,7 +120,12 @@ function bookIn(c,squad){
 function standDown(c){for(const n in c.ban)if(c.ban[n].on)delete c.ban[n];else c.ban[n].on=true;return Object.keys(c.ban)}
 /* ---------- match day ---------- */
 const EXCUSES=['야근','회식','집안 행사','무릎이 쑤심','알람을 못 들음','차가 막힘','감기 기운','축구화를 회사에 둠','어제 과음','택배 기다리는 중','사우나에서 잠듦','당근 거래','이사 도와주는 중','낮잠이 길어짐','내비가 옆 동네로 안내함','등에 담 걸림','집 앞 공사 구경','게임 서버 점검이 끝남','비 올 것 같아서','양말을 못 찾음','벌초','헬스장 등록 첫날','단톡방을 못 봄','치과 예약','어제 풋살을 또 함']
+/* The purse at the start of this match day and of the one before, so the office can say how it moved. The calendar has match days, not weeks. */
+function notePurse(c){const t=+dateOf(c);c.purse=[{t,v:Math.round(c.money)},...(c.purse||[]).filter(x=>x.t<t)].slice(0,2)}
+// Null when there is nothing to compare with yet: the first match day, or a career from before this was kept. After the whistle the round just played is the one that counts.
+function purseTrend(c){const p=c.purse?.[c.phase==='result'||c.phase==='end'?0:1];return p?Math.round(c.money)-p.v:null}
 function openDay(c,r=Math.random){
+  notePurse(c)
   // Regulars turn up more often, as they do in the real attendance record.
   const most=Math.max(...MEMBERS.map(p=>p.days)),come=[],out=[]
   if(!c.cupDay)for(const n in c.hurt)if(--c.hurt[n].n<=0){delete c.hurt[n];c.sharp[n]=Math.min(sharpOf(c,n),45);tell(c,n+' 선수가 부상에서 돌아왔습니다. 경기 감각은 떨어져 있습니다.','good')}

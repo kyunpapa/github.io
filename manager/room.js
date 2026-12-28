@@ -109,7 +109,7 @@ const heardToday=(c,i)=>i.asked===roundKey(c)
 const chanceOf=(c,i,w)=>{const late=[0,0,.08,.18][i.heat],try1=.06*(i.tries||0);return limit((w.p??(w.k==='desk'?.55:w.k==='wait'?.25:temperOf(c,i.who[0])===w.k?.88:.4))-late+try1,.1,.95)}
 function counsel(c,id,k,r=Math.random){
   const i=c.issues.find(x=>x.id===id),w=i&&waysOf(c,i).find(x=>x.k===k);if(!w||heardToday(c,i)||w.cost&&w.cost>Math.max(0,c.money))return null
-  const [a,b]=i.who,fillIn=t=>t.replace(/\{a\}/g,a).replace(/\{b\}/g,b||''),by=[];i.asked=roundKey(c);if(w.cost){spend(c,'선수 면담 밥값',w.cost);by.push('운영비 -'+w.cost+'만원')}
+  const [a,b]=i.who,fillIn=t=>t.replace(/\{a\}/g,a).replace(/\{b\}/g,b||''),by=[];i.asked=roundKey(c);if(w.cost){spend(c,'선수 면담 밥값',w.cost);by.push('운영비 -'+w.cost+'만 원')}
   if(w.tire)i.who.forEach(n=>c.fit[n]=limit(fitOf(c,n)+w.tire,30,100))
   if(k==='vow'){i.vow=true;cheer(c,a,.1);return {ok:true,vow:true,text:i.kind==='bench'?'약속하신 겁니다. 캡처해 뒀습니다.':'강도 "강하게"만 아니면 됩니다. 믿겠습니다.',quote:true,note:i.kind==='bench'?'다음에 나온 경기에서 1분이라도 뛰면 지킨 것으로 칩니다. 못 지키면 크게 실망합니다.':'다음 훈련을 강하게 하지 않으면 지킨 것으로 칩니다.',by:['약속함']}}
   const luck=r(),p=chanceOf(c,i,w),ok=luck<p;i.tries=(i.tries||0)+1

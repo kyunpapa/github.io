@@ -23,7 +23,7 @@ function supperCard(c){
   const p=partyOf(c),k=supperKey(c)
   if(k){if(!p)return card('뒤풀이','<p class="lede">'+placeName(c,k)+'</p>')
     const last=p.log.filter(x=>x.t).at(-1);return card('뒤풀이','<p class="lede">'+p.stops.map(s=>placeName(c,s.k)).join(', ')+'</p>'+(p.ev?'<p class="waitline"><em class="waiting">일이 벌어졌습니다</em></p>':last?'<p>'+esc(last.t)+'</p>':'<p>'+esc(p.stops.at(-1).t)+'</p>')+'<a class="'+(p.over?'more':'second full')+'" href="#party">'+(p.over?'영수증 보기':'뒤풀이 자리로 돌아가기')+'</a>')}
-  return card('뒤풀이, 어디로 갈까요?','<div class="supper places">'+FIRST_PLACES.map(k=>{const cost=placeCost(c,k),r=regular(c,k);return '<button data-supper="'+k+'"'+(cost&&cost>Math.max(0,c.money)?' disabled':'')+'>'+placeIcon(k)+'<b>'+placeName(c,k)+'</b><span>'+(cost?cost+'만원':'무료')+'</span><small>'+PLACES[k].note+(r?'<i>'+r+'</i>':'')+'</small></button>'}).join('')+'</div><p class="hint">운영비 '+won(c.money)+'. 1차가 끝나면 노래방 2차에 갈 수 있습니다.</p>')
+  return card('뒤풀이, 어디로 갈까요?','<div class="supper places">'+FIRST_PLACES.map(k=>{const cost=placeCost(c,k),r=regular(c,k);return '<button data-supper="'+k+'"'+(cost&&cost>Math.max(0,c.money)?' disabled':'')+'>'+placeIcon(k)+'<b>'+placeName(c,k)+'</b><span>'+(cost?cost+'만 원':'무료')+'</span><small>'+PLACES[k].note+(r?'<i>'+r+'</i>':'')+'</small></button>'}).join('')+'</div><p class="hint">운영비 '+won(c.money)+'. 1차가 끝나면 노래방 2차에 갈 수 있습니다.</p>')
 }
 /* ---------- the page ---------- */
 let scoring=false
@@ -34,7 +34,7 @@ function partyPage(box){
     +(gone?'<details class="goneList"><summary>먼저 간 사람</summary><ul>'+p.gone.map(([n,why])=>'<li><b>'+n+'</b><span>'+esc(why)+'</span></li>').join('')+'</ul></details>':'')+'</section>'
     +p.log.map((x,i)=>x.w?'<p class="partyNews">'+esc(x.w)+'</p>':'<section class="cardbox told"><small>'+esc(x.q)+'</small>'+(x.a?'<p class="chose">'+esc(x.a)+'</p>':'')+(x.score!==undefined?'<output class="songScore" data-score="'+x.score+'">'+(scoring&&i===p.log.findLastIndex(y=>y.score!==undefined)?0:x.score)+'</output>':'')+'<p>'+esc(x.t)+'</p>'+byChips(x.by)+'</section>').join('')
     +(q?eventCard(c,q,face):'')+(p.over&&p.at!=='home'?receipt(c,p):'')
-    +(q?'':'<div class="foot dock low'+(canSing(c)?' two':'')+'">'+(p.over?'<a class="primary" href="#office">경기 결과로</a>':canSing(c)?'<button class="second" data-end>여기서 해산</button><button class="primary" data-song>노래방 2차, '+placeCost(c,'song')+'만원</button>':'<button class="primary" data-end>해산하고 영수증 받기</button>')+'</div>')
+    +(q?'':'<div class="foot dock low'+(canSing(c)?' two':'')+'">'+(p.over?'<a class="primary" href="#office">경기 결과로</a>':canSing(c)?'<button class="second" data-end>여기서 해산</button><button class="primary" data-song>노래방 2차, '+placeCost(c,'song')+'만 원</button>':'<button class="primary" data-end>해산하고 영수증 받기</button>')+'</div>')
   const again=sel=>{saveCareer(c);const y=pageY();partyPage(box);toY(y);const el=box.querySelector(sel);if(el)el.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
   box.querySelectorAll('[data-do]').forEach(b=>b.onclick=()=>{const x=partyPick(c,+b.dataset.do);if(!x)return;scoring=x.score!==undefined;again('.told:last-of-type');if(scoring)countScore(box)})
   if(box.querySelector('[data-song]'))box.querySelector('[data-song]').onclick=()=>{if(partySong(c)){saveCareer(c);partyPage(box);toY(0)}}
@@ -54,6 +54,6 @@ function receipt(c,p){
   const r=partyR(c,'bill'),n=p.who.length,q=[Math.max(2,Math.round(n*.9)),Math.max(1,Math.round(n/4)),Math.max(1,Math.round(n/5)),Math.max(1,Math.round(n/3))],s=p.sum,say=[s.mood>.2?'사기 크게 오름':s.mood>0?'사기 오름':'',s.warm>7?'결속력 크게 오름':s.warm>0?'결속력 오름':'',s.fit>0?'체력 회복':s.fit<0?'체력 하락':''].filter(Boolean)
   const near=(p.near||[]).filter(x=>x[0]&&x[1]).slice(-3)
   return '<section class="receipt" aria-label="뒤풀이 영수증"><h2>영수증</h2><p>'+dayText(dateOf(c))+'</p>'+p.stops.map(x=>'<h3>'+(x.k==='song'?'2차 ':p.stops.length>1?'1차 ':'')+placeName(c,x.k)+'</h3>'+(x.k==='home'?'':'<ul>'+PLACES[x.k].item.map((t,i)=>'<li><span>'+t+'</span><b>'+q[i]+'</b></li>').join('')+'</ul>')).join('')
-    +'<dl><div><dt>인원</dt><dd>'+n+'명</dd></div><div><dt>운영비</dt><dd>'+(p.bill?p.bill+'만원':'0원')+'</dd></div>'+(p.song?'<div><dt>최고 점수</dt><dd>'+p.song.n+' '+p.song.v+'점</dd></div>':'')+(near.length&&p.at!=='home'?'<div><dt>가까워진 사이</dt><dd>'+near.map(x=>x.join(', ')).join('<br>')+'</dd></div>':'')+(say.length?'<div><dt>오늘 남은 것</dt><dd>'+say.join('<br>')+'</dd></div>':'')+'</dl><p>'+pickOne(RECEIPTBYE,r)+'</p></section>'
+    +'<dl><div><dt>인원</dt><dd>'+n+'명</dd></div><div><dt>운영비</dt><dd>'+(p.bill?p.bill+'만 원':'0원')+'</dd></div>'+(p.song?'<div><dt>최고 점수</dt><dd>'+p.song.n+' '+p.song.v+'점</dd></div>':'')+(near.length&&p.at!=='home'?'<div><dt>가까워진 사이</dt><dd>'+near.map(x=>x.join(', ')).join('<br>')+'</dd></div>':'')+(say.length?'<div><dt>오늘 남은 것</dt><dd>'+say.join('<br>')+'</dd></div>':'')+'</dl><p>'+pickOne(RECEIPTBYE,r)+'</p></section>'
 }
 Object.assign(PAGES,{party:partyPage});CAREER_PAGES.push('party')

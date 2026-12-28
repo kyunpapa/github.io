@@ -116,7 +116,7 @@ function sheetOf(c,k){
   if(k==='poll'){title='투표 올리기';const l=pollsNow(c);body=l.length?l.map(([id,t])=>opt('poll="'+id+'"',t,g.sent[id]===onceKey(c,id)?'이미 올렸습니다':'',g.sent[id]===onceKey(c,id))).join(''):no('지금은 올릴 투표가 없습니다.')}
   if(k==='word'){title='전원에게 한마디';const w=speechWait(c);body=w?no(w+'라운드 뒤에 다시 할 수 있습니다. 한마디는 아껴야 멋있습니다.'):SPEECHES.map(s=>opt('word="'+s.id+'"',WORDS2[s.id].replace('{goal}',goalText(c)),s.note)).join('')}
   if(k==='meal'){title='회식';const l=c.last
-    body=c.phase==='result'?l.supper!==undefined?no('오늘은 '+placeName(c,supperKey(c))+(supperKey(c)==='home'?'했습니다.':'에 다녀왔습니다.'))+(partyOf(c)&&!partyOf(c).over?'<a class="answer2 link" href="#party">뒤풀이 자리로 가기</a>':''):FIRST_PLACES.map(k=>{const cost=placeCost(c,k);return opt('meal="'+k+'"',placeName(c,k),(cost?cost+'만원, ':'무료, ')+PLACES[k].note,cost>Math.max(0,c.money)&&cost>0)}).join('')+no('운영비 '+won(c.money))
+    body=c.phase==='result'?l.supper!==undefined?no('오늘은 '+placeName(c,supperKey(c))+(supperKey(c)==='home'?'했습니다.':'에 다녀왔습니다.'))+(partyOf(c)&&!partyOf(c).over?'<a class="answer2 link" href="#party">뒤풀이 자리로 가기</a>':''):FIRST_PLACES.map(k=>{const cost=placeCost(c,k);return opt('meal="'+k+'"',placeName(c,k),(cost?cost+'만 원, ':'무료, ')+PLACES[k].note,cost>Math.max(0,c.money)&&cost>0)}).join('')+no('운영비 '+won(c.money))
       :c.phase==='train'?'<a class="answer2 link" href="#training" data-dine>오늘 훈련 대신 회식하기<small>장소는 활동 화면에서 고릅니다</small></a>':no(c.phase==='event'?'감독실에서 오늘 일부터 정하고 나면 갈 수 있습니다.':'경기가 코앞입니다. 끝나고 갑시다.')}
   return '<div class="roomAsk"><header><b>'+title+'</b><button class="quiet" data-shut>닫기</button></header>'+body+'</div>'
 }

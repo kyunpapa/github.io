@@ -15,7 +15,7 @@ const WORLD_CLUBS=[
 const WORLD_IDS=WORLD_CLUBS.map(x=>x.id),worldClub=id=>WORLD_CLUBS.find(x=>x.id===id),isWorld=id=>WORLD_IDS.includes(id)
 // The first draw is what the invitation says. Later ones come out of the pots.
 const FIRST_GROUPS=[['parmasan','magnum','nagoya','jalapeno'],['sporting','barcelonamul','bapjoeva','internet']]
-const WORLD_PRIZE={start:60,win:40,draw:15,semi:150,runner:300,champion:800}   // 만원
+const WORLD_PRIZE={start:60,win:40,draw:15,semi:150,runner:300,champion:800}   // 만 원
 const WORLD_CROWD=[5200,5900,6800,9400,12000]
 /* ---------- where are we? ---------- */
 const worldOf=c=>c.world??={n:0,cur:null,past:[],tally:{w:0,d:0,l:0,gf:0,ga:0},men:{},seen:[],owed:null}

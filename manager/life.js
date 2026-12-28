@@ -10,7 +10,7 @@ const headcount=c=>MEMBERS.length+(c.rookies||0)
 function halfYear(c){
   const n=headcount(c),sum=n*DUES,first=!c.round;c.paid=first?1:2
   enter(c,'회비 '+n+'명',sum);spend(c,'구장 6개월 예약',sum-(first?65:35)-(c.rookies||0)*2);spend(c,'공, 조끼, 구급함',20)
-  tell(c,'김선엽(계좌 관리): '+(first?'1차':'2차')+' 회비 '+n+'명, '+sum.toLocaleString('ko-KR')+'만원 확인했습니다. 구장 6개월 치를 먼저 냈습니다.')
+  tell(c,'김선엽(계좌 관리): '+(first?'1차':'2차')+' 회비 '+n+'명, '+sum.toLocaleString('ko-KR')+'만 원 확인했습니다. 구장 6개월 치를 먼저 냈습니다.')
   if(first)tell(c,'이동현(일정 관리): '+seasonName(c.season)+' 일정을 어플에 올렸습니다. 기록은 오늘부터 새로 셉니다.')
 }
 /* ---------- the vote ---------- */
@@ -22,7 +22,7 @@ function guestsFor(c,r=Math.random){
 function voteOf(c){
   const come=c.day.come.length,rest=c.day.out.filter(o=>!o.hurt).length,quiet=Math.round(rest*.35),g=c.day.guests||{n:0,free:false,fee:0},gr=groundOf(c),sky=weatherOf(c)
   const lines=[]
-  if(come>18)lines.push('18명이 넘어 게스트는 받지 않습니다.');else if(g.n)lines.push('게스트 '+g.n+'명이 같이 운동합니다. 멤버 지인이라 경기에는 안 나옵니다. '+(g.free?(come<12?'12명이 안 돼서':'3월 봄맞이라')+' 게스트비는 무료입니다.':'게스트비는 '+g.fee+'만원입니다.'))
+  if(come>18)lines.push('18명이 넘어 게스트는 받지 않습니다.');else if(g.n)lines.push('게스트 '+g.n+'명이 같이 운동합니다. 멤버 지인이라 경기에는 안 나옵니다. '+(g.free?(come<12?'12명이 안 돼서':'3월 봄맞이라')+' 게스트비는 무료입니다.':'게스트비는 '+g.fee+'만 원입니다.'))
   if(!c.league&&sky.rain&&!gr.inside)lines.push(sky.text+' 예보로 투표를 일찍 마감했습니다. 우천 취소는 없습니다.')
   if(gr.planB)lines.push([t=>'플랜 A 시간을 못 잡아 '+t+'로 옮겼습니다.',t=>'이번 주 대관은 '+t+'입니다.',t=>'구장 예약이 밀려 '+t+'에 찹니다.'][(c.round+c.season)%3](hourText(hourOf(c))))
   return {come,no:rest-quiet,quiet,lines}
@@ -123,7 +123,7 @@ function outing(c,id,n,r=Math.random){
     if(p.hype){c.hype=limit(c.hype+p.hype,0,100);by.push('관중 관심 오름')}
     if(p.join){if(r()<p.join&&(c.rookies||0)<12){c.rookies=(c.rookies||0)+1;text.push('신규 회원이 한 명 늘었습니다. 다음 회비부터 '+headcount(c)+'명입니다.');by.push('회원 '+headcount(c)+'명')}else text.push('가입은 조금 더 생각해 보겠답니다.')}
   }
-  if(p.cost)by.unshift(p.cost>0?'운영비 -'+p.cost+'만원':'운영비 +'+-p.cost+'만원')
+  if(p.cost)by.unshift(p.cost>0?'운영비 -'+p.cost+'만 원':'운영비 +'+-p.cost+'만 원')
   const m={id,s:c.season,r:roundNo(c),day:dayText(dateOf(c)),t:name,text,who,by,cold:isCold(c)||undefined,match:match||undefined,scrim:scrim?{names:scrim.names,score:scrim.score,won:scrim.won,cut:Math.min(4,scrim.sides[0].length)}:undefined}
   c.memories=[m,...c.memories].slice(0,24);d.trained=o.name+', '+name+'. '+text[0];d.outing=id;c.phase='ready';mercsArrive(c,r);if(!c.bibs)stepped(c,'ready');return m
 }
@@ -131,7 +131,7 @@ function outing(c,id,n,r=Math.random){
 const YEARPLAN=[[0,'상반기 회비 납부'],[2,'정기 축구 경기, 신규회원 모집'],[5,'정기 축구 경기'],[6,'하반기 회비 납부, 야유회'],[8,'정기 축구 경기'],[11,'정기 축구 경기, 송년회와 시즌 시상']]
 const NOTICE=[
   ['시즌은 1년','1월부터 12월까지가 한 시즌입니다. 기록은 시즌마다 새로 셉니다.'],
-  ['회비','1월과 7월에 12만원씩, 한 해 24만원입니다. 구장 예약에 가장 먼저 씁니다.'],
+  ['회비','1월과 7월에 12만 원씩, 한 해 24만 원입니다. 구장 예약에 가장 먼저 씁니다.'],
   ['신규 회원과 게스트','신규 회원은 유니폼 비용을 일부 지원합니다. 게스트는 투표가 끝난 뒤에만 부르고, 18명이 넘으면 받지 않습니다. 12명이 안 되거나 3월이면 게스트비가 무료입니다.'],
   ['노쇼','못 오면 미리 말합니다. 연락 없이 안 오면 노쇼 명단에 오르고 조끼 빨래를 맡습니다. 이 팀에서 제일 엄격한 규칙입니다.'],
   ['정기 축구 경기','3월, 6월, 9월, 12월에는 열한 명이 뛰는 축구를 합니다. 기록은 풋살과 따로 남깁니다.'],

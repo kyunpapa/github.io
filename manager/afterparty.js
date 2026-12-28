@@ -154,8 +154,8 @@ function partyFx(c,p,x,cast,r=Math.random){
   if(x.trust){c.trust=limit(c.trust+x.trust,0,100);add(x.trust>0?'신임 오름':'신임 내림',x.trust>0)}
   if(x.know){const [s,v]=Array.isArray(x.know)?x.know:[c.plan.style,x.know];c.know[s]=Math.min(100,c.know[s]+v);add(STYLES_KO[s]+' 이해도 오름',true)}
   if(x.hype){c.hype=limit(c.hype+x.hype,0,100);add('관중 관심 오름',true)}
-  if(x.refund&&p.bill){enter(c,'뒤풀이 비용 돌려받음',p.bill);add('운영비 +'+p.bill+'만원',true);p.bill=0}
-  if(x.money){if(x.money<0&&c.money+x.money<0){add('운영비가 모자라 외상',false);c.trust=limit(c.trust-1,0,100)}else{x.money<0?spend(c,'뒤풀이 추가',-x.money):enter(c,'뒤풀이 벌금',x.money);if(x.money<0)p.bill-=x.money;add('운영비 '+(x.money>0?'+':'')+x.money+'만원',x.money>0)}}
+  if(x.refund&&p.bill){enter(c,'뒤풀이 비용 돌려받음',p.bill);add('운영비 +'+p.bill+'만 원',true);p.bill=0}
+  if(x.money){if(x.money<0&&c.money+x.money<0){add('운영비가 모자라 외상',false);c.trust=limit(c.trust-1,0,100)}else{x.money<0?spend(c,'뒤풀이 추가',-x.money):enter(c,'뒤풀이 벌금',x.money);if(x.money<0)p.bill-=x.money;add('운영비 '+(x.money>0?'+':'')+x.money+'만 원',x.money>0)}}
   if(x.treat)c.treated=c.season;if(x.pub){const k=p.stops.at(-1)?.k;c.pubs[k]=(c.pubs[k]||0)+x.pub;add('단골에 가까워짐',true)}
   if(x.merc&&p.ev?.vars.hid){const q=recOf(c,p.ev.vars.hid);q.bond=limit(q.bond+x.merc,-20,100);add('용병과 친해짐',true)}
   if(x.pal){const [a,b]=x.pal.split(' ').map(k=>cast[k]),w=closer(c,a,b,2);if(a&&b)add(a+', '+b+' 친밀도 오름',true);if(w)p.log.push({w})}

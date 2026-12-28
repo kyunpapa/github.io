@@ -1,7 +1,7 @@
 /* 세계 풋살 챔피언스컵: 해외 원정에서 벌어지는 일. 말과 작은 규칙만 있고 화면 코드는 없습니다.
    하나: {id, at:언제(home 출국 전, there 현지, ko 준결승부터, final 결승 전날), say:[[누구, 말]...], t:설명, c:[[선택지, 결과, 효과]...]}
      누구  K 이건희 코치, L 이동현, D 이도원, S 김선엽, a b d 원정 온 선수, 그 밖에는 이름 그대로
-     효과  mood 오늘 분위기, all 전원 사기, who {a:개인 사기}, fit 체력, sharp 경기 감각, warm 결속력, know 전술 이해도, money 운영비(만원), away 상대 사기
+     효과  mood 오늘 분위기, all 전원 사기, who {a:개인 사기}, fit 체력, sharp 경기 감각, warm 결속력, know 전술 이해도, money 운영비(만 원), away 상대 사기
    한 경기에 하나만 묻습니다. 나머지 이야기는 단톡방과 게시판(worldtalk.js)에서 흘러갑니다. 어떤 답도 선수를 집에 돌려보내지 않습니다. */
 const WORLD_EVENTS=[
   {id:'passport',at:'home',first:1,say:[['K','감독님 큰일 났습니다. 여권 없는 사람이 6명입니다.']],t:'',c:[
@@ -124,7 +124,7 @@ const WORLD_OUTINGS=[
   {id:'wPool',name:'호텔 수영장 회복',note:'지친 다리 되살리기',x:{fit:15,sharp:-2,mood:.05},say:['{a} 선수가 튜브를 챙겨 왔습니다. 풋살화는 안 챙겨 온 그 가방에서 나왔습니다.','이도원 트레이너가 물속에서 걷기를 시켰습니다. 절반은 떠다녔습니다.'],by:['체력 +15','경기 감각 -2']}]
 // Goes through the same door as an evening out at home, so the page that shows it is the same one.
 function worldOuting(c,id,r=Math.random){
-  const o=WORLD_OUTINGS.find(x=>x.id===id);if(!o||c.phase!=='train'||!onWorld(c)||o.cost>Math.max(0,c.money))return null;const crowd=mix(c.day.come,r),[a,b]=crowd,by=[...o.by];if(o.cost){spend(c,'원정 경비',o.cost);by.unshift('운영비 -'+o.cost+'만원')}
+  const o=WORLD_OUTINGS.find(x=>x.id===id);if(!o||c.phase!=='train'||!onWorld(c)||o.cost>Math.max(0,c.money))return null;const crowd=mix(c.day.come,r),[a,b]=crowd,by=[...o.by];if(o.cost){spend(c,'원정 경비',o.cost);by.unshift('운영비 -'+o.cost+'만 원')}
   worldEffect(c,o.x);const text=o.say.map(t=>t.replace('{a}',a).replace('{b}',b)),m={id:o.id,s:c.season,r:roundNo(c),day:dayText(dateOf(c)),t:o.name,text,who:crowd.slice(0,6),by}
   c.memories=[m,...c.memories].slice(0,24);c.day.trained=o.name+'. '+text[0];c.day.outing=o.id;c.phase='ready';stepped(c,'ready');return m
 }

@@ -180,25 +180,25 @@ function mercReply(c,id,n){
   t.heart+=.85*by;if(flag)t.flag=flag;t.step='deal';t.log.push([1,text],[0,back]);if(wantedBy(c,id))openBids(c,m,t);return t
 }
 // Money talks last. What he asks, less, more, or the same with a meal on top.
-function offersOf(c,m){const f=mercFee(c,m);return [{k:'ask',fee:f,t:'부르신 대로 '+f+'만원'},{k:'low',fee:Math.max(0,Math.round(f*.6)),t:'조금만 깎아 주세요, '+Math.max(0,Math.round(f*.6))+'만원'},{k:'meal',fee:f+[2,4,8][c.league],t:'일당에 뒤풀이까지, '+(f+[2,4,8][c.league])+'만원'},{k:'high',fee:Math.round(f*1.5),t:'섭섭지 않게 '+Math.round(f*1.5)+'만원'}]}
+function offersOf(c,m){const f=mercFee(c,m);return [{k:'ask',fee:f,t:'부르신 대로 '+f+'만 원'},{k:'low',fee:Math.max(0,Math.round(f*.6)),t:'조금만 깎아 주세요, '+Math.max(0,Math.round(f*.6))+'만 원'},{k:'meal',fee:f+[2,4,8][c.league],t:'일당에 뒤풀이까지, '+(f+[2,4,8][c.league])+'만 원'},{k:'high',fee:Math.round(f*1.5),t:'섭섭지 않게 '+Math.round(f*1.5)+'만 원'}]}
 function mercDeal(c,id,k,r=Math.random){
   const m=mercOf(id),t=c.day.talks?.[id],o=offersOf(c,m).find(x=>x.k===k);if(t?.step!=='deal'||!o||o.fee>Math.max(0,c.money))return null
   const likes=x=>m.love.includes(x),bond=recOf(c,id).bond
   t.heart+={ask:0,low:(likes('money')?-.32:m.hate==='money'?-.05:-.2)+bond*.002,meal:likes('meal')?.2:.07,high:likes('money')?.26:m.hate==='money'?.02:.14}[k]
   t.log.push([1,o.t+' 어떠세요?']);const luck=r(),p=limit(t.heart,.03,.97)
   if(luck<p){t.step='yes';t.fee=o.fee;t.log.push([0,m.yes]);signMerc(c,m,t)}
-  else if(luck<p+.14){t.step='more';t.fee=Math.round(o.fee*1.3)+1;t.log.push([0,'음… '+t.fee+'만원이면 바로 갑니다.'])}
+  else if(luck<p+.14){t.step='more';t.fee=Math.round(o.fee*1.3)+1;t.log.push([0,'음… '+t.fee+'만 원이면 바로 갑니다.'])}
   else{t.step='no';t.log.push([0,r()<.3?m.ghost:m.no])}
   return t
 }
 // One last counter-offer.
 function mercMore(c,id,ok){
   const m=mercOf(id),t=c.day.talks?.[id];if(t?.step!=='more'||ok&&t.fee>Math.max(0,c.money))return null
-  if(ok){t.step='yes';t.log.push([1,'좋습니다. '+t.fee+'만원으로 하시죠.'],[0,m.yes]);signMerc(c,m,t)}else{t.step='no';t.log.push([1,'그건 좀 어렵겠습니다.'],[0,'그럼 다음에 봬요.'])}
+  if(ok){t.step='yes';t.log.push([1,'좋습니다. '+t.fee+'만 원으로 하시죠.'],[0,m.yes]);signMerc(c,m,t)}else{t.step='no';t.log.push([1,'그건 좀 어렵겠습니다.'],[0,'그럼 다음에 봬요.'])}
   return t
 }
 function signMerc(c,m,t){
-  (c.day.mercs??=[]).push({id:m.id,fee:t.fee,flag:t.flag||'',state:'sure',job:scheduleOf(c,m).state});tell(c,'용병 '+m.name+'('+m.job+') 섭외 완료. 일당 '+t.fee+'만원입니다.','good')
+  (c.day.mercs??=[]).push({id:m.id,fee:t.fee,flag:t.flag||'',state:'sure',job:scheduleOf(c,m).state});tell(c,'용병 '+m.name+'('+m.job+') 섭외 완료. 일당 '+t.fee+'만 원입니다.','good')
   if(c.phase==='ready')mercsArrive(c)
 }
 // On the day itself some of them do not turn up. Paid on arrival.

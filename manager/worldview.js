@@ -32,7 +32,7 @@ function worldOutings(box){
   const c=career,o=goingTo&&WORLD_OUTINGS.find(x=>x.id===goingTo.id),poor=o&&(o.cost||0)>Math.max(0,c.money)
   box.innerHTML=pageTop('훈련')+'<p class="under">'+c.day.come.length+'명이 상파울루에 있습니다. 훈련 대신 활동을 하나 할 수 있습니다. 운영비 '+won(c.money)+'</p>'+modeSwitch()
     +'<div class="outings" role="group" aria-label="활동">'+WORLD_OUTINGS.map(x=>'<button data-out="'+x.id+'" aria-pressed="'+(o===x)+'">'+outIcon(x.id)+'<span><b>'+x.name+'</b><small>'+x.note+'</small></span></button>').join('')+'</div>'
-    +(o?card(o.name,'<p>'+[o.cost?o.cost+'만원':'무료',...o.by].join(', ')+'</p>'+(poor?'<p class="caution">운영비가 모자랍니다.</p>':''),'picks')+'<div class="foot dock"><button class="primary" id="goOut"'+(poor?' disabled':'')+'>'+o.name+'</button></div>':'')+tabbar('training')
+    +(o?card(o.name,'<p>'+[o.cost?o.cost+'만 원':'무료',...o.by].join(', ')+'</p>'+(poor?'<p class="caution">운영비가 모자랍니다.</p>':''),'picks')+'<div class="foot dock"><button class="primary" id="goOut"'+(poor?' disabled':'')+'>'+o.name+'</button></div>':'')+tabbar('training')
   wireMode(box)
   box.querySelectorAll('[data-out]').forEach(b=>b.onclick=()=>{goingTo={id:b.dataset.out,n:0};const y=pageY();worldOutings(box);toY(y);box.querySelector('.picks')?.scrollIntoView({block:'nearest',behavior:'smooth'})})
   if($('goOut'))$('goOut').onclick=()=>{if(worldOuting(c,goingTo.id)){goingTo=null;trainMode='drill';saveCareer(c);swapTo('outing')}}
