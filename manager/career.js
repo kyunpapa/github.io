@@ -276,10 +276,17 @@ function tablePage(box,at){
 const ENDINGS={
   champion:['대한민국 제패!','동네풋살에서 시작한 할라피뇨 FC가 1부 리그 정상에 올랐습니다.'],
   up:['승격!','다음 시즌은 {next}에서 뜁니다.'],stay:['잔류','다음 시즌에도 {now}에서 다시 도전합니다.'],down:['강등','다음 시즌은 {next}에서 다시 시작합니다.']}
+// The day the side went up a class: what it was before, what it is now, and who came on most.
+const LEAPS={1:['동네 티를 벗었습니다','동네에서 넘어지고 까지면서 배운 것이 몸에 남았습니다. 이제 FK리그2에서 뛸 만합니다.'],2:['1부에서 통하는 팀이 됐습니다','2부에서 깨지고, 다치고, 다시 뛴 시간이 전부 실력이 됐습니다.'],3:['이제 세계와 겨룹니다','망원유수지에서 시작해 대한민국 정상까지 왔습니다. 진 경기, 다친 무릎, 빤 조끼가 전부 실력이 됐습니다.'],late:['버틴 보람이 있습니다','지고 배우고를 되풀이한 시간이 한꺼번에 실력으로 나왔습니다.']}
+function leapCard(c){
+  const l=c.leap;if(!l||l.s!==c.season)return ''
+  const [title,text]=LEAPS[l.late?'late':l.to],best=i=>l.list.map(x=>x[i]).sort((a,b)=>b-a).slice(0,8).reduce((a,b)=>a+b)/8,show=v=>insider?'<b>'+Math.round(v)+'</b>':stars(v),row=(name,a,b)=>'<li><b>'+name+'</b><span>'+show(a)+'<i class="ic up" aria-label="에서"></i>'+show(b)+'</span></li>'
+  return card(title,'<p>'+text+'</p><ul class="leap">'+row('팀 평균',best(1),best(2)).replace('<li>','<li class="all">')+l.list.slice(0,5).map(x=>row(...x)).join('')+'</ul><p class="hint">다른 선수들도 함께 늘었습니다. 많이 뛴 선수일수록 더 늘었습니다.</p>','leapCard')
+}
 function endPage(box,c){
   const v=c.verdict,[title,text]=ENDINGS[v.kind],to=v.kind==='up'?c.league+1:v.kind==='down'?c.league-1:c.league,r=v.row
   const cell=(a,b)=>'<div><dt>'+a+'</dt><dd>'+b+'</dd></div>'
-  box.innerHTML=(c.world?.cur?.s===c.season&&c.world.cur.over?worldBack(c):'')+'<section class="ending '+v.kind+'">'+crest(US)+'<h1>'+title+'</h1><p>'+text.replace('{next}',LEAGUES[to]).replace('{now}',LEAGUES[c.league])+'</p></section>'
+  box.innerHTML=(c.world?.cur?.s===c.season&&c.world.cur.over?worldBack(c):'')+'<section class="ending '+v.kind+'">'+crest(US)+'<h1>'+title+'</h1><p>'+text.replace('{next}',LEAGUES[to]).replace('{now}',LEAGUES[c.league])+'</p></section>'+leapCard(c)
     +card('시즌 정리','<dl class="season">'+cell('최종 순위',v.place+'위')+cell('전적',r.w+'승 '+r.d+'무 '+r.l+'패')+cell('득점 : 실점',r.gf+' : '+r.ga)+(v.top?cell('팀 내 득점왕',v.top.name+' '+v.top.n+'골'):'')+(v.po?cell('플레이오프',v.po.won?'승리':'패배'):'')+(cupReach(c.cup)?cell(CUP,cupReach(c.cup)):'')+(v.goal?cell('운영진 목표',v.goal+(v.met?' 달성':' 실패')):'')+(v.prize?cell('상금',won(v.prize)):'')+(c.titles.length?cell('통산 리그 우승',c.titles.length+'회'):'')+'</dl>')+galaCard(c)+(galaOf(c)?'':prizeCard(c))
     +card('최종 순위표',standings(c))+(galaOpen(c)?'<div class="foot dock low two">'+SEASONEND(c)+'</div>':worldOwed(c)?'<div class="foot dock low"><a class="primary" id="onward" href="#worldletter">시즌 마무리하기</a></div>':'<div class="foot dock low"><p class="dockNote">'+(c.term?.votes?'투표는 끝났습니다.':'다음 시즌에도 맡을지는 선수들이 투표로 정합니다.')+'</p><a class="primary" id="onward" href="#term">'+(c.term?.votes?'투표 결과 보기':'연임 투표 준비하기')+'</a></div>')
 }

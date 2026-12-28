@@ -147,3 +147,13 @@ NIGHTS.push(
   {id:'whyFlip',at:'grill',if:(c,p)=>bothIn(p.who,LEES)&&{z:LEES[0],y:LEES[1]},t:'{y} 선수가 고기를 보다가 "근데 왜 뒤집어요?"라고 물었습니다. 다들 {z} 선수를 봅니다. 친구라서 통역 담당입니다.',say:'z 저도 가끔 모릅니다 / y 이번 건 진짜 궁금한 건데요 / a 저도 갑자기 궁금해졌습니다',pick:[['{z} 선수에게 통역을 맡긴다','"배고프다는 뜻입니다." 맞았습니다.',{warm:4,mood:.08}],['진지하게 답해 준다','양쪽이 골고루 익으라고요. {y} 선수가 감동했습니다.',{mood:.04,who:{y:.12}}],['다 같이 고민한다','고민하는 동안 고기가 탔습니다. 이제 왜 뒤집는지 다들 압니다.',{mood:.1}]]},
   {id:'oldDays',at:'grill soup chicken store',if:(c,p)=>bothIn(p.who,DONGS)&&{z:DONGS[0],y:DONGS[1]},t:'{z} 선수와 {y} 선수가 옛날 얘기를 시작했습니다. 같은 날 얘기인데 내용이 다릅니다.',say:'z 그날 비 왔잖아 ^raw / y 눈 왔지 ^raw / a 두 분 같은 날 얘기 맞아요?',pick:[['{z} 선수 말을 믿는다','{y} 선수가 사진을 찾아냈습니다. 사진 속 날씨는 맑았습니다.',{warm:4,mood:.07}],['{y} 선수 말을 믿는다','{z} 선수가 깨끗이 인정했습니다. 인정이 너무 빨라서 {y} 선수가 불안해합니다.',{warm:3,mood:.05,who:{y:.08}}],['친구를 위해 건배한다','둘이 동시에 잔을 들었습니다. 이건 기억이 같았습니다.',{mood:.09}]]},
   {id:'twoHands',at:'grill chicken',if:(c,p)=>bothIn(p.who,DESK)&&{z:DESK[0],y:DESK[1]},t:'{z} 선수와 {y} 선수가 서로 두 손으로 잔을 받습니다. 회사 버릇이 나왔습니다. 옆 사람들도 따라서 두 손이 됐습니다.',say:'z 습관입니다 / y 저도 습관입니다 / a 저는 왜 두 손이죠?',pick:[['오늘은 한 손으로 받으라고 한다','{z} 선수가 한 손으로 받다가 반을 흘렸습니다. 두 손에는 이유가 있었습니다.',{warm:3,mood:.06}],['회사 얘기 금지를 선언한다','둘이 7분 동안 조용했습니다. 그다음에 풋살 얘기가 나왔습니다.',{mood:.08}],['건배사를 부탁한다','"다음 경기도 잘 부탁드립니다." 다들 앉은 채로 고개를 숙였습니다.',{warm:4,mood:.07}]]})
+/* ---------- 한 단계 올라선 뒤 ----------
+   The first weeks after the side went up a class (leap in growth.js): they notice it themselves, and nobody quite believes it. Told once a season, before anything else. */
+const leapt=(c,from,to)=>!!c.leap&&c.leap.s===c.season-1&&(!to||c.leap.to===to)&&c.round>=from&&c.round<from+4
+RECALLS.push(
+  folk('이동현',{id:'rLeap1',at:'after mid three eve',must:1,once:1,if:c=>leapt(c,0,1),say:['z FK리그2 프로필에 경력을 적으래요 / a 뭐라고 적으셨어요? / z 망원유수지 7년 / b 그게 제일 센 경력이죠']}),
+  folk('김선엽',{id:'rLeap2',at:'after mid three eve',must:1,once:1,if:c=>leapt(c,0,2),say:['a 저희 이제 1부 선수예요? / z 네. 회비는 그대로입니다 / b 연봉은요? / z 회비가 그대로입니다']}),
+  folk('이도원',{id:'rLeap',at:'after mid three eve',must:1,once:1,if:c=>leapt(c,1),say:[
+    'a 저만 느끼나요? 요즘 공이 발에 붙어요 / b 저도요 / d 저는 공이 아니라 껌이 붙었습니다 / K 붙었으면 뛰어라',
+    'a 작년 영상 봤는데 저희 진짜 못했네요 / b 그때도 잘한다고 생각했어요 / d 그때 이긴 게 더 대단한 거 아니에요?',
+    'z 작년에 다친 무릎이 요즘 안 아픕니다 / a 나은 거예요? / z 익숙해진 겁니다']}))

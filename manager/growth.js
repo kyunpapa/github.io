@@ -37,8 +37,10 @@ function careerPlayer(c,name){
 const shift=(c,name,key,by)=>{const g=c.grow[name]??={},from=member(name).at[key]??11;g[key]=Math.round(1000*limit((g[key]||0)+by,Math.max(-6,1-from),Math.min(8,20-from)))/1000}
 // Everything a player gains goes through here: less when he is close to his ceiling, less with the years.
 const roomFor=(c,name)=>limit((c.pot[name]-abilityOf(member(name).pos,realOf(c,name)))/13,0,1.5)
+// CREEP: what training and matches add in the course of a season is only part of the way. The rest comes at once, on the big days (leap).
+const CREEP=.6
 function learn(c,name,key,by){
-  const age=ageOf(c,name);shift(c,name,key,by>0?by*roomFor(c,name)*along(PACE,age)*(kindOf(key)==='body'?along(BODY_PACE,age):1):by)
+  const age=ageOf(c,name);shift(c,name,key,by>0?CREEP*by*roomFor(c,name)*along(PACE,age)*(kindOf(key)==='body'?along(BODY_PACE,age):1):by)
 }
 /* ---------- after a match ---------- */
 // A good game teaches, a poor one shakes, staying away rusts, and the calendar takes its share.
@@ -59,6 +61,24 @@ function passWeek(c,here,r=Math.random){
     if(away>2){shift(c,name,'sta',-.07);shift(c,name,pickOne(['tch','pas','dri','fin','acc'],r),-.05)}
   }
 }
+/* ---------- a class higher ----------
+   During a season ability only creeps up. What lifts the whole side are the big days: going up a league, and winning the first division, which opens the world.
+   CLASS: where the best eight stand afterwards, on the scale of level8 (front.js): about the middle of the clubs they are going to meet.
+   Nobody loses anything by it, a side that is there already gets a small push, and the ceilings rise along, so there is still something to learn afterwards. */
+const CLASS=[0,14.75,15.5,16.35],PUSH=.3
+const crewLevel=c=>MEMBERS.map(p=>craftOf(p.pos,realOf(c,p.name))).sort((a,b)=>b-a).slice(0,8).reduce((a,b)=>a+b)/8
+// to: 1 the second division, 2 the first, 3 the world. Those who played most take most from it.
+function leap(c,to,late=false,r=Math.random){
+  const from=crewLevel(c),goal=Math.max(CLASS[to],from+PUSH),most=Math.max(1,...MEMBERS.map(p=>c.stats[p.name]?.n||0)),base=JSON.stringify(c.grow),was=Object.fromEntries(MEMBERS.map(p=>[p.name,caOf(c,p.name)]))
+  const share=Object.fromEntries(MEMBERS.map(({name})=>[name,(.82+.36*(c.stats[name]?.n||0)/most)*along([[30,1.06],[38,1],[46,.92]],ageOf(c,name))*(.95+.1*r())]))
+  const put=k=>{c.grow=JSON.parse(base);for(const {name} of MEMBERS)for(const key of ABILITY_KEYS)shift(c,name,key,k*share[name]*(kindOf(key)==='body'?.8:1.06))}
+  let lo=0,hi=6;for(let i=0;i<18;i++){const mid=(lo+hi)/2;put(mid);crewLevel(c)<goal?lo=mid:hi=mid}put(hi)
+  const list=MEMBERS.map(p=>[p.name,was[p.name],caOf(c,p.name)]);for(const [n,a,b] of list)c.pot[n]=Math.round(limit(c.pot[n]+(b-a)*.8,b,185))
+  c.classed=Math.max(c.classed||0,to);c.leap={s:c.season,to,late,list:list.sort((x,y)=>y[2]-y[1]-x[2]+x[1]||y[2]-x[2])}
+  tell(c,late?LEAGUES[c.league]+'에서 버틴 경험이 한꺼번에 나왔습니다. 선수단이 한 단계 올라섰습니다.':to===3?'대한민국 정상에 서고 보니 선수들이 달라져 있습니다. 이제 세계무대에 설 만합니다.':'깨지고 다치며 배운 것이 실력이 됐습니다. 선수단이 '+LEAGUES[to]+'에 맞게 올라섰습니다.','good');return c.leap
+}
+// The end of a season decides. A career that went up before there was such a thing catches up at the end of its next season.
+function leapAt(c,verdict,r=Math.random){const to=verdict==='champion'?3:verdict==='up'?c.league+1:0;return to?leap(c,to,false,r):verdict==='stay'&&c.league>(c.classed||0)?leap(c,c.league,true,r):null}
 // The body pays for a long lay-off.
 const layOff=(c,name,rounds)=>{if(rounds>2){shift(c,name,'acc',-.2);shift(c,name,'spd',-.15);shift(c,name,'sta',-.3)}else shift(c,name,'sta',-.08)}
 // One line for the news when a year is over, and a record for the player's page.

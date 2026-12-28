@@ -340,6 +340,7 @@ function endSeason(c,verdict){
   c.phase='end'
   if(c.verdict.place===1)c.titles.push({league:c.league,season:c.season})
   closeYear(c)
+  if(typeof leapAt==='function')leapAt(c,verdict)
   closeSeason(c)
   if(typeof checkPledge==='function')checkPledge(c)
   stepped(c,'end')

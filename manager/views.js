@@ -2,8 +2,9 @@
 // Exact numbers are for the manager of the real club alone. Five taps on the FM27 mark of the first screen show or hide them on this device.
 let insider=(()=>{try{return localStorage.getItem('jfc-insider')==='1'}catch{return false}})()
 function setInsider(on){insider=on;try{on?localStorage.setItem('jfc-insider','1'):localStorage.removeItem('jfc-insider')}catch{}}
-// Half stars, five stars at most. Each step is the least ability that earns it.
-const STAR_STEPS=[0,60,67,74,80,86,94,101,106,115],rating=ca=>STAR_STEPS.filter(v=>Math.round(ca)>=v).length/2
+// Half stars, five stars at most. Each step is the least ability that earns it. One yardstick for everybody, from the neighbourhood to the world:
+// five stars are for the aces of the world championship (their best men stand between 157 and 173).
+const STAR_STEPS=[0,80,90,99,108,118,128,138,147,157],rating=ca=>STAR_STEPS.filter(v=>Math.round(ca)>=v).length/2
 const stars=ca=>'<span class="stars" role="img" aria-label="별 5개 중 '+rating(ca)+'개" style="--n:'+rating(ca)+'"></span>'
 // A change since the start: up in green, down in coral.
 const delta=(v,tag='small')=>v?'<'+tag+' class="'+(v>0?'good':'bad')+'">'+(insider?(v>0?'+':'−')+Math.abs(v):'<i class="ic '+(v>0?'up':'down')+'" role="img" aria-label="'+(v>0?'늘었음':'떨어졌음')+'"></i>')+'</'+tag+'>':''

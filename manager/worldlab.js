@@ -16,7 +16,7 @@ function labCareer(step){
   labSeason(c);nextSeason(c);labSeason(c);if(c.league<2){nextSeason(c);if(c.league<2){c.league=2;openSeason(c)}labSeason(c)}
   if(c.verdict.kind!=='champion'){c.verdict={...c.verdict,kind:'champion',league:2,place:1};worldOf(c).owed={s:c.season}}
   // As strong as a side that wins the first division usually is.
-  for(const p of MEMBERS)c.grow[p.name]=Object.fromEntries(AT_KEYS.map(k=>[k,2.2]));c.know=[88,76,70,72];c.money=Math.max(c.money,180);c.staff={...c.staff,analyst:3}
+  if((c.classed||0)<3)leap(c,3);c.know=[88,76,70,72];c.money=Math.max(c.money,180);c.staff={...c.staff,analyst:3}
   if(step==='letter'||step==='pick')return c
   openWorld(c);const upTo=n=>{let i=0;while(worldNow(c)&&c.world.cur.stage<n&&i++<9)labStep(c,[3,1])},ready2=()=>{if(c.phase==='event')answerEvent(c,0);if(c.phase==='train')train(c,'match',0)}
   if(step==='g1')return c
