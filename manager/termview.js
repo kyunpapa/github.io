@@ -4,10 +4,13 @@ const termHead=(at,left='',right='')=>'<header class="meetTop"><div>'+left+'<h1>
 const POLL_CLS=['no','maybe','come'],pollBar=by=>{const o=[2,1,0];return '<div class="rollBar" role="img" aria-label="'+o.map(s=>STANCES[s][1]+' '+by[s]+'명').join(', ')+'">'+o.map(s=>by[s]?'<i class="'+POLL_CLS[s]+'" style="flex-grow:'+by[s]+'"></i>':'').join('')+'</div><ul class="rollKey" aria-hidden="true">'+o.map(s=>'<li><i class="'+POLL_CLS[s]+'"></i>'+STANCES[s][1]+' '+by[s]+'명</li>').join('')+'</ul>'}
 const forecast=by=>by[2]>=NEEDED+5?['넉넉합니다. 이제 말실수만 안 하면 됩니다.','good']:by[2]>=NEEDED?['겨우 넘깁니다. 한두 명만 돌아서도 모릅니다.','good']:by[2]+by[1]*.5>=NEEDED?['아직 모릅니다. 고민 중인 선수들이 정합니다.','warn']:['위험합니다. 짐을 싸 둔 사람이 있다는 소문이 돕니다.','bad']
 const stanceTag=s=>'<em class="stance s'+s+'">'+STANCES[s][1]+'</em>'
-// The room as a photo, with what is on people's minds floating above it.
+// The room as a photo, with what is on people's minds floating above it. Four photos: before the vote a side that will keep him or one that will not, and after it he stays or goes.
+// The heads are places on the photo as it is shown (skin.css crops it), one list for before and one for after.
+const VOTE_PIC={good:'다들 웃고 있다.',bad:'다들 표정이 굳어 있다.',won:'감독님 한 번 더 현수막 아래에서 모두 손뼉을 친다.',lost:'현수막은 떨어지고 모두 눈을 피한다.'}
+const SEAT_HEADS=[[19.1,21.8],[69.6,23.1],[10.4,33.3],[41.2,33.4],[89.1,33.1],[25.5,46.6],[50.5,47.4],[89.6,46.9]],VOTE_HEADS=[[12,3.8],[35.4,5.3],[57,5.6],[79,7.9],[29,18],[64,17.6],[11.7,30.7],[44,30.3],[85.6,29],[24.600,41.2],[58,42.2],[89,40.8]]
 function termScene(c,text,mood){
-  const r=seeded(c.id+c.season+text),pops=mood===undefined?[]:mix(HEADS.slice(0,9).map((_,i)=>i),r).slice(0,5)
-  return '<figure class="meetRoom"><img src="'+MEET_PIC+'" width="1254" height="1254" alt="난로를 켠 컨테이너 안에 모인 할라피뇨 FC 선수들."><div class="pops" aria-hidden="true">'+pops.map((i,d)=>'<i class="pop'+(HEADS[i][0]>70?' left':'')+'" style="left:'+HEADS[i][0]+'%;top:'+HEADS[i][1]+'%;--d:'+d+'">'+pickOne(POPS[mood],r)+'</i>').join('')+'</div><figcaption aria-live="polite">'+lines2(text)+'</figcaption></figure>'
+  const r=seeded(c.id+c.season+text),pic=c.over?'lost':c.term?.votes?c.term.won?'won':'lost':pollOf(c).by[2]>=NEEDED?'good':'bad',done=/won|lost/.test(pic),heads=done?SEAT_HEADS:VOTE_HEADS,pops=mood===undefined?[]:mix(heads.map((_,i)=>i),r).slice(0,5)
+  return '<figure class="meetRoom boxRoom'+(done?' done':'')+'"><img src="vote-'+pic+'.webp" width="941" height="1672" alt="라면 상자 투표함 앞에 모인 할라피뇨 FC 선수들. '+VOTE_PIC[pic]+'"><div class="pops" aria-hidden="true">'+pops.map((i,d)=>'<i class="pop'+(heads[i][0]>70?' left':'')+'" style="left:'+heads[i][0]+'%;top:'+heads[i][1]+'%;--d:'+d+'">'+pickOne(POPS[mood],r)+'</i>').join('')+'</div><figcaption aria-live="polite">'+lines2(text)+'</figcaption></figure>'
 }
 let counting=0
 /* ---------- before the vote ---------- */
@@ -62,6 +65,7 @@ function lastWord(box,c){
 /* ---------- the count ---------- */
 const MARKS={yes:'<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M31 8C16 7 7 18 8 31c1 13 11 22 24 21 13-1 21-11 20-24C51 16 42 8 27 9"/></svg>',no:'<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M12 11c12 12 24 25 37 38M48 12C37 23 24 36 11 49"/></svg>',void:'<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M18 21c2-15 26-13 24 1-1 8-12 8-12 17M30 50v1"/></svg>'},VOTE_WORD={yes:'찬성',no:'반대',void:'무효'}
 function countPage(box,c){
+  new Image().src='vote-'+(c.term.won?'won':'lost')+'.webp'
   const t=c.term,still=matchMedia('(prefers-reduced-motion:reduce)').matches,all=t.votes.length;if(still)t.open=all
   box.innerHTML=termHead(3)+'<p class="countSay" id="countSay" role="status">'+esc(t.room)+'</p><div class="tally"><div class="yes"><small>찬성</small><b id="nYes">0</b></div><i>:</i><div class="no"><small>반대</small><b id="nNo">0</b></div></div><ol class="pips27" id="pips" aria-hidden="true">'+t.votes.map(()=>'<li></li>').join('')+'</ol><div class="paper" id="paper"></div><p class="hint center" id="voidSay"></p><div class="foot dock low"><button class="second" id="countAll">끝까지 바로 보기</button></div>'
   const alive=()=>career===c&&box.contains($('paper')),pips=[...$('pips').children]
@@ -88,7 +92,7 @@ function stayPage(box,c){
 }
 function overPage(box,c){
   const o=c.over,r=recordOf(c),top=Object.entries(c.ever).sort((a,b)=>b[1][1]-a[1][1])[0],best=Math.max(c.league,...c.past.map(p=>p.league)),healed=c.healed||0
-  box.innerHTML='<div class="topline">'+back('home','처음으로',true)+'</div>'+termScene(c,'의자 하나가 비었다. 고양이가 바로 앉았다.').replace('meetRoom','meetRoom gone')
+  box.innerHTML='<div class="topline">'+back('home','처음으로',true)+'</div>'+termScene(c,'현수막 한쪽이 떨어졌다. 아무도 다시 붙이지 않았다.')
     +'<section class="gameOver"><small>'+o.yes+' 대 '+o.no+'</small><h1>게임 오버</h1><p>'+esc(c.name)+' 감독의 임기가 '+seasonName(o.s)+'으로 끝났습니다.</p></section>'
     +'<section class="cardbox legacy">'+faceOf(c.look)+'<div><h2>'+esc(c.name)+' 감독이 남긴 것</h2><p>'+(c.meet?.tag?'선수들은 "'+esc(c.meet.tag)+'"라고 불렀습니다.':'이름은 단톡방에 남았습니다.')+'</p></div>'+facts([pair('맡은 시즌',c.past.length+'번'),pair('통산',r.w+'승 '+r.d+'무 '+r.l+'패'),pair('가장 높이 간 리그',LEAGUES[best]),pair('리그 우승',c.titles.length+'회'),pair('컵 우승',(c.cups||[]).length+'회'),...(top?.[1][1]?[pair('가장 많이 넣은 선수',top[0]+' '+top[1][1]+'골')]:[]),pair('풀어 준 불만',healed+'건')])+'<a class="more" href="#boss">시즌별 경력</a></section>'
     +card('그 뒤','<p>'+laterOf(c)+'</p>')+wordsCard(c,'찬성했던 사람들','yes')+wordsCard(c,'반대했던 사람들','no')

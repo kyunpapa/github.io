@@ -63,6 +63,8 @@ function gait(T){
       }
       foot.down=down||moving<=.02;aim[n]=[x,z,lift,pitch]
     })
+    // The sole on the ball: that leg is lifted to it, the other one carries him.
+    if(m.sole?.w>.02){const {n,x,y,z,w}=m.sole,a=aim[n];aim[n]=[mix(a[0],x,w),mix(a[1],z,w),mix(a[2],y,w),mix(a[3],-.14,w)];if(w>.4)feet[n].down=false}
     // Hips: up and over the planted foot when walking, down on landing and up in flight when running.
     const u0=((f.cycle||0)-D/2)*4*Math.PI,want=REST-.012-crouch+moving*(mix(.012,-.034,soft(run*1.4))*Math.cos(u0)-.02*run)
     let y=want

@@ -931,3 +931,4 @@ img:is([src$="crests/cream.svg"],[src$="crests/gunsan.svg"],[src$="crests/parmas
   [data-tab=game] #log{margin-top:2px}[data-tab=game] #log li{padding:6px 0;font-size:15px}
 }
 @media(max-width:679px) and (max-height:640px){html:not(.full) [data-tab=game] #field{height:min(80vw,40svh)}[data-tab=game] #coachStrip.idle,[data-tab=game] #shot{display:none}}
+.court2.half{max-width:420px;margin:0 0 9px}.court2.half svg{display:block;width:100%;height:auto}.pivotRow .chips3 button{display:inline-flex;align-items:center;gap:6px}.pivotRow .chips3 small{padding:1px 6px;border-radius:99px;background:color-mix(in oklab,var(--act) 22%,transparent);color:var(--actText);font-size:11.5px;font-weight:650}.needs{display:block;margin-top:8px;color:var(--ink2);font-size:13px}.ground .needs{color:#ffffffc4}

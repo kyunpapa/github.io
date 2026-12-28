@@ -34,7 +34,7 @@ function arena(field){
  }
  ball.castShadow=true
  // A dark rim, so the ball never melts into a white line. From far off the ball is drawn larger than it is.
- const rim=new T.Mesh(new T.IcosahedronGeometry(1.26,2),new T.MeshBasicMaterial({color:0x0c1410,side:T.BackSide}));ball.add(rim);let big=1
+ const rim=new T.Mesh(new T.IcosahedronGeometry(1.15,2),new T.MeshBasicMaterial({color:0x0c1410,side:T.BackSide}));ball.add(rim);let big=1
  // The other balls lie about only before kick-off.
  const spare=[]
  const shadow=b(0x2c3a24,0,.012,0,.15,.004,.13,orb);shadow.material.transparent=true;shadow.material.opacity=.55
@@ -119,14 +119,20 @@ function arena(field){
  const guarding=i>=0&&live.attack!==undefined&&live.attack!==side&&speed<3.4&&Math.hypot(p.x-live.ball.x,p.z-live.ball.z)<5
  const low=i<0&&!holding&&!p.out?.1:guarding?.085:.012
  player.crouch=T.MathUtils.lerp(player.crouch??low,low,settle)
- const crouch=player.crouch,feint=p.lean||0,ends=p.d||(side?-1:1),sweep=(p.sweep||0)*ends
+ // Back to goal: low, wide arms, leaning into the man behind him. The sole on the ball: see gait.js.
+ player.brace=T.MathUtils.lerp(player.brace||0,p.back?1:0,1-Math.exp(-8*time));const brace=player.brace
+ const under=p.sole||(p.move==='발바닥 끌기'&&carrier===p?{kind:'drag'}:null);player.tread=T.MathUtils.lerp(player.tread||0,under&&!(p.prep&&under.kind!=='lay')?1:0,1-Math.exp(-(under?13:9)*time))
+ if(under){const a=(v.x-spot.x)/root.scale.x,b=(v.z-spot.z)/root.scale.x,sg=p.foot||1,on=player.foot0??={};on.n=limbs.findIndex(l=>l.sign===sg);on.x=T.MathUtils.clamp(a*cos-b*sin,-.22,.22);on.z=T.MathUtils.clamp(a*sin+b*cos,-.12,.52);on.y=Math.min(.4,(v.y+(2*big-1)*BALL_R)/root.scale.x)}
+ const tread=player.tread>.02&&player.foot0?{...player.foot0,w:player.tread}:null
+ const crouch=player.crouch+.075*brace,feint=p.lean||0,ends=p.d||(side?-1:1),sweep=(p.sweep||0)*ends
  // A dive: push off, stretch full length, land on the side, get up. A keeper already holding the ball gets up sooner.
  if(i<0&&Math.abs(p.dive)>.6&&!player.fly)player.fly={t:0,to:Math.sign(p.dive),way:Math.sign(p.dive)*ends}
  let fly=0,way=0,hop=0;if(player.fly){const f=player.fly;f.t+=time*(holding&&f.t>.5?1.5:1);way=f.way;const up=T.MathUtils.smoothstep(f.t,.02,.24),down=1-T.MathUtils.smoothstep(f.t,.68,1.2);fly=up*down;hop=f.t<.5?.24*Math.sin(Math.PI*Math.min(1,f.t/.5)):0;if(f.t>1.2)player.fly=null}
  player.lie=fly
  // He goes along his line, square to the pitch, whichever way he was looking.
  const off=ends*Math.PI/2-p.heading,face=p.heading+Math.atan2(Math.sin(off),Math.cos(off))*fly;root.rotation.y=face
- const gaitNow=stride(player,{speed,ahead,aside,step:Math.min(step,1),dt:time,run,hold:plant>.2?+(p.foot>0):-1,crouch,wide:crouch>.05?.19:.1,bank:player.leanZ,lean:player.leanX,heading:face,dx:p.vx/(speed||1),dz:p.vz/(speed||1),time:live.elapsed})
+ const gaitNow=stride(player,{speed,ahead,aside,step:Math.min(step,1),dt:time,run,hold:plant>.2?+(p.foot>0):-1,crouch,wide:crouch>.05?.19:.1,bank:player.leanZ,lean:player.leanX,heading:face,dx:p.vx/(speed||1),dz:p.vz/(speed||1),time:live.elapsed,sole:tread})
+ body.rotation.x-=.12*brace
  const {twist,load,turn}=gaitNow,breath=Math.sin(live.elapsed*2.2+j)
  if(fly){const roll=1.3*fly;body.rotation.x*=1-fly;body.rotation.z+=(way*roll-body.rotation.z)*fly;body.position.y+=(Math.max(.25,.95*Math.cos(roll))+hop-body.position.y)*fly}
  // Up for a header, neck and chest going through the ball.
@@ -154,7 +160,8 @@ function arena(field){
    const with1=turn[1-n]*(gaitNow.moving)*Math.max(.35,Math.abs(ahead)),front=Math.max(0,with1)
    arm.rotation.x=.1-(.2+.55*run)*with1-crouch*2.4+sign*kick*.47
    arm.rotation.z=sign*(.13+.09*run+crouch*2.6+kick*.41+Math.abs(feint)*.73+Math.max(0,-sign*player.leanZ)*.9)
-   arm.rotation.y=-sign*(.34*run*front);elbow.rotation.x=-.2-.95*run-(.12+.5*run)*front-crouch*3.2;elbow.rotation.z=0
+   {const wide=Math.max(brace,.34*player.tread);if(wide>.02){arm.rotation.z+=sign*.72*wide;arm.rotation.x+=.3*brace}}
+   arm.rotation.y=-sign*(.34*run*front);elbow.rotation.x=-.2-.95*run-(.12+.5*run)*front-crouch*3.2-.35*brace;elbow.rotation.z=0
    if(fly&&!(holding&&player.fly?.t>.5)){const to=(o,k,v)=>o[k]+=(v-o[k])*fly;to(arm.rotation,'x',-2.7);to(arm.rotation,'z',sign*(sign===way?.05:.2));to(arm.rotation,'y',0);to(elbow.rotation,'x',-.2)}
    else if(holding){
      arm.rotation.x=-.57;arm.rotation.z=0;arm.rotation.y=-sign*.22;elbow.rotation.x=-1.28
@@ -295,7 +302,7 @@ function arena(field){
  const shift=live.show?.shift||(rise||slid?[slid/2,rise]:null)
  if(shift)camera.setViewOffset(field.clientWidth,field.clientHeight,shift[0]*field.clientWidth,shift[1]*field.clientHeight,field.clientWidth,field.clientHeight);else if(camera.view?.enabled)camera.clearViewOffset()
  // Never smaller than a few points across on the screen, however far the camera stands.
- {const away=camera.position.distanceTo(v),px=BALL_R*field.clientHeight/(2*Math.tan(camera.fov*Math.PI/360)*away),want=live.show||live.whistle?1:Math.max(1,Math.min(2.1,3.4/px));big+=(want-big)*(1-Math.exp(-8*dt));ball.scale.setScalar(BALL_R*big);v.y+=(big-1)*BALL_R;shadow.scale.x*=big;shadow.scale.z*=big;rim.visible=big>1.04}
+ {const away=camera.position.distanceTo(v),px=BALL_R*field.clientHeight/(2*Math.tan(camera.fov*Math.PI/360)*away),want=live.show||live.whistle?1:Math.max(1,Math.min(1.7,2.7/px));big+=(want-big)*(1-Math.exp(-8*dt));ball.scale.setScalar(BALL_R*big);v.y+=(big-1)*BALL_R;shadow.scale.x*=big;shadow.scale.z*=big;rim.visible=big>1.04}
  venue.haze(camera.position.distanceTo(ball.position),ball.position);renderer.render(scene,camera)
  // Names: the men round the ball in full. The rest are faint, without a plate, and give way to any man they would cover.
  const width=field.clientWidth,height=field.clientHeight,placed=[],spots=players.filter(q=>q.root.visible).map(q=>{const a=q.root.position.clone();a.y=.95;a.project(camera);return {q,x:(a.x+1)*width/2,y:(1-a.y)*height/2,h:height/(2*Math.tan(camera.fov*Math.PI/360)*camera.position.distanceTo(q.root.position))}});let rank=0;for(let one of [...players].sort((a,b)=>a.root.position.distanceToSquared(v)-b.root.position.distanceToSquared(v))){

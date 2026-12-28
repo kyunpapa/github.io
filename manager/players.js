@@ -128,11 +128,14 @@ rough:['거칠게 붙는다','더 자주 달려드는 대신 한 번에 벗겨�
 const likesOf=list=>{const o={};for(const k of list||[])for(const [a,v] of Object.entries(HABITS[k]?.[2]||{}))o[a]=(o[a]||0)+v;return o}
 // 역할마다 필요한 능력치. 앞에 있을수록 비중이 큽니다.
 const ROLES={
-공격:{'포처':'fin fin mov','타깃 피보':'tch mov fin pas','섀도 스트라이커':'mov dri fin lng','처진 공격수':'pas vis tch','압박형 공격수':'twk sta dec'},
+공격:{'정통 피보':'str tch','연계형 피보':'pas dec','침투형 피보':'spd fin','가짜 피보':'pst mov','자유형 피보':'dri sta'},
 미드:{'인사이드 아라':'dri fin lng','플레이메이커':'pas vis tch','침투형 아라':'mov fin sta','박스 투 박스':'sta twk dec','볼 위닝 미드필더':'tck pst twk'},
 수비:{'픽소':'mar pst dec','볼 플레잉 픽소':'pas vis pst','공격형 윙백':'fin mov dri','커버형 수비수':'pst sta mar'}}
 
-const engineOf=at=>({speed:at.spd??11,accel:at.acc??11,agility:at.agi??11,strength:at.str??11,touch:at.tch,tackle:(at.tck+at.mar)/2,dribble:at.dri,long:at.lng,power:at.pow??11,head:at.hea??11,vision:at.vis,movement:at.mov,stamina:at.sta,mind:at.dec??11})
+// 피보 역할 다섯 가지의 엔진 이름. 따로 정해 주지 않으면 능력치에 가장 맞는 역할로 뜁니다.
+const PIVOT_ID={'정통 피보':'classic','연계형 피보':'link','침투형 피보':'run','가짜 피보':'false','자유형 피보':'free'}
+const pivotFit=at=>{let best='',top=-1;for(const [name,keys] of Object.entries(ROLES.공격)){const [a,b]=keys.split(' '),v=2*(at[a]??11)+(at[b]??11);if(v>top){top=v;best=PIVOT_ID[name]}}return best}
+const engineOf=at=>({fit:pivotFit(at),speed:at.spd??11,accel:at.acc??11,agility:at.agi??11,strength:at.str??11,touch:at.tch,tackle:(at.tck+at.mar)/2,dribble:at.dri,long:at.lng,power:at.pow??11,head:at.hea??11,vision:at.vis,movement:at.mov,stamina:at.sta,mind:at.dec??11})
 const PLAYERS=(()=>{
  const rows=RECORDS.map((r,id)=>({id,...Object.fromEntries(COLUMNS.map((k,i)=>[k,r[i]]))}))
  for(const p of rows)p.on=!!ABILITY[p.name]&&!RESTING.includes(p.name)

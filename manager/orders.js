@@ -26,6 +26,38 @@ const DUTIES=[
   {key:'pass',name:'패스',options:[[-1,'안전하게','확실히 비어 있는 동료에게만 줍니다.'],[0,'보통','상황에 맞게 줍니다.'],[1,'찔러주기','기회가 보이면 전진 패스를 시도합니다.']]},
   {key:'press',name:'압박',options:[[-1,'기다리기','거리를 두고 길목을 막습니다.'],[0,'보통','기회가 보이면 붙습니다.'],[1,'달라붙기','상대가 공을 잡으면 적극적으로 달라붙습니다.']]},
   {key:'back',name:'수비 복귀',options:[[-1,'전방 대기','공을 빼앗겨도 앞에 남아 역습을 기다립니다.'],[0,'보통','팀이 내려설 때 함께 내려옵니다.'],[1,'즉시 복귀','공을 빼앗기면 빠르게 수비에 가담합니다.']]}]
+// What kind of pivot. Not an ability of his: where he waits, when he goes and what he does with his back to goal. The words after it are what it asks of him.
+const PIVOTS=[
+  [0,'자동','선수에게 가장 맞는 역할로 움직입니다.',''],
+  ['classic','정통','맨 앞에서 수비를 등지고 버팁니다. 동료가 뛰어들 때까지 기다렸다가 내줍니다.','몸싸움, 퍼스트 터치'],
+  ['link','연계형','조금 내려와 공을 받고, 뛰는 동료에게 원터치로 내줍니다.','패스, 판단력'],
+  ['run','침투형','수비 뒤로 자주 뛰고, 옆에서 공격하면 먼 쪽 골대로 먼저 갑니다.','주력, 골 결정력'],
+  ['false','가짜','내려오면서 수비를 끌어냅니다. 비워 둔 앞자리로 동료가 뛰어듭니다.','위치 선정, 오프 더 볼'],
+  ['free','자유형','좌우를 돌아다니며 수비가 없는 곳을 찾습니다. 빈자리는 동료가 채웁니다.','드리블, 지구력']]
+const pivotOf=id=>PIVOTS.find(x=>x[0]===(id||0))||PIVOTS[0]
+// The places up front in this shape, and what counts for the man in one of them: his own word first, then the place's.
+const frontOf=plan=>FORMATIONS[plan.shape].roles.map((r,i)=>r==='공격'?i:-1).filter(i=>i>=0)
+const pivotNow=(plan,i,name)=>name&&plan.men?.[name]?.pivot||postsOf(plan)[i]?.pivot||0
+// What he will really play as when left to himself. Two of a kind up front share the work: the second does something else (`pivotAs` in the engine).
+function realPivot(plan,i,names){const own=j=>plan.pattern==='rotate'?'free':names?.[j]?.engine?.fit,mine=own(i),j=frontOf(plan).find(j=>j<i);return mine&&j!==undefined&&(pivotNow(plan,j,names?.[j]?.name)||own(j))===mine?mine==='run'?'link':'run':mine}
+const setPivot=(plan,i,name,v)=>giveDuty(plan,name&&plan.men?.[name]?.pivot?name:i,'pivot',v)
+// Half the pitch, attacking to the right: the pivot, the man on his back, and a team-mate.
+function pivotArt(id){
+  const run=(d,cls='')=>{const n=d.match(/-?[\d.]+/g).map(Number),[cx,cy,x,y]=n.slice(-4),a=Math.atan2(y-cy,x-cx),h=s=>(x-Math.cos(a+s)*9).toFixed(1)+' '+(y-Math.sin(a+s)*9).toFixed(1);return '<path class="run '+cls+'" d="'+d+'M'+h(.5)+'L'+x+' '+y+'L'+h(-.5)+'"/>'}
+  const man=(x,y,t,cls='')=>'<g class="man2 '+cls+'"><circle cx="'+x+'" cy="'+y+'" r="'+(t?13:9)+'"/>'+(t?'<text class="role" x="'+x+'" y="'+(y+3.8)+'">'+t+'</text>':'')+'</g>',foe=(x,y)=>'<circle class="foe" cx="'+x+'" cy="'+y+'" r="8"/>'
+  const S={
+    classic:foe(243,58)+run('M96 92Q150 70 202 62')+run('M96 78Q170 14 262 26','soft')+man(84,90)+man(221,60,'피보'),
+    link:foe(206,60)+run('M222 58Q198 50 184 58','soft')+run('M92 92Q120 80 148 66')+run('M96 78Q170 10 256 28','soft')+man(80,90)+man(166,62,'피보'),
+    run:foe(214,58)+run('M212 84Q244 96 278 74','soft')+run('M96 30Q180 22 264 60')+man(82,30)+man(196,80,'피보'),
+    false:foe(222,58)+run('M236 66Q206 78 182 74','soft')+run('M120 30Q190 14 254 40','soft')+man(106,32)+man(66,86)+man(164,70,'피보')+'<circle class="roam" cx="266" cy="50" r="15"/>',
+    free:foe(228,60)+run('M178 40Q206 16 240 22','soft')+run('M178 80Q206 106 240 98','soft')+man(76,60)+man(166,60,'피보')+'<circle class="roam" cx="166" cy="60" r="24"/>'}
+  return '<svg viewBox="0 0 320 120" role="img" aria-label="'+pivotOf(id)[1]+' 피보의 움직임. 오른쪽으로 공격합니다"><rect class="turf" width="320" height="120" rx="12"/><g class="lines"><path d="M16 12H304V108H16M304 22A40 38 0 0 0 264 60A40 38 0 0 0 304 98M304 46h7v28h-7M16 38A22 22 0 0 1 16 82"/></g>'+S[id||'classic']+'</svg>'
+}
+// fit: the kind that suits the man best. note: a word on whose instruction this is.
+function pivotRow({now,fit,real=fit,note='',name='피보 역할',attr,can=true}){
+  const [,t,say,needs]=pivotOf(now),best=real&&pivotOf(real)
+  return '<div class="order pivotRow"><p><b>'+name+'</b><span>'+(note||(now?say:'선수에게 맞는 역할로 움직입니다.'+(best?' 지금은 '+best[1]+' 피보입니다.':'')))+'</span></p>'+(now||best?'<div class="court2 half">'+pivotArt(now||real)+'</div>':'')+'<div class="chips3" role="group" aria-label="'+name+'">'+PIVOTS.map(([id,x])=>'<button '+attr+' data-v="'+(id||'')+'" aria-pressed="'+((now||0)===id)+'"'+(can?'':' disabled')+'>'+x+(fit&&id===fit?'<small>추천</small>':'')+'</button>').join('')+'</div>'+(needs?'<small class="needs">중요한 능력치: '+needs+'</small>':'')+'</div>'
+}
 const FUTSAL={수비:'픽소',미드:'아라',공격:'피보'}
 const ordersText=o=>ORDERS.filter(x=>!x.plan&&o?.[x.key]).map(x=>x.name+' '+x.options().find(v=>same(v[0],o[x.key]))[1]).join(', ')
 const orderValue=(plan,o)=>o.plan?plan[o.key]:plan.orders?.[o.key]??0
@@ -67,17 +99,19 @@ let orderTab='shape'
 function orderPanel(plan,{can=true,names=null,know=null,power=null,coach=false}={}){
   const row=o=>{const now=orderValue(plan,o),l=o.options();return '<div class="order"><p><b>'+o.name+'</b><span>'+(l.find(x=>same(x[0],now))||l[0])[2]+(o.key==='style'&&know?' 이해도 '+know[plan.style]+'%.':'')+'</span></p><div class="seg'+(l.length>4?' many':'')+'" role="group" aria-label="'+o.name+'">'+l.map(([v,t])=>'<button data-order="'+o.key+'" data-v="'+v+'" aria-pressed="'+same(v,now)+'"'+(can?'':' disabled')+'>'+t+'</button>').join('')+'</div></div>'}
   const own=names?.filter(p=>dutyCount(plan,p.name)).length,men=orderTab==='shape'?'<div class="order"><p><b>포지션 지침</b><span>선수를 바꿔도 그 자리에 남습니다.</span></p><div class="men">'+FORMATIONS[plan.shape].roles.map((at,i)=>{const p=names?.[i],n=p?dutyCount(plan,p.name):0;return '<button data-post="'+i+'"'+(can?'':' disabled')+'><b>'+(p?p.name:postName(plan.shape,i))+posTag(at)+'</b><small>'+(p?postName(plan.shape,i)+(p.pos!==at?' (원래 '+p.pos+')':'')+'. ':'')+(dutyText(plan,i,2)||(n?'':'지침 없음'))+(n?'<em>개인 지침 '+n+'개</em>':'')+'</small></button>'}).join('')+'</div>'+(own&&can?'<button class="second full" data-seat>개인 지침을 모두 자리로 옮기기</button>':'')+'</div>':''
+  const front=orderTab==='att'?frontOf(plan):[],pivots=orderTab!=='att'?'':front.length?front.map(i=>{const p=names?.[i];return pivotRow({now:pivotNow(plan,i,p?.name),fit:p?.engine?.fit,real:realPivot(plan,i,names),name:front.length>1?(p?p.name:postName(plan.shape,i))+' 역할':'피보 역할'+(p?', '+p.name:''),attr:'data-pivot="'+i+'"',can})}).join(''):'<div class="order"><p><b>피보 역할</b><span>이 대형에는 고정 피보가 없습니다. 셋이 돌아가며 앞으로 나갑니다.</span></p></div>'
   const keeper=power&&orderTab==='att'?'<div class="order"><p><b>골키퍼</b><span>'+(power.on?'골키퍼까지 여섯 명이 공격합니다. 뺏기면 골대가 비어 있습니다.':'지고 있을 때 골키퍼를 올려 여섯 명으로 공격할 수 있습니다.')+'</span></p><div class="seg" role="group" aria-label="골키퍼">'+[[0,'골문 지키기'],[1,'파워플레이']].map(([x,t])=>'<button data-power="'+x+'" aria-pressed="'+(power.on===!!x)+'"'+(can&&power.live?'':' disabled')+'>'+t+'</button>').join('')+'</div></div>':''
   return '<div class="seg orderTabs" role="group" aria-label="지침 종류">'+ORDER_TABS.map(([id,t])=>'<button data-otab="'+id+'" aria-pressed="'+(id===orderTab)+'">'+t+'</button>').join('')+'</div><div class="court2">'+orderArt(plan,orderTab,orderTab==='shape'?names:null)+'</div>'
-    +(coach?'<button class="second full" data-advise>'+coachName+' 추천 지침 받기</button>':'')+ORDERS.filter(o=>o.tab===orderTab).map(row).join('')+men+keeper
+    +(coach?'<button class="second full" data-advise>'+coachName+' 추천 지침 받기</button>':'')+ORDERS.filter(o=>o.tab===orderTab).map(o=>row(o)+(o.key==='pattern'?pivots:'')).join('')+men+keeper
 }
 // Any change to a plan goes through here: set(key, value, onPlan).
-function wireOrders(box,{set,draw,post,seat,power,advise}){
+function wireOrders(box,{set,draw,post,seat,power,advise,pivot}){
   box.onclick=e=>{
     const b=e.target.closest('button');if(!b||!box.contains(b))return
     const {otab,order,v}=b.dataset,again=q=>box.querySelector(q)?.focus({preventScroll:true})
     if(otab){orderTab=otab;draw();again('[data-otab="'+otab+'"]')}
     else if(order){const o=ORDERS.find(x=>x.key===order);set(order,v!==''&&!isNaN(v)?+v:v,!!o.plan);again('[data-order="'+order+'"][data-v="'+v+'"]')}
+    else if(b.dataset.pivot){pivot?.(+b.dataset.pivot,v||0);again('[data-pivot="'+b.dataset.pivot+'"][data-v="'+v+'"]')}
     else if(b.dataset.post)post(+b.dataset.post)
     else if('seat' in b.dataset)seat()
     else if('power' in b.dataset)power?.(b.dataset.power==='1')
@@ -116,18 +150,25 @@ function dropMarks(plan){
   plan.men=l(plan.men);plan.posts=Object.fromEntries(Object.entries(plan.posts||{}).map(([k,v])=>[k,l(v)]))
 }
 // most: how many are named before the rest is only counted.
-function dutyText(plan,who,most=9){const d=dutyOf(plan,who);if(!d)return '';const l=[...DUTIES.map(o=>d[o.key]?o.name+' '+o.options.find(x=>x[0]===d[o.key])[1]:''),d.man?d.man+' 전담':''].filter(Boolean);return l.slice(0,most).join(', ')+(l.length>most?' 외 '+(l.length-most)+'개':'')}
+function dutyText(plan,who,most=9){const d=dutyOf(plan,who);if(!d)return '';const l=[d.pivot?pivotOf(d.pivot)[1]+' 피보':'',...DUTIES.map(o=>d[o.key]?o.name+' '+o.options.find(x=>x[0]===d[o.key])[1]:''),d.man?d.man+' 전담':''].filter(Boolean);return l.slice(0,most).join(', ')+(l.length>most?' 외 '+(l.length-most)+'개':'')}
 const dutyCount=(plan,who)=>Object.values(dutyOf(plan,who)||{}).filter(Boolean).length
 const giveDuty=(plan,who,key,v)=>{const d={...dutyOf(plan,who),[key]:v};if(!v)delete d[key];setDuty(plan,who,d)}
 // other: the player who stands in that place, or the place the player stands in, as they may have something to say as well.
 // SIDE: the instruction to the whole side that speaks about the same thing. Where the two pull apart, his own is the one that counts (`asked` in the engine), and the sheet says so.
 const SIDE={shot:'finish',solo:'free',press:'press'}
 const overSide=(plan,o,now)=>{const t=now&&ORDERS.find(x=>x.key===SIDE[o.key]),v=t&&plan.orders?.[t.key];return v&&v*now<0?' 팀 지침 "'+t.name+' '+t.options().find(x=>x[0]===v)[1]+'"보다 먼저입니다.':''}
-const dutyRows=(plan,who,foes,other=null)=>{const d=dutyOf(plan,who)||{},post=typeof who==='number',o2=other!==null&&dutyOf(plan,other)||{},word=(o,v)=>o.options.find(x=>x[0]===v)[1];return DUTIES.map(o=>{const now=d[o.key]||0,too=o2[o.key];return '<div class="order"><p><b>'+o.name+'</b><span>'+(too&&post?other+' 선수는 개인 지침이 먼저입니다 ('+word(o,too)+').':too&&!now?'포지션 지침을 따릅니다 ('+word(o,too)+').':o.options.find(x=>x[0]===now)[2]+overSide(plan,o,now))+'</span></p><div class="seg" role="group" aria-label="'+o.name+'">'+o.options.map(([v,t])=>'<button data-do="'+o.key+'" data-v="'+v+'" aria-pressed="'+(v===now)+'">'+(!v&&too&&!post?'자리대로':t)+'</button>').join('')+'</div></div>'}).join('')
+// Only for a man who plays up front, or a place there.
+function pivotDuty(plan,who,d,o2,other){
+  const post=typeof who==='number',place=post?who:other,name=post?other:who,p=typeof member==='function'&&name?member(name)||(typeof teams!=='undefined'?teams.flat().find(q=>q.name===name):null):null
+  if(place!==null&&place!==undefined?FORMATIONS[plan.shape].roles[place]!=='공격':p?.pos!=='공격')return ''
+  const too=o2.pivot,note=too&&post?name+' 선수는 개인 지침이 먼저입니다 ('+pivotOf(too)[1]+').':too&&!d.pivot?'포지션 지침을 따릅니다 ('+pivotOf(too)[1]+').':''
+  return pivotRow({now:d.pivot||0,fit:(typeof career!=='undefined'&&career&&p&&typeof careerPlayer==='function'&&member(name)?careerPlayer(career,name):p)?.engine?.fit,note,attr:'data-do="pivot"'})
+}
+const dutyRows=(plan,who,foes,other=null)=>{const d=dutyOf(plan,who)||{},post=typeof who==='number',o2=other!==null&&dutyOf(plan,other)||{},word=(o,v)=>o.options.find(x=>x[0]===v)[1];return pivotDuty(plan,who,d,o2,other)+DUTIES.map(o=>{const now=d[o.key]||0,too=o2[o.key];return '<div class="order"><p><b>'+o.name+'</b><span>'+(too&&post?other+' 선수는 개인 지침이 먼저입니다 ('+word(o,too)+').':too&&!now?'포지션 지침을 따릅니다 ('+word(o,too)+').':o.options.find(x=>x[0]===now)[2]+overSide(plan,o,now))+'</span></p><div class="seg" role="group" aria-label="'+o.name+'">'+o.options.map(([v,t])=>'<button data-do="'+o.key+'" data-v="'+v+'" aria-pressed="'+(v===now)+'">'+(!v&&too&&!post?'자리대로':t)+'</button>').join('')+'</div></div>'}).join('')
   +(foes?'<div class="order"><p><b>전담 마크</b><span>'+(d.man&&foes.includes(d.man)?d.man+' 선수만 끝까지 따라다닙니다.':'한 명을 맡기면 끝까지 따라다닙니다.')+'</span></p><div class="chips3">'+['',...foes].map(n=>'<button data-do="man" data-v="'+n+'" aria-pressed="'+((foes.includes(d.man)?d.man:'')===n)+'">'+(n||'없음')+'</button>').join('')+'</div></div>':'')}
 function wireDuty(box,plan,who,done){
   const clear=box.querySelector('[data-undo]');if(clear)clear.onclick=()=>{setDuty(plan(),who,null);done()}
-  box.querySelectorAll('[data-do]').forEach(b=>b.onclick=()=>{const {do:key,v}=b.dataset;giveDuty(plan(),who,key,key==='man'?v:+v);done(key,v)})}
+  box.querySelectorAll('[data-do]').forEach(b=>b.onclick=()=>{const {do:key,v}=b.dataset;giveDuty(plan(),who,key,key==='man'||key==='pivot'?v:+v);done(key,v)})}
 /* ---------- 이건희 코치's plan for the next opponent ---------- */
 function coachOrders(c){
   const club=clubOf(rivalOf(c)),weak=scoutOf(c,club.id).weak.map(x=>x.name||x)

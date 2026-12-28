@@ -858,7 +858,7 @@ function setOrder(key,value,onPlan){
   if(onPlan)return setPlan(key,value)
   plans[desk].orders={...plans[desk].orders,[key]:value};cancelPreview();const o=ORDERS.find(x=>x.key===key);if(k)log(TEAM[desk]+' 지침, '+o.name+' '+o.options().find(x=>same(x[0],value))[1]);render()
 }
-wireOrders($('brief'),{set:setOrder,draw:()=>render(),post:i=>openDuty(i),seat(){teams[desk].slice(0,5).forEach((p,i)=>seatDuty(plans[desk],p.name,i));giveCards();note('개인 지침을 자리로 옮겼습니다.');render()},power:on=>setPower(desk,on),advise(){
+wireOrders($('brief'),{set:setOrder,pivot(i,v){const p=teams[desk][i];setPivot(plans[desk],i,p?.name,v);giveCards();const t=p.name+' 선수, '+(v?pivotOf(v)[1]+' 피보':'피보 역할 자동');if(k)log(TEAM[desk]+' 지침: '+t);note(t);render()},draw:()=>render(),post:i=>openDuty(i),seat(){teams[desk].slice(0,5).forEach((p,i)=>seatDuty(plans[desk],p.name,i));giveCards();note('개인 지침을 자리로 옮겼습니다.');render()},power:on=>setPower(desk,on),advise(){
   const a=coachOrders(tie.c);plans[0].orders={...a.orders};log(coachName+': "'+a.say+'" '+ordersText(a.orders),'aside');note(ordersText(a.orders));render()}})
 /* What a place and the man in it have been told, and a word for him alone. The office opens the same sheet from the tactics page. */
 // who: the number of a place, or a name. x: where the plan and the five come from, when it is not the match.

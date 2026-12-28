@@ -66,7 +66,7 @@ function tacticsPage(box){
   box.innerHTML=inner('전술')+(told2?'<div class="crew coach told2">'+photo(member(COACH))+'<div><small>'+coachName+'</small><p>'+esc(told2)+'</p></div></div>':'')+'<section class="cardbox orders" id="brief2">'+orderPanel(c.plan,{names,know:c.know,coach:c.phase!=='end'})+'</section>'
     +(names?'<p class="hint">선수 이름은 오늘 나온 선수로 짠 추천 선발입니다. 전담 마크와 파워플레이는 경기 중에 정합니다.</p>':'')+tabbar('menu')
   const again=()=>{saveCareer(c);const y=pageY();tacticsPage(box);toY(y)}
-  wireOrders($('brief2'),{draw:again,set(key,v,onPlan){if(key==='shape')reshape(c.plan,v);else if(onPlan)c.plan[key]=v;else c.plan.orders={...c.plan.orders,[key]:v};told2='';again()},post:i=>openDuty(i,{plan:()=>c.plan,team:()=>five,done:again}),seat(){five.forEach((p,i)=>seatDuty(c.plan,p.name,i));again()},advise(){const a=coachOrders(c);c.plan.orders={...a.orders};told2=a.say+' ('+ordersText(a.orders)+')';again();toY(0)}})
+  wireOrders($('brief2'),{draw:again,set(key,v,onPlan){if(key==='shape')reshape(c.plan,v);else if(onPlan)c.plan[key]=v;else c.plan.orders={...c.plan.orders,[key]:v};told2='';again()},pivot(i,v){setPivot(c.plan,i,names?.[i]?.name,v);again()},post:i=>openDuty(i,{plan:()=>c.plan,team:()=>five,done:again}),seat(){five.forEach((p,i)=>seatDuty(c.plan,p.name,i));again()},advise(){const a=coachOrders(c);c.plan.orders={...a.orders};told2=a.say+' ('+ordersText(a.orders)+')';again();toY(0)}})
 }
 function reportPage(box){
   const c=career,areas=compare(c),order=[...areas].sort((a,b)=>a.rank-b.rank),power=powerRank(c),all=MEMBERS.map(p=>careerPlayer(c,p.name)),by=pos=>all.filter(p=>p.pos===pos).sort((a,b)=>b.ca-a.ca)

@@ -456,7 +456,7 @@ html[data-page=term],[data-page=term] body{--bg:#0a0f0e;--card:#151c1a;--raise:#
 .legacy{display:grid;grid-template-columns:64px 1fr;gap:4px 14px;align-items:center}.legacy>.face{width:64px;height:64px;border-radius:50%}.legacy h2{margin:0!important}.legacy>div p{margin:3px 0 0;color:var(--ink2)}.legacy>.facts,.legacy>.more{grid-column:1/-1}
 @media(max-width:350px){.tally b{font-size:68px}.pips27{gap:2px}}
 @media(prefers-reduced-motion:reduce){.ballot{animation:none!important}}
-#career .tally :is(b,small){text-align:center;width:100%;margin:0}.meetRoom.gone img{filter:grayscale(.9) brightness(.8)}
+#career .tally :is(b,small){text-align:center;width:100%;margin:0}
 @media(max-height:700px){#career .countSay{margin-top:8px;font-size:16px;min-height:2.6em}.tally b{font-size:52px}.tally i{font-size:30px}.paper{min-height:196px;padding:8px 0}.ballot{min-height:172px;padding:10px 14px 12px}.ballot svg{width:70px;height:70px;margin:4px auto}.pips27 li{height:12px}}
 /* ---------- other clubs hire too ---------- */
 .huntRow{display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none}.huntRow .face{flex:none;width:52px;height:52px;border-radius:50%}.huntRow div:not(.face){flex:1;min-width:0}.huntRow b,.huntRow span{display:block}.huntRow b{font-weight:650}.huntRow span{margin-top:2px;color:var(--ink2);font-size:13px;line-height:1.42;text-wrap:pretty}
@@ -741,3 +741,5 @@ html[data-page=chat]:has(.roomBar){--bg:#0b0f0d;--sheet:#232d28;--slot:#313d37}h
    Page title 26, card title 16, body 14, side notes 13, small labels 11 to 12. Cards have 16px corners and padding and stand 12px apart; buttons have 12px corners.
    Bigger figures (scores, points, purse) are display type and stay outside the scale. */
 #career{font-size:14px}
+/* The vote: a tall photo, shown from just above the heads down to the table, where the caption sits. */
+.meetRoom.boxRoom img{aspect-ratio:941/1180;object-fit:cover;object-position:50% 30.5%}.meetRoom.boxRoom.done img{aspect-ratio:941/1430;object-position:50% 57.8%}
