@@ -5,6 +5,7 @@ function oddsPage(box){
   const c=career,all=oddSpan==='all',lists=ODDS.map(a=>[a,oddList(c,a.id,all).slice(0,3)]),old=(c.galas||[]).filter(g=>g.at>=g.list.length)
   box.innerHTML=inner('비공식 기록실')+'<p class="under">리그가 안 세는 것만 셉니다. 연말 송년회에서 1위에게 상을 줍니다.</p><div class="seg wide" role="group" aria-label="기간"><button data-span="now" aria-pressed="'+!all+'">'+seasonName(c.season)+'</button><button data-span="all" aria-pressed="'+all+'">통산</button></div>'
     +lists.map(([a,l])=>'<section class="cardbox oddBox"><header><i aria-hidden="true">'+a.icon+'</i><div><h2>'+a.name+'</h2><small>'+a.by+'</small></div></header>'+(l.length?'<ol class="oddTop">'+l.map((x,i)=>oddRow(a,x,l[0].v,i)).join('')+'</ol>':'<p class="under0">아직 기록이 없습니다.</p>')+'</section>').join('')
+    +bondTops(c,all)
     +(old.length?card('역대 명예의 전당','<ul class="links bare">'+old.map(g=>{const w=grandOf(g);return '<li><a href="#gala-'+g.s+'"><span>'+seasonName(g.s)+'</span><small>'+(w.k>1?w.n+' '+w.k+'관왕':'수상자 '+g.list.length+'명')+'</small></a></li>'}).join('')+'</ul>'):'')+tabbar('menu')
   box.querySelectorAll('[data-span]').forEach(b=>b.onclick=()=>{oddSpan=b.dataset.span;const y=pageY();oddsPage(box);toY(y)})
 }

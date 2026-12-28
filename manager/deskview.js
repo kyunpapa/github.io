@@ -46,7 +46,7 @@ function deskSquad(c,at,todo){
   const r=rollOf(c),find=hireOpen(c)&&callsLeft(c)>0&&!todo.some(x=>x.href==='mercs')?'<a class="more" href="#mercs">용병 찾기</a>':'',hired=hiresOf(c).filter(x=>x.state!=='gone')
   const helpers=hired.length&&hireOpen(c)?'<p class="helpers">용병 '+hired.map(x=>'<a href="#hire-'+x.id+'">'+mercOf(x.id).name+'</a> '+hiredWord(x)).join(', ')+'</p>':''
   if(at<2)return card('오늘 인원',rollBar(r)+helpers+(find?'<p class="ends">'+find+'</p>':''),'deskRoll','<a class="more" href="#attend">출석 보기</a>')
-  const roles=FORMATIONS[c.plan.shape].roles,five=bestFive(squads(c)[0],roles,worth).slice(0,5),tired=c.day.come.filter(n=>fitOf(c,n)<70),face=p=>{const m=member(p.name);return m?photo(m):mercNamed(p.name)?mercFace(mercNamed(p.name)):photo(p)}
+  const roles=FORMATIONS[c.plan.shape].roles,five=bondFive(bestFive(squads(c)[0],roles,worth),roles,worth).slice(0,5),tired=c.day.come.filter(n=>fitOf(c,n)<70),face=p=>{const m=member(p.name);return m?photo(m):mercNamed(p.name)?mercFace(mercNamed(p.name)):photo(p)}
   return card(coachName+' 추천 선발','<ul class="picks5">'+five.map((p,i)=>'<li'+(p.energy<70?' class="low"':'')+'>'+face(p)+'<b>'+p.name+'</b><small>'+posTag(roles[i])+arrow(p)+'</small></li>').join('')+'</ul>'+(tired.length?'<p class="caution">지친 선수: '+tired.join(', ')+'</p>':'')+helpers+'<p class="ends"><a class="more" href="#attend">'+(onWorld(c)?'원정 '+r.come.length+'명, 한국에서 응원 '+c.day.out.filter(o=>o.away).length+'명':'<span class="here">참석 '+r.come.length+'명</span><span class="gone">불참 '+r.no.length+'명</span>')+'</a>'+find+'</p>','deskFive','<a class="more" href="#team">선수단</a>')
 }
 /* ---------- the club at a glance, and what people are saying ---------- */

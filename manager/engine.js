@@ -29,11 +29,22 @@ function skillChoice(f,p,gap,width,roll){
 function skillStyle(x){
  return x.f>x.p+2?'스텝오버 · 바디 페인트':x.p>x.f+2?'더블 터치 · 발바닥 끌기':'상황에 맞춘 혼합 드리블'
 }
+// 호흡. What two men who know each other's game do a little better together, by where the two of them play. info.chem holds the size of it for each
+// team-mate by name, from -.03 to .05. It only ever counts between those two, and only for one of these at a time, so no single decision moves by more than that.
+// two: one-twos. run: going when he has the ball. post: the ball across to the far post. feed: the ball into his run. build: helping him out at the back. cover: stepping in behind him. gap: staying close enough together.
+const BONDS={'공격공격':['two','run','post'],'미드공격':['two','run','feed','post'],'미드미드':['two','run','feed','build'],'수비공격':['feed','run'],'수비미드':['build','feed','cover'],'수비수비':['cover','gap','build']}
+const bondActs=(a,b)=>BONDS[['수비','미드','공격'].filter(x=>x===a||x===b).join('')]||BONDS[a+a]
 // Pitch coordinates in metres. One simulation step is 1/40 second.
 function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'auto',fatigue=1,party=null,sideName=['그린','레드'],defence=()=>'man',power=()=>false,orders=()=>null,slick=()=>0){
  const dt=.025, clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
  const keepers=sideName.map(n=>({name:n+' GK',energy:100,f:4,p:10,ca:105})),group=[[],[]],all=[],ball={x:0,z:0,y:GROUND}
- const stats=[0,1].map(()=>({shots:0,goals:0,saves:0,catches:0,parries:0,claims:0,throws:0,passes:0,hits:0,steals:0,pos:0,xg:0,moves:0,beaten:0,oneOnOnes:0,oneGoals:0,wood:0,misses:0,pivotTries:0,pivotThird:0,soles:0,pivotReceptions:0,pivotLinks:0,paraTries:0,paraReceptions:0,paraLinks:0,cuts:0,cutLinks:0,posts:0,taps:0,tapGoals:0,turns:0,farPost:0,crosses:0,duels:0,headers:0,headed:0,slides:0,tackles:0,fouls:0,yellows:0,reds:0,freeKicks:0,fkShots:0,fkGoals:0,pens:0,penGoals:0,tens:0,tenGoals:0}))
+ const stats=[0,1].map(()=>({shots:0,goals:0,saves:0,catches:0,parries:0,claims:0,throws:0,footed:0,passes:0,hits:0,oneTwos:0,steals:0,pos:0,xg:0,moves:0,beaten:0,oneOnOnes:0,oneGoals:0,wood:0,misses:0,pivotTries:0,pivotThird:0,soles:0,pivotReceptions:0,pivotLinks:0,paraTries:0,paraReceptions:0,paraLinks:0,cuts:0,cutLinks:0,posts:0,taps:0,tapGoals:0,turns:0,farPost:0,crosses:0,duels:0,headers:0,headed:0,slides:0,tackles:0,fouls:0,yellows:0,reds:0,freeKicks:0,fkShots:0,fkGoals:0,pens:0,penGoals:0,tens:0,tenGoals:0}))
+ // What each two men of a side did together: t ticks side by side, p passes, o one-twos, g goals made by one and scored by the other, c goals let in.
+ const pairs=[{},{}],duo=(p,q)=>pairs[p.s][p.name<q.name?p.name+'|'+q.name:q.name+'|'+p.name]??={t:0,p:0,o:0,g:0,c:0}
+ const able=(p,q,act)=>p.i>=0&&q.i>=0&&bondActs(slots(p.s)[p.i],slots(q.s)[q.i]).includes(act),bond=(p,q,act)=>{const v=p.info.chem?.[q.name];return v&&able(p,q,act)?v:0}
+ let gave=null,linked=null
+ // How often each of these came up between two men, and how often it was done.
+ const acts={two:[0,0],go:[0,0],feed:[0,0],build:[0,0],run:[0,0],post:[0,0],cover:[0,0]},note=(s,k,hit)=>{if(!s){acts[k][0]++;if(hit)acts[k][1]++}}
  // A clean sheet of paper for the referee.
  teams.flat().forEach(p=>{p.card=0;p.fouls=0});const fouls=[0,0];let hold=null
  let owner,flight,delay=0,restart=null,held=0,decision=0,chain=0,attack=0,turn=0,assist=null,clock=0,mode=''
@@ -289,7 +300,7 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
      const gap=dist(p,q);if(gap<4.5||gap>17)continue
      // He has to be there, or two strides away.
      const t=.16+gap/18,at={x:p.d*clamp(forward(q)+q.vx*p.d*t*.7,16.6,18.6),z:-w*clamp(-w*(q.z+q.vz*t*.7),1.75,3)}
-     if(dist(q,at)>1.7||-w*q.z<.7)continue
+     if(dist(q,at)>1.7*(1+bond(p,q,'post'))||-w*q.z<.7)continue
      const len=dist(p,at),clear=Math.min(...foes.map(o=>{const u=clamp(((o.x-p.x)*(at.x-p.x)+(o.z-p.z)*(at.z-p.z))/(len*len),.06,1),e=Math.min(.3,.1+u*len/19);return hyp(o.x+o.vx*e-p.x-u*(at.x-p.x),o.z+o.vz*e-p.z-u*(at.z-p.z))-(u>.9?.25:0)}))
      if(clear<.78||!k.out&&lane(p,at,k)<1.12)continue
      const v=clear-Math.abs(gap-9)*.05;if(!best||v>best.v)best={q,at,v,len}
@@ -309,7 +320,7 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
    f.tap=false
    if(random()>clamp(.8+(skill(p,'touch')-11)*.018+(fin-11)*.014-(near<.85?.18:0),.4,.97)){f.to=null;out(p,'한 발이 모자랍니다!','miss');mode='파포스트';return false}
    const chance=clamp(.7-.045*r+.018*(fin-11)-(near<.85?.1:0),.2,.88),w=Math.sign(p.z)||1
-   stats[s].hits++;stats[s].shots++;stats[s].taps++;stats[s].xg+=chance;assist=f.name;mark(f.by,.12);chain++
+   stats[s].hits++;stats[s].shots++;stats[s].taps++;stats[s].xg+=chance;assist=f.name;mark(f.by,.12);chain++;if(f.by.i>=0&&f.by!==p)duo(f.by,p).p++
    const g=flight={by:p,name:p.name,x:d*20,z:w*(.95-random()*.75)+(random()+random()-1)*clamp(1.75+(11-fin)*.11+(near<.85?.45:0),.7,2.6),speed:11.5+random()*3.500,age:0,kind:'shot',to:null,loft:.05}
    aim(g);g.rise=random()**3*1.7+(random()<.07?1.7:0);g.touched=true;owner=null
    p.heading=Math.atan2(g.vx,g.vz)-w*d*.5;p.foot=Math.sign((ball.x-p.x)*Math.cos(p.heading)-(ball.z-p.z)*Math.sin(p.heading))||1;p.prep=0;p.kick=.28;p.power=.55;p.run=null;p.next=0
@@ -319,7 +330,7 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
    const c=play,x=forward(p),r=c.runner
    if(c.stage!=='drive'||p!==c.passer){clearPlay();return false}
    // The man at the far post is waiting and the way across is open: no need to go all the way.
-   if(x>8.5&&clock-c.start>.35){const m=postMan(p);if(m&&random()<(x>14?.34:.16)+(skill(p,'vision')-11)*.01){postBall(p,m);return true}}
+   if(x>8.5&&clock-c.start>.35){const m=postMan(p);if(m&&random()<(x>14?.34:.16)+(skill(p,'vision')-11)*.01+bond(p,m.q,'post')){postBall(p,m);return true}}
    const deepEnough=x>15.4||pressure<1.2&&x>13.2||clock-c.start>3.1&&x>12.5
    if(!deepEnough){
      // Someone has got across in front of him: think again.
@@ -352,7 +363,7 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
      if(p.back){
        // The man who gave it is already running and the way to him is open: first time. Otherwise he stops it under the sole and looks.
        const r=c.runner,on=r.vx*p.d>2.2&&readLane(p,leadPoint(r,.25)).margin>-.1
-       if(on&&random()<.2+({link:.3,false:.15}[pivotAs(p)]||0)+.2*likes(p,'quick')+(skill(p,'touch')-11)*.03+.12*(p.info.feel?.[r.name]||0))decision=.07
+       if(on&&random()<.2+({link:.3,false:.15}[pivotAs(p)]||0)+.2*likes(p,'quick')+(skill(p,'touch')-11)*.03+.12*(p.info.feel?.[r.name]||0)+bond(p,r,'two'))decision=.07
        else if(random()<.6+.04*(skill(p,'touch')-11))sole(p,'stop',.75)
      }
      stats[p.s][c.kind+'Receptions']++
@@ -491,12 +502,17 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
    ball.x=p.x+fx*ahead-fz*o*across
    ball.z=clamp(p.z+fz*ahead+fx*o*across,-9.95,9.95)
  }
+ const kickedBack=(p,f)=>!!f&&p.i<0&&f.by.s===p.s&&f.by!==p&&(!f.second||f.played)&&!f.head&&f.kind!=='shot'
+ let sideIn=null
  function take(p,why){
+ sideIn=null
  resetTrick();alreadyTried=false;p.run=null;p.next=0
  p.kick=p.prep=0
  if(attack!==p.s||why==='start'){turn=clock;chain=0;assist=null;react()}
  // Hands only inside his own area, six metres out. Beyond that he plays it like everyone else.
- if(keeps(p)&&forward(p)<-13.9){
+ // And never what a team-mate has kicked to him: that he may only play with his feet. A header, or a ball that came off somebody, he can pick up.
+ const feet=keeps(p)&&kickedBack(p,flight)
+ if(keeps(p)&&forward(p)<-13.9&&!feet){
    if(why!=='restart')goalKick=null
    clearPlay()
    // Hand control is exclusive. Drop the incoming flight before any further collisions.
@@ -511,7 +527,7 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
    return
  }
  // The ball is with somebody on the floor: the goal kick is over, whoever took it.
- goalKick=null
+ goalKick=null;if(feet)p.hands=false
  if(why==='steal'){const loser=owner&&owner.s!==p.s&&owner.i>=0?owner:null;p.safe=clock+.75;if(loser)loser.beat=Math.max(loser.beat,.5);stats[p.s].steals++;mark(p,.2);if(p.info)p.info.won=(p.info.won||0)+1;if(owner&&owner.s!==p.s)mark(owner,-.2);else if(flight?.kind==='pass')mark(flight.by,-.14);out(p,random()<.5?'가로채기! 곧바로 역습합니다':'볼 탈취, 전방으로 전환','turn')}
  if(why==='second')out(p,'세컨드 볼을 따냅니다')
  if(why==='pass'&&p===flight?.to&&!play){
@@ -524,12 +540,19 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
  }
  if(why==='pass'){stats[p.s].hits++;if(flight?.by.s===p.s)mark(flight.by,.045);chain++;assist=flight.name;if(chain%3===0)out(p,chain+'회 연속 패스 · 빈틈을 찾습니다')}
  const by=why==='pass'?flight?.by:null
+ // Given, and got back on the run: a one-two.
+ if(by&&by!==p&&by.s===p.s&&by.i>=0&&p.i>=0){
+   const d=duo(by,p);d.p++
+   if(gave&&gave.by===p&&gave.to===by&&clock-gave.at<3.4&&forward(p)-gave.x>2.2){d.o++;stats[p.s].oneTwos++;linked={s:p.s,kind:'two',a:by.name,b:p.name,at:clock}}
+   gave={by,to:p,at:clock,x:flight.from}
+ }else if(why!=='pass')gave=null
  owner=p;attack=p.s;held=0;flight=null;soles();sync()
  p.round=null;p.through=-9
  decision=why==='steal'&&20+forward(group[1-p.s][0])>7?.26+random()*.2:why==='pass'&&group[p.s][0].out&&!through(p)?.3+random()*.4:why==='start'?.55:through(p)?.24:why==='steal'?.38+random()*.4:(.55+random()*.75)*(why==='pass'?1-.5*likes(p,'quick'):1)
  if(why==='pass'||why==='second')decision*=1-.27*hurryOf(p)
  if(duty(p,'solo')<0)decision*=.6
  mode=why==='steal'?'역습':why==='start'?'킥오프':'빌드업'
+ if(feet){decision=.3+random()*.3;p.safe=clock+.35;p.dive=0;stats[p.s].footed++;mode='GK 발 컨트롤';out(p,'백패스라 손을 못 씁니다. 발로 받습니다','pattern')}
  if(by&&!play&&!free)pinned(p,by)
  receivePlay(p,why)
  if(why==='steal')counter(p)
@@ -570,8 +593,8 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
  function kick(p,x,z,speed,kind,to=null,loft=.2){
    // Nobody aims at his own feet: keep the target clear of the standing leg.
    if(kind!=='loose'){const gx=x-p.x,gz=z-p.z,g=hyp(gx,gz)||.01;if(g<2.2){x=p.x+gx/g*2.2;z=p.z+gz/g*2.2}}
-   if(p.sole)lift1(p)
-   const f=flight={by:p,name:p.name,x,z,speed,age:0,kind,to,loft}
+   if(p.sole)lift1(p);sideIn=null
+   const f=flight={by:p,name:p.name,x,z,speed,age:0,kind,to,loft,from:p.x*p.d}
    aim(f)
    if(kind==='loose'||p.hands){
      if(p.hands&&kind==='pass'){
@@ -755,6 +778,8 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
    flight.rise=Math.pow(random(),2.45)*(1.87+.055*r+(pressure<1.3?.44:0)-.04*(fin-11))*(empty?.35:one?.72:1)+(early&&random()<.09?1.5:0);flight.empty=empty
    mode='슈팅';out(p,text,'shot')
  }
+ // Turns the size of a bond into the scale these choices are weighed on: at its largest a good option is taken about five times more in a hundred.
+ const PULL={two:13,feed:17,build:31}
  function choose(p){
  if(opening&&openMatch(p))return
  opening=false
@@ -773,7 +798,7 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
  if(duty(p,'shot')>0&&!free&&p.i>=0&&dx>1&&r<14.5&&Math.abs(p.z)<8&&random()<clamp(1.12-r*.058,.22,.85)&&Math.min(...opp.map(q=>lane(p,goal,q)))>.17){finish(p,r,pressure,1,r>9?'중거리 슛!':'망설이지 않고 때립니다!');return}
  // No sight of it yet, but near enough: a few steps with the ball to find one, before he thinks of a pass.
  if(duty(p,'shot')>0&&!free&&!p.back&&p.i>=0&&dx>2&&r<20&&held<1.9&&pressure>1.15&&!group[s][0].out){p.solo=clock+.35;p.next=0;decision=held+.16;mode='슛 각을 찾습니다';return}
- if(!play||play.kind==='cut'){const m=clock>postAt[s]?postMan(p):null;if(m&&random()<(pattern(s)==='wing'?.75:.55)+(skill(p,'vision')-11)*.02){postBall(p,m);return}
+ if(!play||play.kind==='cut'){const m=clock>postAt[s]?postMan(p):null,over=m&&random()<(pattern(s)==='wing'?.75:.55)+(skill(p,'vision')-11)*.02+bond(p,m.q,'post');if(m&&able(p,m.q,'post'))note(s,'post',over);if(over){postBall(p,m);return}
    // Someone is on his way to the far post: hold it for a moment, if there is time.
    const x=forward(p),w=Math.sign(p.z);if(!m&&!play&&!free&&p.i>=0&&x>5.5&&x<16.5&&Math.abs(p.z)>3.4&&pressure>1.2&&held<2.7&&sidePlayers(s).some(q=>q!==p&&q.post>clock&&forward(q)>x-2.5)){decision=held+.1;mode='반대편을 봅니다';return}}
  if(play?.kind==='cut'){if(continuePlay(p,pressure))return}
@@ -786,20 +811,25 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
  const clear=Math.min(...opp.map(q=>lane(p,goal,q)))
  // From distance a shot needs a reason: a clean sight of goal, a good long shot, or nobody near.
  const range=skill(p,'long'),eager=r<7?1:clamp(.86-(r-7)*.088+(range-11)*.04+(pressure>2.4?.08:-.05)+(t===3?(r<12?.16:duty(p,'shot')>0?0:-.05):t===2?.04:0)+(group[s][0].out?(r<13&&pressure>1?.9:-.25):0)-Math.abs(p.z)*.02+(r>7?.13*nerve:0)+(duty(p,'shot')>0?.24:duty(p,'shot')<0&&r>4.5?-.42:0)+(r>9?.2*likes(p,'long'):0)+(p.cut>clock?.75:0),.015,.95)*(1+urge(p,'shot'))
- if(p.i>=0&&dx>1&&r<17&&(clear>(duty(p,'shot')>0?.16:.3)||r<4)&&(afterTurn&&r<13.5&&duty(p,'shot')>=0&&random()<.9*(1+urge(p,'shot'))||random()<eager)){finish(p,r,pressure,1,r>10?'중거리 슛!':held<.55?'논스톱 슛!':'골문을 노립니다!');return}
+ // Straight in from a kick-in does not count: the ball goes to a team-mate, never at goal.
+ if(p.i>=0&&!(free&&sideIn===p)&&dx>1&&r<17&&(clear>(duty(p,'shot')>0?.16:.3)||r<4)&&(afterTurn&&r<13.5&&duty(p,'shot')>=0&&random()<.9*(1+urge(p,'shot'))||random()<eager)){finish(p,r,pressure,1,r>10?'중거리 슛!':held<.55?'논스톱 슛!':'골문을 노립니다!');return}
+ // The keeper with the ball at his feet and somebody coming: long and away.
+ if(keeps(p)&&pressure<2.6){const q=men(s).reduce((a,b)=>forward(a)>forward(b)?a:b),end=leadPoint(q,.6);stats[s].passes++;kick(p,end.x+(random()-.5)*2.4,end.z+(random()-.5)*2.4,14,'pass',q,1.6);flight.want=end;mode='GK 롱킥';out(p,'→ '+q.name+' · 발로 길게 걷어 냅니다','distribution');return}
  const six=group[s][0].out,extra=six&&(chain<7||p.i<0)
  if(!extra&&!afterTurn&&goAlone(p,pressure,t))return
  if(!extra&&!afterTurn&&beginPlay(p))return
  // Patient at the back, direct in the last third.
  const calm=t===3&&d*p.x<4
- let best=-100,target
+ let best=-100,target;const could=[]
  // His own passing: bold looks for the ball that breaks a line, careful for the feet that are surely free. Neither waits for what suits the side.
  const bold=duty(p,'pass'),plan=pattern(s),long=plan==='direct'&&bold>=0
  for(const q of group[s]){
  if(q===p||q.off||keeps(q))continue
  let gap=dist(p,q),open=Math.min(...opp.map(o=>dist(o,q))),space=Math.min(...opp.map(o=>lane(p,q,o)))
  const gain=(q.x-p.x)*d
- let value=(lane3?lane3==='mid'?(Math.abs(q.z)<3.6?1.2:-.3):1.9*clamp(-q.z*d*(lane3==='left'?1:-1)/3.6,-.7,1):0)+.64*(1-.2*bold)*readLane(p,meetPoint(p,q)).score*(.7+.03*skill(p,'vision'))+gain*((t===2?.55:calm&&bold<=0?.44:t===3?.74:.64)+(long?.1:0)+.2*likes(p,'killer')+(gain>0?.26:.1)*bold)+(gap>9?2.4*likes(p,'wide'):0)+Math.min(open,5)*.8+Math.min(space,3)*(1.6-.35*bold)-gap*((t===3?.21:.16)-(long?.07:0)-.05*bold)+(plan==='wing'&&Math.abs(q.z)>4.6&&gain>-3?1.5:0)+(q.info.f+lift(q)-10)*.12+(forward(q)>14&&Math.abs(q.z)<3.4&&open>1?1.5:0)+(q.run&&clock>q.run.check&&gain>0?1.7+1.1*bold:0)+(p.info.feel?.[q.name]||0)+random()*clamp(5.2-skill(p,'vision')*.24,.5,4.4)-(gap<2?5:0)-(space<.85?5:0)
+ const act=gave&&gave.by===q&&gave.to===p&&q.run&&gain>0?'two':q.run&&gain>0?'feed':pressure<2.2&&forward(p)<3?'build':''
+ if(act&&space>.85&&!extra&&able(p,q,act))could.push([act,q])
+ let value=(lane3?lane3==='mid'?(Math.abs(q.z)<3.6?1.2:-.3):1.9*clamp(-q.z*d*(lane3==='left'?1:-1)/3.6,-.7,1):0)+.64*(1-.2*bold)*readLane(p,meetPoint(p,q)).score*(.7+.03*skill(p,'vision'))+gain*((t===2?.55:calm&&bold<=0?.44:t===3?.74:.64)+(long?.1:0)+.2*likes(p,'killer')+(gain>0?.26:.1)*bold)+(gap>9?2.4*likes(p,'wide'):0)+Math.min(open,5)*.8+Math.min(space,3)*(1.6-.35*bold)-gap*((t===3?.21:.16)-(long?.07:0)-.05*bold)+(plan==='wing'&&Math.abs(q.z)>4.6&&gain>-3?1.5:0)+(q.info.f+lift(q)-10)*.12+(forward(q)>14&&Math.abs(q.z)<3.4&&open>1?1.5:0)+(q.run&&clock>q.run.check&&gain>0?1.7+1.1*bold:0)+(p.info.feel?.[q.name]||0)+(p.info.chem&&space>.85?(PULL[act]||0)*bond(p,q,act):0)+random()*clamp(5.2-skill(p,'vision')*.24,.5,4.4)-(gap<2?5:0)-(space<.85?5:0)
  // Six against five is patience: the safe ball to the free man, until someone is free in front of goal.
  if(extra){const view=readLane(p,meetPoint(p,q));value=view.score*1.25+Math.min(open,5)*.9+Math.min(space,3)*1.4+clamp(gain,-8,8)*(.35+Math.min(chain,8)*.08)-gap*.1+(forward(q)>8.5&&Math.abs(q.z)<6.5&&open>1.7&&view.margin>-.05?6.5:0)-(view.margin<-.2?1.4:0)-(gap<2.4?4:0)-(space<.95?5:0)+random()*1.2}
  if(value>best){best=value;target=q}
@@ -807,8 +837,10 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
  if(p.i>=0&&!free&&held<2.7&&pressure>1.6&&(!extra||best<3.4&&held<1.4)&&dx>3&&random()<(calm&&duty(p,'solo')<=0?.3:best<3?.8:.44)*(1+.45*duty(p,'solo'))){
  decision=held+.38;mode=pressure>4?'전진 드리블':'볼 운반';return
  }
- const q=target,gap=dist(p,q),off=spread(p,gap,pressure),end=meetPoint(p,q)
- stats[s].passes++;kick(p,end.x+off(),end.z+off(),passSpeed(gap)*off.pace,'pass',q,gap>(long?10:14)&&random()<(long?.5:.36)?1.62:.18)
+ for(const [act,q] of could)note(s,act,q===target)
+ // Into the path of a man whose runs he knows.
+ const q=target,gap=dist(p,q),off=spread(p,gap,pressure),end=meetPoint(p,q),sure=q.run?1-bond(p,q,'feed'):1
+ stats[s].passes++;kick(p,end.x+off()*sure,end.z+off()*sure,passSpeed(gap)*off.pace,'pass',q,gap>(long?10:14)&&random()<(long?.5:.36)?1.62:.18)
  flight.want=end
  mode=Math.abs(q.z-p.z)>9?'측면 전환':(q.x-p.x)*d>7?'전진 패스':'연계'
  if(chain===0||mode==='측면 전환'||mode==='전진 패스')out(p,'→ '+q.name+' · '+mode)
@@ -835,7 +867,7 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
    let ux=dx/l*want,uz=dz/l*want
    for(const q of all){
      if(q===p)continue
-     const gx=p.x-q.x,gz=p.z-q.z,g=hyp(gx,gz)||.01,r=p.s===q.s?p.run||play?1.5:2.9:.72
+     const gx=p.x-q.x,gz=p.z-q.z,g=hyp(gx,gz)||.01,r=p.s===q.s?(p.run||play?1.5:2.9)*(p.info.chem?1+Math.min(0,p.info.chem[q.name]||0):1):.72
      if(g<r){const k=(r-g)*(p.s===q.s?.8:2.6)/g;ux+=gx*k;uz+=gz*k}
    }
    want=hyp(ux,uz)
@@ -942,7 +974,8 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
    })
  }
  function passAndMove(p,to){
-   if(!to||p.i<0||p.info.energy<22||duty(p,'push')<0||pivotAs(p)==='classic'&&random()<.7||random()>((pattern(p.s)==='rotate'?.74:.5)+.25*likes(p,'run')-.1*asked(p,'free','solo')+(skill(p,'movement')-11)*.025)*(1+urge(p,'run')))return
+   if(!to||p.i<0||p.info.energy<22||duty(p,'push')<0||pivotAs(p)==='classic'&&random()<.7)return
+   const go=random()<=((pattern(p.s)==='rotate'?.74:.5)+.25*likes(p,'run')-.1*asked(p,'free','solo')+(skill(p,'movement')-11)*.025)*(1+urge(p,'run'))+bond(p,to,'two');if(able(p,to,'two'))note(p.s,'go',go);if(!go)return
    const x=forward(p),side=Math.sign(to.z-p.z)||1
    startRun(p,Math.min(17.5,x+6+random()*2),clamp(p.z-side*2.2,-8.5,8.5),1.75)
  }
@@ -968,10 +1001,13 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
      return
    }
    const late=turn>clock-3&&tactic(s)===2,spread=late&&men(1-s).reduce((a,q)=>a+forward(q),0)/men(1-s).length>-2
-   if(random()>(spread?.97:late?.85:spin?.74:.58))return
+   const u=random(),go=spread?.97:late?.85:spin?.74:.58,chem=owner.info.chem
+   if(u>go+(chem?Math.max(0,...mates.map(q=>bond(owner,q,'run'))):0)){note(s,'run',false);return}
    // One who holds the front does not go off on random runs. One who lives behind the line goes more often than anyone.
    const pool=mates.filter(m=>!/classic|link|false/.test(pivotAs(m)));if(!pool.length)return
    const q=pool.find(m=>pivotAs(m)==='run'&&random()<.62)||pool.find(m=>duty(m,'push')>0&&random()<.4)||pool.find(m=>likes(m,'run')>0&&random()<.45)||pool[Math.floor(random()*pool.length)],x=forward(q),wide=Math.abs(q.z)>4
+   // Somebody he knows has the ball: he goes a little more readily, or a little less.
+   {const no=u>go+(chem?bond(owner,q,'run'):0);note(s,'run',!no);if(no)return}
    if(duty(q,'push')<0||likes(q,'push')<0&&random()<.7||slots(s)[q.spot]==='수비'&&duty(q,'push')<1&&random()<(spin?.55:.72))return
    // He goes in behind, never back: from wide across the marker, from the middle out to the side the ball is not on.
    if(pivotAs(q)==='run'&&!wide)startRun(q,Math.max(x+5,bx+9),-w*(1.5+random()*4),1.7)
@@ -1044,10 +1080,12 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
    // Nobody between the ball and our goal: the man best placed leaves his marker and covers.
    if(owner&&owner.s!==s&&bx>-19){
      const gap=x=>{const l=20+bx;return bz*(1-(bx-x)/l)}
-     const open=sidePlayers(s).every(o=>{const a=bx-forward(o);return a<.5||Math.abs(o.z-gap(forward(o)))>1.5+a*.3})
-     if(open){
+     // Two who know each other see it a touch sooner, two who do not get on a touch later.
+     const open=Math.min(9,...sidePlayers(s).map(o=>{const a=bx-forward(o);return a<.5?9:Math.abs(o.z-gap(forward(o)))/(1.5+a*.3)}))
+     if(p.i===0&&s===0)note(s,'cover',open>1)
+     if(open>.7){
        const cost=o=>{const x=Math.max(-17.5,bx-4.2);return hyp(forward(o)-x,o.z-gap(x))},c=sidePlayers(s).filter(o=>o!==first&&o!==stay).sort((a,b)=>cost(a)-cost(b))[0]
-       if(c===p){const x=Math.max(-17.5,bx-4.2);return [x,gap(x),top(p),true]}
+       if(c===p&&open>1-6*bond(first,c,'cover')){const x=Math.max(-17.5,bx-4.2);return [x,gap(x),top(p),true]}
      }
    }
    // 수비 쏠림: everyone but the first man and the shadows leans towards one flank or squeezes the middle. The other side of the pitch is what it costs.
@@ -1072,11 +1110,14 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
    }
    // Closest markers stay tight; the weak side drops and pinches towards the middle.
    let gap=clamp(1.45+(far-5)*.19-(skill(p,'tackle')-11)*.05,1.1,4)+(engaged?0:t===2&&bite<=0?2.6:1.3)-(t===1&&bite>=0?.55*legsFor(p):0)-.45*tight+.2*Math.min(0,asked(p,'line','press'));if(bite>0)gap=Math.max(Math.min(.7,gap+.45),gap)
+   gap*=1-bond(first,p,'gap')
    if(held4)gap=t===1?1.35:3.2
    let x=qx+(goalX-qx)/l*gap,z=q.z-q.z/l*gap
    z+=(bz*.45-z)*clamp((far-6)*.036,0,.38);if(lean&&far>3)z=flank&&q.z*flank>4?z:tilt(z,far)
    // The same ball to the pivot again and again: his marker reads it and comes round to the front of him.
    {const read=isPivot(q)&&!held4?clamp((feeds(1-s)-1.5)*.28,0,.6):0;if(read){const ux=bx-qx,uz=bz-q.z,u=hyp(ux,uz)||1;x+=ux/u*read*(gap+.7);z+=uz/u*read*(gap+.7)}}
+   // One goes to the ball, the other already leans into the way to goal behind him.
+   {const b=engaged&&bx>-17?bond(first,p,'cover'):0;if(b){const to=bz*(1-(bx-x)/(20+bx));z+=(to-z)*5*b}}
    if(!held4)x=Math.min(x,bx-1.3)
    x=Math.min(x,held4?(t===1?13:4):line+1)
    if(t===1&&bite>=0&&engaged&&target&&Math.abs(target.z)>6.8&&dist(p,target)<4.6&&dist(p,target)>1.2&&p.info.energy>45){
@@ -1166,7 +1207,7 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
    ;[x,z]=openUp(p,x,z)
    const e=hyp(x-forward(p),z-p.z),fast=clock-turn<3.2&&bx>forward(p)
    if(t===2&&up>=0&&clock-turn<3.2&&(up>0||slots(p.s)[p.spot]!=='수비'))return [x+(tactic(1-p.s)===1?4.2:2.2),z,e>2?top(p):RUN]
-   return [x,z,pace(p,e,fast?.55:1)]
+   return [x,z,pace(p,e,(fast?.55:1)*(owner&&owner.s===p.s&&owner!==p?1-bond(owner,p,'build'):1))]
  }
  function restPlan(p){
    const {kind,p:who}=scene,x=forward(p)
@@ -1318,7 +1359,7 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
              else if(clock>p.burst+2.6){p.burst=clock}
              else if(clock>p.burst+1.7)p.rest=clock+2.2
            }
-           p.goal=g;p.next=clock+(hot?.075:.24+random()*.2)
+           p.goal=g;p.next=clock+(hot?.075:.24+random()*.2)*(p.info.chem&&attack!==s&&marks[s]?.first&&marks[s].first!==p?1-bond(marks[s].first,p,'cover'):1)
          }
          const [x,z,cap]=p.goal
          const tired=slots(s)[p.i]!==p.info.pos?.96:1
@@ -1369,7 +1410,7 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
    }
    const at={x:corner?group[s][0].d*19.7:clamp(ball.x,-18.5,18.5),z:w*9.88}
    stop(wait,()=>{Object.assign(ball,{...at,y:GROUND});const w1=deep(spot)&&rehearsed(s)?setRoles(spot.p):null
-     take(spot.p,'restart');assist=null;free=true;decision=.75
+     take(spot.p,'restart');assist=null;free=true;decision=.75;if(side&&!corner)sideIn=spot.p
      if(w1){spot.p.call={at:clock,men:w1};w1.forEach(([q,x,z])=>{if(q)q.run={x,z,fx:x,fz:z,check:clock,until:clock+1.5}})}},label)
    attack=s;turn=clock
    const p=nearest(men(s),at)
@@ -1503,7 +1544,8 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
    result(f,kind,z,y);if(off)verdict.off=off
    if(shoot){if(kind==='goal')Object.assign(ball,{x:d*(20+BALL_R),z,y});stop(99,()=>{},'승부차기');return true}
    if(kind==='goal'){
-     stats[s].goals++;if(off)stats[s].inOff=(stats[s].inOff||0)+1;if(f.one)stats[s].oneGoals++;if(f.touched)stats[s].tapGoals++;mark(f.by,1.1);if(assist&&assist!==f.name){const q=group[s].find(q=>q.name===assist);mark(q,.6);if(q?.info)q.info.helped=(q.info.helped||0)+1}
+     stats[s].goals++;if(off)stats[s].inOff=(stats[s].inOff||0)+1;if(f.one)stats[s].oneGoals++;if(f.touched)stats[s].tapGoals++;mark(f.by,1.1);if(assist&&assist!==f.name){const q=group[s].find(q=>q.name===assist);mark(q,.6);if(q?.info)q.info.helped=(q.info.helped||0)+1;if(q&&q.i>=0&&f.by.i>=0){duo(q,f.by).g++;linked={s,kind:'goal',a:q.name,b:f.by.name,at:clock}}}
+     {const on=men(1-s).filter(q=>!q.off);on.forEach((q,i)=>{for(let j=i+1;j<on.length;j++)duo(q,on[j]).c++})}
      if(f.pen)stats[s][f.pen+'Goals']++;if(f.fk)stats[s].fkGoals++;evenUp(s)
      sidePlayers(1-s).forEach(q=>mark(q,-.16))
      Object.assign(ball,{x:d*(20+BALL_R),z,y})
@@ -1558,12 +1600,14 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
  for(const p of all){
  if(f.quiet>clock)break
  if(p.off||p.slide||p.fallT||p===f.by&&(f.delivery||f.age<.45)||p.beat>0||f.tap&&p===f.to||p.s===s&&f.kind==='shot')continue
- const l=dist(p,ball),gk=keeps(p)
+ const l=dist(p,ball),gk=keeps(p),own=gk&&kickedBack(p,f)
+ // A pass that is meant for somebody else runs past him, unless it is on its way into his own goal.
+ if(own&&f.kind==='pass'&&f.to&&f.to!==p&&f.vx*p.d>-3)continue
  // A keeper has less lateral reach on fast, close shots and while changing direction.
  const reach=gk&&f.kind==='shot'
    ?clamp(.47+.9*f.age-.2*Math.abs(ball.y-1.12)-.025*(Math.hypot(f.vx,f.vz)-17),.4,1.4)
-   :gk?1.05:p===f.to?1.02:f.kind==='shot'?.44:p.s!==s&&f.kind==='pass'&&f.age<.2?.27:.62
- if(l>reach||ball.y>(gk?2.14:1.13))continue
+   :own?.72:gk?1.05:p===f.to?1.02:f.kind==='shot'?.44:p.s!==s&&f.kind==='pass'&&f.age<.2?.27:.62
+ if(l>reach||ball.y>(gk&&!own?2.14:1.13))continue
  if(f.kind==='shot'){
  result(f,gk?'save':'block',ball.z,ball.y)
  if(shoot){loose(p);return}
@@ -1615,7 +1659,7 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
      if(flight?.wind)flight=null
      resetTrick();clearPlay();p.kick=p.prep=0
      const a=Math.atan2(c.x,c.z)+(random()-.5)*1.5;kick(q,ball.x+Math.sin(a)*4,ball.z+Math.cos(a)*4,6.5+random()*2,'loose')
-     flight.second=true;flight.quiet=clock+.24;p.beat=Math.max(p.beat,.5);assist=null;mode='세컨드 볼'
+     flight.second=flight.played=true;flight.quiet=clock+.24;p.beat=Math.max(p.beat,.5);assist=null;mode='세컨드 볼'
      stats[q.s].tackles++;stats[q.s].steals++;q.info.won=(q.info.won||0)+1;mark(q,c.why==='win'?.22:.4);mark(p,-.08)
      out(q,c.why==='win'?'슬라이딩 태클! 공만 정확히 걷어냅니다':'몸을 던진 태클! 마지막에 막아냅니다','slide');return
    }
@@ -1828,5 +1872,7 @@ function matchEngine(teams,slots,tactic,emit,random=Math.random,pattern=()=>'aut
    for(const p of all)if(!p.off&&p.i>=0){const [x,z]=foulPlan(p,c);p.x=x*p.d;p.z=z;p.vx=p.vz=0;p.next=0;p.heading=Math.atan2(c.spot.x-p.x,c.spot.z-p.z)}
    c.at=Math.min(c.at,clock-2);delay=Math.min(delay,.1)
  }
- return {step,kickoff,secondHalf,spot,get shoot(){return shoot},get clock(){return clock},get keepers(){return [group[0][0],group[1][0]]},get ends(){return group[0][0].d},all,ball,stats,get flight(){return flight},get result(){return verdict},get play(){return play},get party(){return scene?.style?{p:scene.p,style:scene.style,t:scene.pose?clock-scene.pose:-1,since:clock-scene.at}:null},get hurry(){return scene?.hurry?{p:scene.p,got:!!scene.got,down:!!scene.down}:null},skip(){if(scene?.style||scene?.hurry)delay=Math.min(delay,.05);else if(scene?.subs)skipSubs();else if(scene?.foul)hurryFoul()},substitute,get subs(){return scene?.subs??null},get subbing(){return !!scene?.subs?.some(v=>v.stage!=='done')},get touch(){return scene?.kind==='restart'&&!(scene.foul&&clock-scene.at<(scene.card?2.9:1.8))},get whistle(){return whistle()},get fouls(){return fouls},short(s){return outOf(s)},benched(s,i){const p=group[s][i+1];return p?.off||null},get mode(){return mode},get attack(){return attack},get owner(){return owner},get empty(){return !!flight?.empty},get elapsed(){return clock}}
+ // Playing time, handed out by whoever keeps the match clock.
+ const together=n=>{for(const s of [0,1]){const on=men(s).filter(p=>!p.off);on.forEach((p,i)=>{for(let j=i+1;j<on.length;j++)duo(p,on[j]).t+=n})}}
+ return {step,pairs,acts,pass(p,q){if(owner!==p)return;const e=meetPoint(p,q);kick(p,e.x,e.z,passSpeed(dist(p,e)),'pass',q,.1);flight.want=e},together,get linked(){return linked},kickoff,secondHalf,spot,get shoot(){return shoot},get clock(){return clock},get keepers(){return [group[0][0],group[1][0]]},get ends(){return group[0][0].d},all,ball,stats,get flight(){return flight},get result(){return verdict},get play(){return play},get party(){return scene?.style?{p:scene.p,style:scene.style,t:scene.pose?clock-scene.pose:-1,since:clock-scene.at}:null},get hurry(){return scene?.hurry?{p:scene.p,got:!!scene.got,down:!!scene.down}:null},skip(){if(scene?.style||scene?.hurry)delay=Math.min(delay,.05);else if(scene?.subs)skipSubs();else if(scene?.foul)hurryFoul()},substitute,get subs(){return scene?.subs??null},get subbing(){return !!scene?.subs?.some(v=>v.stage!=='done')},get touch(){return scene?.kind==='restart'&&!(scene.foul&&clock-scene.at<(scene.card?2.9:1.8))},get whistle(){return whistle()},get fouls(){return fouls},short(s){return outOf(s)},benched(s,i){const p=group[s][i+1];return p?.off||null},get mode(){return mode},get attack(){return attack},get owner(){return owner},get empty(){return !!flight?.empty},get elapsed(){return clock}}
 }

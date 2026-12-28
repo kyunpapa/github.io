@@ -109,6 +109,8 @@ addEventListener('touchend',flipEnd);addEventListener('touchcancel',flipEnd)
    Once per device, for a fortnight, and only for people who have played before: a newcomer has nothing to compare with. */
 const STARWORD='stars-1228',STARWORD_END=Date.UTC(2027,0,11)
 function starNotice(now=Date.now()){
+  // The notice on the first screen says it too: one of them is enough.
+  if(typeof gmSeen==='function'&&!gmSeen())return
   try{
     if(localStorage.getItem('jfc-notice')===STARWORD)return
     const played=Object.keys(localStorage).some(q=>q.startsWith('jfc')),seen=()=>{try{localStorage.setItem('jfc-notice',STARWORD)}catch{}}

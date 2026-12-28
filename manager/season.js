@@ -68,7 +68,7 @@ function ready(c){
   // A season was once half a year with a name of its own.
   const year=t=>typeof t==='string'?t.replace(/(20\d\d) (Summer|Winter) 시즌/g,(_,y,h)=>2026+(y-2027)*2+(h==='Winter'?2:1)+' 시즌'):t
   c.news.forEach(n=>n.text=year(n.text));for(const k in c.done||{})c.done[k]=year(c.done[k])
-  lifeReady(c);if(typeof worldReady==='function'&&c.phase)worldReady(c)
+  lifeReady(c);if(typeof bondReady==='function')bondReady(c);if(typeof worldReady==='function'&&c.phase)worldReady(c)
   // A career from before potential: draw it once, and always the same way for that save.
   if(!c.pot)drawPotentials(c,seeded(c.id+'pot'))
   // A career begun on the first ability scale: the same ceilings and past years, told on the new one.
@@ -267,6 +267,7 @@ function squads(c){
   if(typeof foeNerve==='function')foeNerve(c,us);feelings(c,us);us.forEach(p=>{p.edge=p.keen+knowEdge(c.know[c.plan.style]);setLift(p)});lendTo(c,us)
   const luck=seeded(c.id+c.season+'-'+c.round+dayTag(c));them.forEach(p=>{freshen(p,drawCondition(luck));moveMood(p,c.day.away||0);p.energy=100})
   if(typeof foeMatch==='function')foeMatch(c,us,them)
+  if(typeof bondWear==='function'){bondSync(c);bondWear(c,us)}
   closeHunt(c);lendFoe(c,them)
   return [us,them]
 }
@@ -277,7 +278,8 @@ const clockIn=at=>{const p=String(at).match(/^(\d+)\+(\d+)/),m=String(at).match(
 const firstHalfGoal=(g,brk)=>{const t=clockIn(g.at);return !!t&&(t.s<brk||!!t.plus&&t.s===brk)},lateGoal=(l,g)=>{const t=clockIn(g.at);return !!t&&!!l.brk&&(t.plus?t.s>l.brk:t.s>l.brk*1.74)}
 const halfOf=(goals,length)=>goals.reduce((t,g)=>{if(firstHalfGoal(g,length/16))t[g.side]++;return t},[0,0])
 // goals: [{name,side,at}] with side 0 for us. squad: our players as they finished, with energy and marks.
-function closeTie(c,{score,goals,squad,mom,style=c.plan.style,length=9600,saves,bench,extra,shots,cards,late},r=Math.random){
+function closeTie(c,{score,goals,squad,mom,style=c.plan.style,length=9600,saves,bench,extra,shots,cards,late,pairs},r=Math.random){
+  const night=roundKey(c)
   if(c.bibs)settleBibs(c)
   const abroad=onWorld(c),books=abroad?lockBooks(c):''
   const before=placeOf(c),[h,a]=ourTie(c),home=h===US,vs=home?a:h,learnt=[],sulk=[]
@@ -317,6 +319,7 @@ function closeTie(c,{score,goals,squad,mom,style=c.plan.style,length=9600,saves,
     c.results.push(day);c.last.others=day.filter(m=>!m.includes(US));c.last.after=placeOf(c)
   }
   if(sulk.length&&!abroad&&(r()>.65||!raise(c,'bench',[sulk[0]],r)))tell(c,sulk.slice(0,2).join(', ')+(sulk.length>2?' 외 '+(sulk.length-2)+'명':'')+' 선수가 출전 시간에 불만이 있습니다. 면담해 보세요.','bad')
+  if(typeof bondMatch==='function')c.last.rise=bondMatch(c,pairs,night,{length,result:(q=>q[0]>q[1]?'w':q[0]<q[1]?'l':'d')(pens||score)})?.rise
   mercsAfter(c,squad,length);noteDay(c,squad,r);settle(c,squad);if(!abroad)stir(c,squad,length,r);c.phase='result';stepped(c,'match',squad);if(abroad)unlockBooks(c,books,squad);return c.last
 }
 // Where the season goes next once the result has been read.

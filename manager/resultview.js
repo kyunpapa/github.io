@@ -37,6 +37,7 @@ function reportFolds(c){
     k?p?'<li><a class="foldLink" href="#party"><b>뒤풀이</b><span>'+p.stops.map(s=>placeName(c,s.k)).join(', ')+'</span>'+chevron+'</a></li>':'<li><p class="foldLink"><b>뒤풀이</b><span>'+placeName(c,k)+'</span></p></li>':'',
     foldRow('foe','상대 팀 소식',post?.x.done&&!foeJust?esc(post.t):'',post?.x.done&&!foeJust?foeCard(c,'post'):''),
     foldRow('learn','달라진 선수',l.learnt[0]?l.learnt[0].name+' '+NAME_OF[l.learnt[0].key]+(l.learnt.length>1?' 외 '+(l.learnt.length-1)+'명':''):'',l.learnt.length?'<ul class="works plain">'+l.learnt.map(x=>'<li><b>'+x.name+'</b><span>'+NAME_OF[x.key]+'</span><small class="'+(x.up===false?'bad':'good')+'">'+(x.up===false?'내림':'오름')+'</small></li>').join('')+'</ul>':''),
+    bondFold(c),
     foldRow('merc',mercs.length?'용병 후기':'상대 용병',m0?m0.name+(mercs[0].mark?', 평점 '+mercs[0].mark:''):l.foe?mercOf(l.foe.id).name:'',hiredCard(c)),
     foldRow('odd','비공식 기록',odd[0]?odd[0].n+' '+esc(odd[0].t):'',abroad?'':oddToday(c)),
     foldRow('crew','스태프 보고',esc(crewLine(c,'physio')),crew),

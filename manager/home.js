@@ -2,6 +2,7 @@
 function homePage(){
   const on=!tie&&sim&&k>0&&!document.documentElement.classList.contains('over'),c=(career&&!career.over&&!career.lab?career:null)||saves().find(x=>!x.over),el=$('resume')
   $('casualNote').textContent=on?'진행 중 '+$('score').textContent+', '+$('time').textContent:'멤버끼리 팀을 나눠 한 경기'
+  if(typeof noteCall==='function')noteCall()
   el.hidden=!c;wfccSkin();if(career?.lab){leaveTie();career=null}
   // One world champion on this device, and the front page says so.
   {const w=anyChampion();$('worldMark').hidden=!w;if(w)$('worldMark').innerHTML='<i class="goldStar" aria-hidden="true"></i>WORLD CHAMPIONS<small>'+esc(w.name)+' 감독</small>'}

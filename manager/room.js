@@ -82,7 +82,7 @@ function feelings(c,squad){
     else{const [a,b]=i.who.map(n=>by[n]);if(a&&b)for(const [p,q] of [[a,b],[b,a]]){p.keen-=.1*i.heat;(p.feel??={})[q.name]=-1.6*i.heat}}}
   // An evening at one table is worth a step or two on the pitch.
   if(c.warm)for(const p of squad)if(member(p.name))p.keen+=c.warm*.004
-  for(const [x,y] of c.duos)if(by[x]&&by[y])for(const [p,q] of [[by[x],by[y]],[by[y],by[x]]]){p.keen+=.12;(p.feel??={})[q.name]=.7}
+  for(const [x,y] of c.duos)if(by[x]&&by[y])for(const [p,q] of [[by[x],by[y]],[by[y],by[x]]])p.keen+=.12
 }
 
 /* ---------- the manager steps in ---------- */
@@ -117,7 +117,7 @@ function counsel(c,id,k,r=Math.random){
     const text=k==='desk'?w.desk+' 운영진이 바로 처리했습니다. '+a+' 선수가 조용히 엄지를 들었습니다.':k==='wait'?a+' 선수가 자고 일어나니 괜찮다고 합니다.':fillIn(pickOne(w.ok,r))
     i.who.forEach(n=>cheer(c,n,b?.2:.3));if(w.mood)MEMBERS.forEach(p=>cheer(c,p.name,w.mood));by.push('사기 오름')
     if(!b&&TEMPERS[k]&&temperOf(c,a)===k){(c.known??={})[a]=true;by.push('대화법 알아냄: '+TEMPERS[k][0])}
-    let pal='';if(b&&!isPal(a,b)&&r()<.4&&madeDuos(c)<4){c.duos.push([a,b]);pal=' 둘은 오히려 단짝이 됐습니다.';by.push('단짝, 함께 뛰면 호흡이 좋아짐')}
+    let pal='';if(b&&!isPal(a,b)&&r()<.4&&madeDuos(c)<4){c.duos.push([a,b]);pal=' 둘은 오히려 단짝이 됐습니다.';by.push('단짝, 함께 뛰면 호흡이 더 빨리 맞음')}
     resolved(c,i,duoText(i)+(b?'가 화해했습니다.':'의 '+GRIPES[i.kind].name+'이 풀렸습니다.'));return {ok:true,text:text+pal,by}
   }
   const worse=luck>p+(1-p)*.55&&k!=='wait'&&k!=='desk'&&i.heat<3;if(worse){i.heat++;i.who.forEach(n=>cheer(c,n,-.08));by.push('더 나빠짐')}else by.push('아직 안 풀림')

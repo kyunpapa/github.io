@@ -164,10 +164,11 @@ function flowTalk(c,slot,f,r,only){
 function flowMatch(c,facts,r){
   const l=c.last,come=c.day.come,m=l.mom?.side===0&&member(l.mom.name)?l.mom.name:undefined,gap=l.score[0]-l.score[1],q=(l.mercs||[]).find(x=>x.g),big=gap>=4?'W':gap<=-4?'L':'',vars={v:clubOf(l.vs).short,g:l.score.join(':'),...(m?{m}:{}),...(q&&mercOf(q.id)?{q:mercOf(q.id).name}:{}),...(planName(c)?{st:planName(c)}:{})}
   const out=[],put=(t,pool,n)=>{const x=chain(c,t,pool,vars,r,n);out.push(...x);return x.length},scorers=[...new Set(l.goals.filter(g=>g.side===0&&member(g.name)).map(g=>g.name))].filter(n=>n!==m&&VOICES[n]&&come.includes(n)),self=(t,n)=>{const x=VOICES[n]&&flowLine(c,t,n,vars,r);if(x){flowSaid(c,x.tag);x.t.forEach(s=>out.push([n,fillFor(n,s,vars)]))}}
+  const praise=(t,n)=>{const at=out.length;put(t,come,n);if(typeof bondPraise==='function')for(const [who] of out.slice(at))bondPraise(c,who,m)}
   if(l.result!=='l'||r()<.7)put('greet',come,2+Math.floor(r()*2.4))
   const duet=r()<.5&&(big&&duetOf(c,big,come,vars,r)||duetOf(c,l.result,come,vars,r));if(duet)out.push(...duet)
   if(big)put(big,come,duet?1:2);put(l.result,come,duet?1:big?1:2+(r()<.4?1:0))
-  if(facts.has('hat')&&m)put('hat',come,2);else if(m&&r()<.75)put('mom',come,r()<.5?1:2);if(m&&come.includes(m)&&r()<.5)self('momself',m)
+  if(facts.has('hat')&&m)praise('hat',2);else if(m&&r()<.75)praise('mom',r()<.5?1:2);if(m&&come.includes(m)&&r()<.5)self('momself',m)
   const shy=scorers.length&&r()<.4?pickOne(scorers,r):null;if(shy)self('goalself',shy)
   else if(l.result!=='w'&&Math.abs(gap)<2&&r()<.55){const x=come.filter(n=>VOICES[n]&&/공격|미드/.test(member(n).pos)&&!l.sat.includes(n)&&!l.goals.some(g=>g.side===0&&g.name===n));if(x.length)self('missself',pickOne(x,r))}
   if(vars.q&&r()<.4)put('merc',come,1);if(l.result!=='d'&&r()<.3)put(l.result==='w'?'bossw':'bossl',come,1)

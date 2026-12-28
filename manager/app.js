@@ -409,7 +409,7 @@ function setTab(name,focus){
   $('tabs').style.setProperty('--i',['game','plan','subs','stats'].indexOf(name))
   renderThumb();if(phone.matches){toY(0)
     // All five starters clear of the bench, without having to scroll for it.
-    if(name==='subs'){const over=$('board').getBoundingClientRect().bottom+8-document.querySelector('#match .dock').getBoundingClientRect().top;if(over>0)toY(over)}}
+    if(name==='subs'){bondBoard();const over=($('bondRow').hidden?$('board'):$('bondRow')).getBoundingClientRect().bottom+8-document.querySelector('#match .dock').getBoundingClientRect().top;if(over>0)toY(over)}}
 }
 // The floating bar works like a segmented control: tap a tab, or slide the pill along and let go.
 let slip=null
@@ -528,6 +528,7 @@ function bringOn(){
 function flushSubs(){if(waiting.length){[...waiting].forEach(trade);render()}}
 // Morale drifts back to normal, and time on the pitch counts towards the rating.
 function settleMoods(){
+  sim.together(40);if(typeof bondAside==='function')bondAside()
   for(const s of [0,1])teams[s].forEach((p,i)=>{if(i<5)p.minutes+=40;huddleFade(p,k/TOTAL);if(p.echo)fadeShout(p,k);if(p.mood){p.mood*=.985;if(Math.abs(p.mood)<.02)p.mood=0;setLift(p)}})
 }
 /* ---------- shouts from the touchline (what they are worth is in shouts.js) ---------- */
@@ -589,10 +590,10 @@ function renderDesk(){
     t.querySelector('small').textContent=(s&&aiCoral?'AI, ':'')+FORMATIONS[planOf(s).shape].name+(s&&aiCoral?'':' '+STYLES[styleOf(s)][0])
   }
   $('panel').setAttribute('aria-labelledby','tab'+desk)
-  const html=desk&&aiCoral?foeBrief():orderPanel(planNow(desk),{can,names:a.slice(0,5),know:tie&&!desk?tie.c.know:null,power:{on:powers[desk],live:!!k&&k<TOTAL},coach:!!tie&&!desk&&can}),brief=$('brief')
+  const html=desk&&aiCoral?foeBrief():orderPanel(planNow(desk),{can,names:a.slice(0,5),bonds:tie&&!desk&&!running&&k<TOTAL&&replay===null?tie.c:null,know:tie&&!desk?tie.c.know:null,power:{on:powers[desk],live:!!k&&k<TOTAL},coach:!!tie&&!desk&&can}),brief=$('brief')
   if(brief.dataset.now!==html){brief.dataset.now=html;brief.innerHTML=html}
   const board=$('board'),spots=SPOTS[f.name]
-  if(board.childElementCount!==6)board.innerHTML=Array.from({length:5},(_,i)=>'<button class="token" data-i="'+i+'"><i></i><b></b><small></small><span class="cond">'+ARROW+'</span><em></em></button>').join('')+'<div class="token gk" style="left:50%;top:92%"><i>GK</i></div>'
+  if(board.querySelectorAll('.token').length!==6)board.innerHTML=Array.from({length:5},(_,i)=>'<button class="token" data-i="'+i+'"><i></i><b></b><small></small><span class="cond">'+ARROW+'</span><em></em></button>').join('')+'<div class="token gk" style="left:50%;top:92%"><i>GK</i></div>'
   board.querySelectorAll('button').forEach((el,i)=>{
     const p=a[i],off=p.pos!==f.roles[i]
     el.style.left=spots[i][0]+'%';el.style.top=spots[i][1]+'%';el.disabled=!can;el.style.opacity=1
@@ -605,7 +606,7 @@ function renderDesk(){
   const line=['공격','미드','수비'],good=p=>p.ca+9.5*CONDITIONS[p.cond].lift-Math.max(0,70-p.energy)*.65
   $('bench').innerHTML=a.slice(5).map((p,n)=>[p,n]).sort(([p],[q])=>(need?(q.pos===need)-(p.pos===need):0)||line.indexOf(p.pos)-line.indexOf(q.pos)||good(q)-good(p)).map(([p,n])=>'<button class="sub'+(waiting.some(w=>w.inn===p)?' ready':p.pos===need?' fit':'')+'" data-i="'+(n+5)+'" aria-pressed="'+(picked===n+5)+'"'+(can&&p.card!==2?'':' disabled')+(p.card?' data-card="'+p.card+'"':'')+' aria-label="'+p.name+', '+p.pos+', 능력 '+(insider||draftPage?p.ca:'별 '+rating(p.ca)+'개')+', 컨디션 '+CONDITIONS[p.cond].name+'"><i>'+p.no+'</i><b>'+p.name+arrow(p)+'</b><em>'+sheetLevel(p.ca)+'</em><small>'+(p.card===2?'퇴장':waiting.some(w=>w.inn===p)?'투입 대기':posTag(p.pos))+'</small><u></u></button>').join('')
   $('aiRow').hidden=desk===0;$('ai').checked=aiCoral
-  renderPick();renderShout();energy()
+  renderPick();renderShout();energy();bondBoard()
 }
 function renderPick(){
   const box=$('pick'),p=picked===null?null:teams[desk][picked]
