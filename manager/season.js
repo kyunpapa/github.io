@@ -124,6 +124,17 @@ const EXCUSES=['야근','회식','집안 행사','무릎이 쑤심','알람을 �
 function notePurse(c){const t=+dateOf(c);c.purse=[{t,v:Math.round(c.money)},...(c.purse||[]).filter(x=>x.t<t)].slice(0,2)}
 // Null when there is nothing to compare with yet: the first match day, or a career from before this was kept. After the whistle the round just played is the one that counts.
 function purseTrend(c){const p=c.purse?.[c.phase==='result'||c.phase==='end'?0:1];return p?Math.round(c.money)-p.v:null}
+// The club has twelve forwards, eight midfielders and seven backs, so left to luck the forwards would fill the pitch every week. As many come as would have come;
+// but no position is more than one or two men ahead of another, and midfield and defence have four each if four are free. Those who train most are asked first; who stays at home is anybody's luck.
+const POSTS3=['수비','미드','공격']
+function evenOut(c,come,out,r=Math.random){
+  const n=pos=>come.filter(x=>member(x).pos===pos).length,gap=r()<.3?2:1,free=pos=>out.filter(x=>member(x).pos===pos&&!sulking(c,x)),keen=x=>member(x).days*(.35+r())
+  for(let i=0;i<12;i++){
+    const need=POSTS3.filter(p=>free(p).length).sort((a,b)=>n(a)-n(b))[0],most=[...POSTS3].sort((a,b)=>n(b)-n(a))[0];if(!need||need===most||n(most)-n(need)<=gap&&n(need)>=4||n(most)-n(need)<2)return
+    const inn=free(need).map(x=>[x,keen(x)]).sort((a,b)=>b[1]-a[1])[0][0],off=come.filter(x=>member(x).pos===most).map(x=>[x,r()]).sort((a,b)=>a[1]-b[1])[0][0]
+    out[out.indexOf(inn)]=off;come[come.indexOf(off)]=inn
+  }
+}
 function openDay(c,r=Math.random){
   notePurse(c)
   // Regulars turn up more often, as they do in the real attendance record.
@@ -135,6 +146,7 @@ function openDay(c,r=Math.random){
   c.warned=false
   const short=pos=>come.filter(n=>member(n).pos===pos).length<(pos==='공격'?2:3)
   for(const pos of ['수비','미드','공격'])while(short(pos)&&out.some(n=>member(n).pos===pos))come.push(out.splice(out.findIndex(n=>member(n).pos===pos),1)[0])
+  evenOut(c,come,out,r)
   while(come.length>16){const i=come.findLastIndex(n=>come.filter(x=>member(x).pos===member(n).pos).length>3);out.push(come.splice(i<0?come.length-1:i,1)[0])}
   const why=excusesFor(out,r,c.cupDay?MIDWEEK:[])
   c.day={come,out:[...out.map((name,i)=>({name,why:sulking(c,name)?'"생각할 시간이 필요합니다"':why[name]})),...Object.entries(c.hurt).map(([name,h])=>({name,why:h.what+', '+h.n+'라운드',hurt:true})),...barred.filter(n=>!c.hurt[n]).map(name=>({name,why:c.ban[name].why+', 이번 경기 출전 정지',hurt:true,banned:true}))],cond:Object.fromEntries(come.map(n=>[n,drawCondition(r)])),mood:0,moods:{},note:''}
