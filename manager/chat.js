@@ -102,6 +102,10 @@ const TALK=[
   ['rookie',[['a','신규 회원님 단톡방 적응되세요?'],['b','알림 끄는 법부터 여쭤보셨습니다'],['a','적응 끝나셨네']]],
   ['crowd',[['a','오늘 관중석에서 제 이름 불렀어요'],['b','"나와"까지 들으셨어야죠']]],
   ['alone',[['a','오늘 관중 한 분 계셨던 거 아시죠'],['b','그분 길 물어보러 오셨대요'],['d','끝까지 보셨잖아요'],['b','길을 못 찾으셔서요']]],
+  ['pre',[['a','연습경기라 살살 뛰었는데 왜 이렇게 힘들죠'],['b','살살 뛴 거 맞아요?'],['a','겨울에 찐 만큼은 뛰었습니다']]],
+  ['pre',[['a','오늘 건 기록 안 남는 거 맞죠?'],['b','네 연습경기요'],['a','다행이다'],['d','저희가 기억합니다']]],
+  ['prew',[['a','이 기세면 개막전도'],['b','연습경기 우승 트로피는 없나요'],['S','없습니다. 물값은 있습니다']]],
+  ['prel',[['a','연습에서 져야 액땜입니다'],['b','작년에도 그러셨는데'],['a','작년에도 액땜은 확실했습니다']]],
   ['month',[['a','단톡방 사진첩 정리했는데 절반이 국밥이에요'],['b','나머지 절반은요'],['a','하늘이요. 영상 담당이 넘어져서']]]]
 const QUIP=['ㅋㅋㅋㅋ','👍','ㅠㅠ','🔥','❤️','ㄷㄷ']
 const tagOf=t=>{let h=7;for(const ch of t)h=(h*31+ch.charCodeAt(0))>>>0;return h%46656}
@@ -114,6 +118,7 @@ function chatFacts(c){
   // Added time decided it, one way or the other.
   if(last&&Math.abs(gap)<2&&clockIn(last.at)?.plus&&clockIn(last.at).s>(l.brk||0))f.add('et:'+(last.side?'l':gap===1?'w':'d'))
   const run=[];for(const day of [...c.results].reverse()){const m=day.find(x=>x[0]===US||x[1]===US);if(!m)break;run.push(Math.sign(m[0]===US?m[2]-m[3]:m[3]-m[2]))}
+  if(l.pre){f.add('pre');f.add('pre'+l.result)}
   if(l.cup){f.add('cup');f.add(l.cup.won?'cupw':'cupl');if(l.cup.up>0&&l.cup.won)f.add('giant');if(l.cup.stage===4&&l.cup.won)f.add('cupwin');if(l.pens)f.add('pens')}
   else if(run.length>2&&run.slice(0,3).every(v=>v>0))f.add('streak');if(!l.cup&&run.length>2&&run.slice(0,3).every(v=>v<0))f.add('slump');if(l.result==='w'&&recordOf(c).w===1)f.add('first')
   if(!l.po&&!l.cup&&!c.league&&c.results.length===c.days.length&&placeOf(c)===1)f.add('kettle')
@@ -133,7 +138,7 @@ function chatFor(c){
   const l=c.last,r=seeded(c.id+'t'+c.season+'-'+c.results.length+dayTag(c)),f=chatFacts(c),come=c.day.come,m=l.mom&&l.mom.side===0&&member(l.mom.name)?l.mom.name:null,tipsy=tipsyNames(c),said=new Set([COACH]),heard=new Set(c.heard||[]),fresh=[]
   const hired=(l.mercs||[]).find(x=>x.g)||l.mercs?.[0]||hiresOf(c).find(x=>x.state==='gone'),guest=hired&&mercOf(hired.id),scorers=[...new Set(l.goals.filter(g=>g.side===0&&member(g.name)).map(g=>g.name))],off=c.day.out.filter(o=>!o.hurt&&o.name!==COACH).map(o=>o.name),hot=tipsy.find(n=>scorers.includes(n))||tipsy[0],lines=[]
   const words=(t,own={})=>t.replace(/\{(\w)\}/g,(_,k)=>own[k]??({m,v:clubOf(l.vs).short,g:l.score.join(' : '),w:c.day.tipsy?.where||'한강 치맥',h:hot,q:guest?.name,j:guest?.job})[k]??'')
-  const can=t=>(m||!t.includes('{m}'))&&(hot||!t.includes('{h}')),take=list=>{const ok=list.filter(can),q=mix(ok.filter(t=>!heard.has(tagOf(t))),r)[0]??mix(ok,r)[0];if(q){heard.add(tagOf(q));fresh.push(tagOf(q))}return q}
+  const can=t=>(!l.pre||!PRE_HUSH.test(t))&&(m||!t.includes('{m}'))&&(hot||!t.includes('{h}')),take=list=>{const ok=list.filter(can),q=mix(ok.filter(t=>!heard.has(tagOf(t))),r)[0]??mix(ok,r)[0];if(q){heard.add(tagOf(q));fresh.push(tagOf(q))}return q}
   const who=list=>{const q=mix(list.filter(n=>!said.has(n)),r)[0];if(q)said.add(q);return q},say=(name,key,own)=>{const t=name&&take(SAY[key]);return t?[name,words(t,own)]:null},add=(...x)=>lines.push(...x.filter(Boolean))
   // Somebody opens a subject and others answer. Everyone in it is a different person.
   const wed=come.filter(n=>HUSBANDS.includes(n)&&n!==COACH&&!said.has(n)),dads=wed.filter(n=>DADS.includes(n))

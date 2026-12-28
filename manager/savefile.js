@@ -3,7 +3,7 @@
 const FILE_MARK='jalapeno-fc-manager',FILE_MAX=3e6
 let swapIn=null,loadNote=''
 const roundOfSave=c=>LEAGUES[c.league]+' '+seasonName(c.season)+(whereNow(c)?', '+whereNow(c):'')
-const saveName=c=>('할라피뇨FC '+c.name+' '+yearOf(c.season)+'시즌 '+(worldNow(c)?'세계대회':Math.min((c.round||0)+1,c.days?.length||1)+'라운드')).replace(/[^0-9A-Za-z가-힣ㄱ-ㅎ _-]/g,'')+'.txt'
+const saveName=c=>('할라피뇨FC '+c.name+' '+yearOf(c.season)+'시즌 '+(worldNow(c)?'세계대회':c.cupDay?.pre?'연습경기':Math.min((c.round||0)+1,c.days?.length||1)+'라운드')).replace(/[^0-9A-Za-z가-힣ㄱ-ㅎ _-]/g,'')+'.txt'
 const saveText=c=>'할라피뇨 FC 매니저 세이브 파일입니다. 게임의 불러오기 화면에서 이 파일을 고르세요.\n'+JSON.stringify({mark:FILE_MARK,v:1,at:Date.now(),save:c})
 /* ---------- out ---------- */
 // Inside Claude the page may not download by itself, it has to ask the app around it. Everywhere else the browser does it.

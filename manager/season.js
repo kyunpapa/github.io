@@ -85,7 +85,7 @@ function ready(c){
 function openSeason(c,r=Math.random){
   ready(c);const t=TIERS[c.league]
   c.roster=CLUBS[c.league].slice(0,t.size-1).map(x=>x.id)
-  c.days=fixtures([US,...c.roster],t.legs,r);c.results=[];c.round=0;c.po=null;c.last=null;c.verdict=null;c.goals={};c.fit={};c.hurt={};c.ban={};c.cautions={};c.term=null;c.fed=0;c.stats={};c.sharp={};freshSeason(c);halfYear(c);markYear(c);openCup(c,r)
+  c.days=fixtures([US,...c.roster],t.legs,r);c.results=[];c.round=0;c.po=null;c.last=null;c.verdict=null;c.goals={};c.fit={};c.hurt={};c.ban={};c.cautions={};c.term=null;c.fed=0;c.stats={};c.sharp={};freshSeason(c);halfYear(c);markYear(c);openCup(c,r);if(typeof openPre==='function')openPre(c,r)
   openDay(c,r);if(typeof outlookNote==='function'&&typeof careerPlayer==='function')outlookNote(c);return c
 }
 // Every new game deals the potential afresh.
@@ -110,9 +110,9 @@ function injure(c,name,r=Math.random){const [what,n]=pickOne(INJURIES,r);layOff(
 /* ---------- the referee's book ----------
    A red card costs the next match. So does every third yellow of a season. */
 function bookIn(c,squad){
-  const l={y:[],r:[]}
+  const l={y:[],r:[]},pre=c.cupDay?.pre
   for(const p of squad){if(!p.card||!c.day.come.includes(p.name))continue
-    const n=p.name;if(p.card===2){l.r.push(n);c.ban[n]={why:'퇴장'};cheer(c,n,-.1);tell(c,n+' 선수가 퇴장으로 다음 경기에 나올 수 없습니다.','bad')}
+    const n=p.name;if(pre){l[p.card===2?'r':'y'].push(n);continue}if(p.card===2){l.r.push(n);c.ban[n]={why:'퇴장'};cheer(c,n,-.1);tell(c,n+' 선수가 퇴장으로 다음 경기에 나올 수 없습니다.','bad')}
     else{l.y.push(n);c.cautions[n]=(c.cautions[n]||0)+1;if(c.cautions[n]%3===0){c.ban[n]={why:'경고 3장'};tell(c,n+' 선수가 경고 3장이 쌓여 다음 경기에 나올 수 없습니다.','bad')}else if(c.cautions[n]%3===2)tell(c,n+' 선수의 경고가 2장입니다. 한 장 더 받으면 한 경기를 쉽니다.')}}
   return l
 }
@@ -281,16 +281,16 @@ const halfOf=(goals,length)=>goals.reduce((t,g)=>{if(firstHalfGoal(g,length/16))
 function closeTie(c,{score,goals,squad,mom,style=c.plan.style,length=9600,saves,bench,extra,shots,cards,late,pairs},r=Math.random){
   const night=roundKey(c)
   if(c.bibs)settleBibs(c)
-  const abroad=onWorld(c),books=abroad?lockBooks(c):''
+  const abroad=onWorld(c),pre=!!c.cupDay?.pre,books=abroad?lockBooks(c):''
   const before=placeOf(c),[h,a]=ourTie(c),home=h===US,vs=home?a:h,learnt=[],sulk=[]
   let pens=null;const hard=typeof roughFoe==='function'?roughFoe(c):1
   // shots: a shoot-out that has already been taken, kick by kick. Level in a group means level.
-  if(shots)pens=[...shots.score];else if((c.po||c.cupDay&&(!abroad||c.cupDay.stage>2))&&score[0]===score[1])pens=shootOut(r,.74)
+  if(shots)pens=[...shots.score];else if((c.po||c.cupDay&&!pre&&(!abroad||c.cupDay.stage>2))&&score[0]===score[1])pens=shootOut(r,.74)
   const big=limit(gapOf(c,vs),0,1.5),won=score[0]>score[1]?.1+.06*big:score[0]<score[1]?-.1+.05*big:.04*big,ranked=[...squad].sort((a,b)=>b.ca-a.ca).map(p=>p.name)
   c.know=c.know.map((v,i)=>Math.round(limit(i===style?v+6*(1+.25*staffOf(c,'analyst')):v-1,10,100)))
   for(const p of squad){
     if(!c.day.come.includes(p.name))continue
-    const n=p.name,share=limit((p.minutes||0)/length,0,1),st=statOf(c,n)
+    const n=p.name,share=limit((p.minutes||0)/length,0,1),st=pre?{n:0,marks:[]}:statOf(c,n)
     c.sharp[n]=Math.round(limit(sharpOf(c,n)+(share?8+26*share:-3),30,100));c.spirit[n]=Math.round(75*spiritOf(c,n))/100
     if(share>0){st.n++;if(hasMark(p))st.marks=[...st.marks,+matchMark(p).toFixed(1)].slice(-12);cheer(c,n,won+(hasMark(p)?(matchMark(p)-6.25)*.1:0)+(c.rule==='all'&&ranked.indexOf(n)>7?.05:0));if(c.promise[n]==='start'&&c.day.first&&!c.day.first.includes(n)){cheer(c,n,-.3);tell(c,n+' 선수가 선발이 아니라 교체였다며 서운해합니다. 뒤풀이에서 한 약속입니다.','bad')}delete c.promise[n]}
     // Good players who came and sat on the bench all night do not like it.
@@ -298,18 +298,18 @@ function closeTie(c,{score,goals,squad,mom,style=c.plan.style,length=9600,saves,
     // Tired legs carry over, a week of rest brings most of it back.
     c.fit[p.name]=Math.round(limit(100-(100-p.energy)*(p.minutes>0?.42*(1-.12*staffOf(c,'physio')):.1),35,100))
     learnt.push(...matchLesson(c,p,share,hasMark(p)?matchMark(p):null,r))
-    if(share>.3&&r()<.012*(p.energy<35?2.4:1)*hard)injure(c,n,r)
+    if(share>.3&&r()<.012*(p.energy<35?2.4:1)*hard*(pre?PRE.hurt:1))injure(c,n,r)
   }
   MEMBERS.forEach(p=>{if(!c.day.come.includes(p.name))c.sharp[p.name]=Math.round(limit(sharpOf(c,p.name)-7,20,100))})
   if(!c.cupDay)passWeek(c,c.day.come,r)
   // Hired men are not in the club's own books.
-  if(mom&&mom.side===0&&member(mom.name))statOf(c,mom.name).mom++
-  goals.filter(g=>g.side===0&&member(g.name)).forEach(g=>statOf(c,g.name).g++)
+  if(mom&&!pre&&mom.side===0&&member(mom.name))statOf(c,mom.name).mom++
+  if(!pre)goals.filter(g=>g.side===0&&member(g.name)).forEach(g=>statOf(c,g.name).g++)
   c.day.out.forEach(o=>c.fit[o.name]=Math.min(100,fitOf(c,o.name)+30))
-  goals.filter(g=>g.side===0&&member(g.name)).forEach(g=>c.goals[g.name]=(c.goals[g.name]||0)+1)
-  c.last={vs,home,score,pens,goals,mom,learnt,po:!!c.po,before,after:before,others:[],cards:bookIn(c,squad),half:halfOf(goals,length),brk:length/16,...(saves?{saves}:{}),...(bench?.length?{bench}:{}),...(extra?.some(Boolean)?{extra:[...extra]}:{}),...(shots?{shots:shots.list}:{}),...(late?{late:true}:{}),wasFoe:c.foes?.[vs]?.v||0,sat:c.day.come.filter(n=>!((squad.find(p=>p.name===n)?.minutes||0)>0))}
+  if(!pre)goals.filter(g=>g.side===0&&member(g.name)).forEach(g=>c.goals[g.name]=(c.goals[g.name]||0)+1)
+  c.last={vs,home,score,pens,goals,mom,learnt,po:!!c.po,...(pre?{pre:c.cupDay.n+1}:{}),before,after:before,others:[],cards:bookIn(c,squad),half:halfOf(goals,length),brk:length/16,...(saves?{saves}:{}),...(bench?.length?{bench}:{}),...(extra?.some(Boolean)?{extra:[...extra]}:{}),...(shots?{shots:shots.list}:{}),...(late?{late:true}:{}),wasFoe:c.foes?.[vs]?.v||0,sat:c.day.come.filter(n=>!((squad.find(p=>p.name===n)?.minutes||0)>0))}
   if(goals.some(g=>g.side===0&&tipsyNames(c).includes(g.name)))c.boozed=(c.boozed||0)+1
-  if(c.cupDay){const n=abroad?closeWorld(c,score,pens,cards,late):closeCup(c,score,pens,r);c.last.cup=n.cup;c.last.others=abroad?n.day.filter(m=>m.h!==US&&m.a!==US).map(m=>[m.h,m.a,m.x,m.y,m.pens||null]):n.day.filter(m=>!m.includes(US))}
+  if(pre);else if(c.cupDay){const n=abroad?closeWorld(c,score,pens,cards,late):closeCup(c,score,pens,r);c.last.cup=n.cup;c.last.others=abroad?n.day.filter(m=>m.h!==US&&m.a!==US).map(m=>[m.h,m.a,m.x,m.y,m.pens||null]):n.day.filter(m=>!m.includes(US))}
   else if(c.po){c.po.won=pens?pens[0]>pens[1]:score[0]>score[1]}
   else{
     const day=c.days[c.round].map(m=>{
@@ -318,15 +318,16 @@ function closeTie(c,{score,goals,squad,mom,style=c.plan.style,length=9600,saves,
     })
     c.results.push(day);c.last.others=day.filter(m=>!m.includes(US));c.last.after=placeOf(c)
   }
-  if(sulk.length&&!abroad&&(r()>.65||!raise(c,'bench',[sulk[0]],r)))tell(c,sulk.slice(0,2).join(', ')+(sulk.length>2?' 외 '+(sulk.length-2)+'명':'')+' 선수가 출전 시간에 불만이 있습니다. 면담해 보세요.','bad')
+  if(sulk.length&&!abroad&&!pre&&(r()>.65||!raise(c,'bench',[sulk[0]],r)))tell(c,sulk.slice(0,2).join(', ')+(sulk.length>2?' 외 '+(sulk.length-2)+'명':'')+' 선수가 출전 시간에 불만이 있습니다. 면담해 보세요.','bad')
   if(typeof bondMatch==='function')c.last.rise=bondMatch(c,pairs,night,{length,result:(q=>q[0]>q[1]?'w':q[0]<q[1]?'l':'d')(pens||score)})?.rise
-  mercsAfter(c,squad,length);noteDay(c,squad,r);settle(c,squad);if(!abroad)stir(c,squad,length,r);c.phase='result';stepped(c,'match',squad);if(abroad)unlockBooks(c,books,squad);return c.last
+  mercsAfter(c,squad,length);noteDay(c,squad,r);settle(c,squad);if(!abroad&&!pre)stir(c,squad,length,r);c.phase='result';stepped(c,'match',squad);if(abroad)unlockBooks(c,books,squad);return c.last
 }
 // Where the season goes next once the result has been read.
 function moveOn(c,r=Math.random){
   if(onWorld(c))return worldOn(c,r)
   if(typeof partySettle==='function')partySettle(c,r)
   if(c.po)return endSeason(c,c.po.won?'up':'stay')
+  if(c.cupDay?.pre)return preOn(c,r)
   if(c.cupDay)c.cupDay=null;else c.round++
   if(c.round<c.days.length){if(c.paid!==2&&dateOf(c).getMonth()>5)halfYear(c);cupNight(c,r);return openDay(c,r)}
   const at=placeOf(c),size=TIERS[c.league].size

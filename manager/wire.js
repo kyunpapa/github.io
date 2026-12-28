@@ -62,7 +62,7 @@ function liveWire({url,key},Socket=globalThis.WebSocket){
 // Whoever has the address can talk on this line. So nothing gets in that could be more than a number or a short plain word.
 function wireClean(v,deep=0){
   if(typeof v==='number')return Number.isFinite(v)?v:0;if(typeof v==='boolean'||v===null)return v
-  if(typeof v==='string')return v.replace(/[<>&"'`\\]/g,'').slice(0,40)
+  if(typeof v==='string')return v.replace(/[<>&"'`\\]/g,'').slice(0,80)
   if(deep>9||typeof v!=='object')return null;if(Array.isArray(v))return v.slice(0,64).map(x=>wireClean(x,deep+1))
   const o={};let n=0;for(const k of Object.keys(v)){if(n++>60)break;if(/^[\w가-힣 .-]{1,24}$/.test(k)&&!/^(__proto__|constructor|prototype)$/.test(k))o[k]=wireClean(v[k],deep+1)}return o
 }

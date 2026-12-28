@@ -115,7 +115,7 @@ function nightEvent(c,p,k,r){
   return {id:v.e.id,cast:cast(given),vars}
 }
 // The club we meet next, if the calendar already knows.
-function nextFoe(c){if(onWorld(c))return null;const d=c.days?.[c.cupDay?c.round:c.round+1];const m=!c.po&&d?.find(x=>x.includes(US));return m?m.find(x=>x!==US):null}
+function nextFoe(c){if(onWorld(c))return null;if(c.cupDay?.pre&&c.cupDay.n<PRE.n-1)return c.pre.foes[c.cupDay.n+1].id;const d=c.days?.[c.cupDay?c.round:c.round+1];const m=!c.po&&d?.find(x=>x.includes(US));return m?m.find(x=>x!==US):null}
 /* ---------- what the manager can do ---------- */
 const partyWords=(c,p,ev,t)=>t.replace(/\{(\w+)\}/g,(x,k)=>ev.cast[k]??{n:p.who.length,lv:clubOf(c.last.vs).short,m:c.last.mom?.name||'',s1:STYLES_KO[ev.vars.s1],s2:STYLES_KO[ev.vars.s2]}[k]??ev.vars[k]??x)
 const STYLES_KO=['균형','압박','역습','점유']

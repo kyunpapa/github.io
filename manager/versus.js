@@ -7,6 +7,10 @@ const VS={lag:60,size:8,turn:20,ver:1,half:40,out:30,ready:150,gap:400,load:1700
 // lag: how many ticks ahead an order is given. No device plays further than the other's last word plus this, so an order can never come too late.
 const vsClean=t=>String(t??'').replace(/[<>&"'`\\\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,6)
 // How long a text is on the way. One message holds 4 KB at most, and a Korean letter takes three.
+// What a manager types: one short line.
+const VS_TALK=60,vsLine=t=>String(t??'').replace(/[<>&"'`\\\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g,' ').replace(/\s+/g,' ').trim().slice(0,VS_TALK)
+// The last three lines are said again and again with everything else, so one that gets lost arrives with the next. Returns what is new, given the number last read.
+const vsNews=(list,seen)=>(Array.isArray(list)?list.slice(-3):[]).filter(m=>Array.isArray(m)&&Number.isInteger(m[0])&&m[0]>seen&&m[0]<1e6&&typeof m[1]==='string').map(m=>[m[0],vsLine(m[1])]).filter(m=>m[1]).sort((a,b)=>a[0]-b[0])
 const vsBytes=v=>{let n=0;for(const c of JSON.stringify(v)??'')n+=c<'\u0080'?1:c<'\u0800'?2:c.length>1?4:3;return n}
 const vsCode=(r=Math.random)=>{let s='';while(s.length<4)s+='23456789'[Math.floor(r()*8)];return s}
 /* ---------- in step ---------- */

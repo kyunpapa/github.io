@@ -226,7 +226,7 @@ MEDALS.push(
 const medalsShown=c=>MEDALS.filter(m=>m[4]!=='world'||c.world?.n||c.world?.owed)
 /* ---------- where the other pages ask ---------- */
 // What stands beside the league in one line, on the first screen and among the saved games.
-const whereNow=c=>c.over?'임기 종료':worldNow(c)?'세계대회 '+WORLD_STAGES[worldNow(c).stage].replace('조별리그 ',''):c.phase==='end'?worldOwed(c)?'시즌 종료':'연임 투표':c.days?Math.min((c.round||0)+1,c.days.length)+'라운드':''
+const whereNow=c=>c.over?'임기 종료':worldNow(c)?'세계대회 '+WORLD_STAGES[worldNow(c).stage].replace('조별리그 ',''):c.phase==='end'?worldOwed(c)?'시즌 종료':'연임 투표':c.cupDay?.pre?'연습경기 '+(c.cupDay.n+1)+'차전':c.days?Math.min((c.round||0)+1,c.days.length)+'라운드':''
 // 1 won, 0 level, -1 lost, from where we stand.
 const worldOver=m=>{const [f,a]=m.h===US?[m.x,m.y]:[m.y,m.x];return f!==a?f>a?1:-1:m.pens?worldWinner(m)===US?1:-1:0}
 // Our own matches of this season's tournament, for the calendar: stage, opponent and, once played, the score.

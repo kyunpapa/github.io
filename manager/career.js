@@ -36,7 +36,8 @@ const PAGES={office:officePage,team:teamPage,member:memberPage,training:training
 function careerPage(hash){
   const [page,at]=hash.split('-'),box=$('career');box.dataset.page=page;document.documentElement.dataset.page=page
   if(page==='manager')return managerPage(box)
-  if(page==='versus')return versusPage(box)
+  // Another page may have stood here in the meantime, so it is drawn afresh.
+  if(page==='versus'){vsDrawn='';return versusPage(box)}
   if(page==='load')return loadPage(box)
   if(PAGES[page]||/^world/.test(page)){
     career=career||saves().find(x=>!x.over)||saves()[0]||null
@@ -167,7 +168,7 @@ function officePage(box){
   else{note=c.day.trained;foot='<button class="second" id="quick">빠른 결과</button><button class="primary" id="direct">직접 지휘</button>'}
   const todo=deskTodo(c,playing)
   box.innerHTML=pageTop('감독실')+'<p class="under">'+dayText(dateOf(c))+' '+hourText(hourOf(c))+', '+(onWorld(c)?worldWhere(c):LEAGUES[c.league]+' '+seasonName(c.season))+'</p>'
-    +deskSteps(c,at,note)+deskMatch(c,{vs,h,a,rank,playing})+deskTodoCard(c,todo,!playing&&at===0?'급한 일은 없습니다. 아래 "오늘의 일"만 정하면 됩니다.':!playing&&at===1?'급한 일은 없습니다. 오늘 훈련만 정하면 됩니다.':'')
+    +deskSteps(c,at,note)+deskMatch(c,{vs,h,a,rank,playing})+(playing?'':preNote(c))+deskTodoCard(c,todo,!playing&&at===0?'급한 일은 없습니다. 아래 "오늘의 일"만 정하면 됩니다.':!playing&&at===1?'급한 일은 없습니다. 오늘 훈련만 정하면 됩니다.':'')
     +(c.unsaved?card('','<p class="caution">이 브라우저에서는 저장이 막혀 있어, 창을 닫으면 사라집니다.</p>'):'')
     +deskSquad(c,at,todo)+deskClub(c)+cupShelf(c)+newsCard(chatLine2(c)+feedLine2(c))
     +(foot?'<div class="foot dock'+(playing?'':at?' two':' two asking')+'"'+(at||playing?'':' role="group" aria-labelledby="eventAsk"')+'>'+foot+'</div>':'')+tabbar('office')
@@ -176,7 +177,7 @@ function officePage(box){
   box.querySelector('.foeFold').ontoggle=e=>{deskOpen=e.target.open&&vs}
   box.querySelectorAll('[data-answer]').forEach(b=>b.onclick=()=>{answerEvent(c,+b.dataset.answer);again(box,officePage);box.querySelector('.dayNote')?.focus({preventScroll:true})})
   box.querySelectorAll('[data-go]').forEach(a=>a.onclick=()=>{trainMode=a.dataset.go;goingTo=null})
-  wireFoe(box,c,()=>{foeJust=true;officePage(box)})
+  wireFoe(box,c,()=>{foeJust=true;officePage(box)});wirePre(box,c,()=>{officePage(box);toY(0)})
   if($('direct'))$('direct').onclick=()=>beginTie(c)
   if($('quick'))$('quick').onclick=async()=>{
     if(!await askFirst({title:'빠른 결과로 끝낼까요?',text:clubName(vs)+'전을 직접 지휘하지 않고 결과만 봅니다. 끝난 경기는 되돌릴 수 없습니다.',yes:'결과 보기'})||career!==c||!box.querySelector('.dock')||c.phase!=='ready')return

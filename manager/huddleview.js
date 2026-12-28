@@ -5,7 +5,7 @@ const HUDDLE_ICONS={2:'<path d="m6 11.500 6-6 6 6M6 18.500l6-6 6 6"/>',1:'<path 
 const huddleClass=t=>['rr','r','n','g','gg'][t+2],huddleMark=t=>'<i class="hMark '+huddleClass(t)+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+HUDDLE_ICONS[t]+'</svg></i>'
 const HUDDLE_STAR='<svg class="hStar" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.200 2.700 5.600 6.100.850-4.450 4.300 1.080 6.100L12 17.150 6.570 20.050l1.080-6.100L3.200 9.650l6.100-.850z"/></svg>'
 const huddlePlace=c=>{const g=groundOf(c).name;return (g==='망원유수지'?g+' 풋살장':g)+' · 킥오프 5분 전'}
-const huddleCup=c=>onWorld(c)?roundText(roundNo(c)):c.po?(c.league?'승강':'승격')+' 플레이오프':c.cupDay?CUP+' '+CUP_ROUNDS[c.cupDay.stage]:LEAGUES[c.league]+' '+(c.round+1)+'라운드'
+const huddleCup=c=>onWorld(c)?roundText(roundNo(c)):c.po?(c.league?'승강':'승격')+' 플레이오프':c.cupDay?.pre?preName(c.cupDay.n):c.cupDay?CUP+' '+CUP_ROUNDS[c.cupDay.stage]:LEAGUES[c.league]+' '+(c.round+1)+'라운드'
 // '의욕 충만 3명 · 평범 6명 · 긴장 2명', the fullest groups first and no more than fit on a line.
 function huddleCount(men){const n={};men.forEach(q=>n[q.feel]=(n[q.feel]||0)+1);return Object.entries(n).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([k,v])=>HUDDLE_MOODS[k]+' '+v+'명').join(' · ')}
 const huddleTone=v=>v>=72?['좋음','good']:v>=52?['보통','']:['가라앉음','bad']

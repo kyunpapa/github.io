@@ -89,7 +89,7 @@ function sponsorDay(c,r){
 function sponsorYear(c){
   const q=sponOf(c);q.done=[];q.offers=[];for(const x of q.on){const s=sponsorOf(x.id),w=wantOf(c,s);x.leave=!w.ok&&!s.family;q.done.push({id:x.id,ok:w.ok,t:w.ok?pickOne(['내년에도 함께하자고 합니다. 조건도 올려 준답니다.','사장님이 직접 와서 악수했습니다. 내년에도 붙습니다.','"올해 장사 잘됐습니다"라며 재계약했습니다.'],seeded(c.id+x.id+c.season)):s.bye})}
 }
-ONSTEP.push((c,what)=>{if(onWorld(c))return;const r=()=>Math.random();if(what==='day'){if(c.phase==='event')sponsorDay(c,r)}else if(what==='match')sponsorMatch(c,r);else if(what==='end')sponsorYear(c)})
+ONSTEP.push((c,what)=>{if(onWorld(c)||what==='match'&&c.cupDay?.pre)return;const r=()=>Math.random();if(what==='day'){if(c.phase==='event')sponsorDay(c,r)}else if(what==='match')sponsorMatch(c,r);else if(what==='end')sponsorYear(c)})
 /* ---------- where the names appear ---------- */
 const chestName=c=>inSlot(c,'chest')[0]?.s.name||'',backName=c=>inSlot(c,'back')[0]?.s.name||'',boardAds=c=>[...inSlot(c,'chest'),...inSlot(c,'back'),...inSlot(c,'board')].map(d=>d.s)
 const ADLINES=['공이 {s} 광고판을 맞고 튕겼습니다. 사장님이 좋아하십니다.','{s} 사장님이 관중석에서 쿠폰을 나눠 줍니다. 경기보다 인기입니다.','카메라가 {s} 광고판을 잡았습니다. 우리 카메라맨은 약속을 지킵니다.','{s} 광고판이 살짝 기울었습니다. 이도원 선수가 뛰어가 세웁니다.']

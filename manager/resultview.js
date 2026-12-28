@@ -30,7 +30,7 @@ function chatTaste(c){
 }
 /* ---------- the reports, one line each ---------- */
 function reportFolds(c){
-  const l=c.last,abroad=!!l.cup?.world,odd=!abroad&&c.odd?.s===c.season?c.odd.today:[],bad=c.news.filter(n=>n.s===c.season&&n.r===roundNo(c)&&n.kind==='bad'),k=abroad?null:supperKey(c),p=partyOf(c),post=foeNow(c,'post'),huddle=huddleNoteOf(c),mercs=l.mercs||[],m0=mercs[0]&&mercOf(mercs[0].id),g=l.others[0]
+  const l=c.last,abroad=!!l.cup?.world,odd=!abroad&&!l.pre&&c.odd?.s===c.season?c.odd.today:[],bad=c.news.filter(n=>n.s===c.season&&n.r===roundNo(c)&&n.kind==='bad'),k=abroad?null:supperKey(c),p=partyOf(c),post=foeNow(c,'post'),huddle=huddleNoteOf(c),mercs=l.mercs||[],m0=mercs[0]&&mercOf(mercs[0].id),g=l.others[0]
   const crew=(l.helper?'<div class="crew say">'+photo(member(l.helper.name))+'<div><small>오늘의 서포터즈</small><p>'+l.helper.name+' 선수가 '+l.helper.did+'.</p></div></div>':'')+['physio','press'].map(id=>'<div class="crew say">'+photo(member(STAFF.find(s=>s.id===id).who))+'<div><small>'+staffName(id)+'</small><p>'+esc(crewLine(c,id))+'</p></div></div>').join('')+(gradeNow(c)||l.fans===undefined?'':'<p class="hint">구경꾼은 '+watchersOf(l.fans)+'</p>')
   const rows=[
     foldRow('bad','확인할 소식',bad[0]?esc(bad[0].text)+others3(bad.length):'',bad.length?'<ul class="news">'+bad.map(n=>'<li class="bad">'+esc(n.text)+'</li>').join('')+'</ul>':'','dotBad'),
@@ -39,7 +39,7 @@ function reportFolds(c){
     foldRow('learn','달라진 선수',l.learnt[0]?l.learnt[0].name+' '+NAME_OF[l.learnt[0].key]+(l.learnt.length>1?' 외 '+(l.learnt.length-1)+'명':''):'',l.learnt.length?'<ul class="works plain">'+l.learnt.map(x=>'<li><b>'+x.name+'</b><span>'+NAME_OF[x.key]+'</span><small class="'+(x.up===false?'bad':'good')+'">'+(x.up===false?'내림':'오름')+'</small></li>').join('')+'</ul>':''),
     bondFold(c),
     foldRow('merc',mercs.length?'용병 후기':'상대 용병',m0?m0.name+(mercs[0].mark?', 평점 '+mercs[0].mark:''):l.foe?mercOf(l.foe.id).name:'',hiredCard(c)),
-    foldRow('odd','비공식 기록',odd[0]?odd[0].n+' '+esc(odd[0].t):'',abroad?'':oddToday(c)),
+    foldRow('odd','비공식 기록',odd[0]?odd[0].n+' '+esc(odd[0].t):'',abroad||l.pre?'':oddToday(c)),
     foldRow('crew','스태프 보고',esc(crewLine(c,'physio')),crew),
     foldRow('spon','스폰서 소식',(l.spon||[])[0]?esc(l.spon[0][1]):'',sponsorNews(c)),
     abroad?foldRow('games','다른 경기','결과 '+l.others.length+'경기',l.others.length?'<ul class="others">'+worldNow(c).res.at(-1).filter(m=>m.h!==US&&m.a!==US).map(worldRow).join('')+'</ul>':''):foldRow('games',l.cup?CUP_ROUNDS[l.cup.stage]+' 다른 경기':'다른 경기',!g?'':l.cup?'결과 '+l.others.length+'경기':clubName(g[0])+' '+g[2]+' : '+g[3]+' '+clubName(g[1])+(l.others.length>1?' 외':''),g?'<ul class="others">'+(l.cup?l.others.map(cupRow).join(''):l.others.map(([x,y,m,n])=>'<li><b>'+clubName(x)+'</b>'+crest(x)+'<strong>'+m+' : '+n+'</strong>'+crest(y)+'<b>'+clubName(y)+'</b></li>').join(''))+'</ul>':''),
@@ -49,13 +49,13 @@ function reportFolds(c){
 }
 function resultPage(box,c){
   const l=c.last,[h,a]=sidesOf(c),s=l.home?l.score:[l.score[1],l.score[0]],p=l.pens&&(l.home?l.pens:[l.pens[1],l.pens[0]]),won=l.pens?l.pens[0]>l.pens[1]:l.score[0]>l.score[1],draw=!l.pens&&l.score[0]===l.score[1]
-  const abroad=!!l.cup?.world,lastDay=!c.po&&!c.cupDay&&c.round+1===c.days.length,prize=trophyOf(c),q=c.cup,cupNext=!c.po&&!c.cupDay&&!lastDay&&q&&q.at<5&&c.round+1>=cupRound(c,q.at)&&q.draw.some(m=>m.includes(US)),here=c.id+'-'+c.season+'-'+c.round+'-'+(l.cup?.stage??'')
+  const abroad=!!l.cup?.world,lastDay=!c.po&&!c.cupDay&&c.round+1===c.days.length,prize=trophyOf(c),q=c.cup,cupNext=!c.po&&!c.cupDay&&!lastDay&&q&&q.at<5&&c.round+1>=cupRound(c,q.at)&&q.draw.some(m=>m.includes(US)),here=c.id+'-'+c.season+'-'+c.round+'-'+(l.cup?.stage??'')+(l.pre||'')
   if(openFor!==here){openFor=here;opened.clear()}
   box.innerHTML='<h1 class="large outcome '+(won?'good':draw?'':'bad')+'">'+(abroad?worldTitle(c):prize?(l.cup?'우승!':'리그 우승!'):l.po?(won?'승격 확정!':'승격 실패'):l.cup?(won?CUP_ROUNDS[l.cup.stage+1]+' 진출!':l.cup.stage===4?'준우승':'컵 탈락'):draw?'무승부':won?'승리!':'패배')+'</h1>'
     +scoreCard(c,{h,a,s,p})
     +(prize?card('','<div class="podiumCard">'+trophyArt(prize)+'<div><b>'+trophyName(c,prize)+'</b><span>'+TROPHY_NOTE[prize]+'</span></div></div><button class="primary full" id="liftIt">트로피 들어 올리기</button>','prize'):'')
-    +deskTodoCard(c,eveningTodo(c))+rankCard(c)+(abroad?worldAfter(c):l.cup?'<section class="cardbox deskNews"><a href="#cup"><i class="ic2">'+icon('cup')+'</i><p><b>'+CUP+'</b><span>'+(!l.cup.won?'이번 시즌 도전은 여기까지입니다':l.cup.stage===4?'이번 시즌 우승팀입니다':'다음은 '+CUP_ROUNDS[l.cup.stage+1]+'입니다')+'</span></p>'+chevron+'</a></section>':'')+chatTaste(c)+reportFolds(c)
-    +'<div class="foot dock low"><button class="primary" id="onward">'+(abroad?worldNext(c):c.po||lastDay?'시즌 결과 보기':c.cupDay?'리그로 돌아가기':cupNext?CUP+' '+CUP_ROUNDS[q.at]+'으로':'다음 라운드로')+'</button></div>'
+    +deskTodoCard(c,eveningTodo(c))+(l.pre?preNote(c):'')+rankCard(c)+(abroad?worldAfter(c):l.cup?'<section class="cardbox deskNews"><a href="#cup"><i class="ic2">'+icon('cup')+'</i><p><b>'+CUP+'</b><span>'+(!l.cup.won?'이번 시즌 도전은 여기까지입니다':l.cup.stage===4?'이번 시즌 우승팀입니다':'다음은 '+CUP_ROUNDS[l.cup.stage+1]+'입니다')+'</span></p>'+chevron+'</a></section>':'')+chatTaste(c)+reportFolds(c)
+    +'<div class="foot dock low"><button class="primary" id="onward">'+(abroad?worldNext(c):c.po||lastDay?'시즌 결과 보기':l.pre?l.pre<PRE.n?'다음 연습경기로':'리그 개막전으로':c.cupDay?'리그로 돌아가기':cupNext?CUP+' '+CUP_ROUNDS[q.at]+'으로':'다음 라운드로')+'</button></div>'
   foeJust=false
   box.querySelectorAll('[data-fold]').forEach(d=>d.addEventListener('toggle',()=>opened[d.open?'add':'delete'](d.dataset.fold)))
   box.querySelectorAll('[data-supper]').forEach(b=>b.onclick=()=>{if(partyGo(c,b.dataset.supper)){saveCareer(c);swapTo('party')}})

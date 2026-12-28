@@ -27,7 +27,7 @@ function huntOf(c){
   if(d.hunt!==undefined)return d.hunt
   const r=seeded(mercDay(c)+'hunt'),club=rivalOf(c),big=bigNight(c);d.hunt=null
   // Nobody is after anyone on the very first night: one thing at a time.
-  if(c.season===1&&!c.round&&!c.cupDay||c.phase==='result'||r()>.3+.07*c.league+(big?.25:0)+(typeof hasHabit==='function'&&hasHabit(club,'hired')?.4:0))return null
+  if(c.season===1&&!c.round&&(!c.cupDay||c.cupDay.pre)||c.phase==='result'||r()>.3+.07*c.league+(big?.25:0)+(typeof hasHabit==='function'&&hasHabit(club,'hired')?.4:0))return null
   const pool=MERCS.filter(m=>!hiresOf(c).some(h=>h.id===m.id)&&!d.talks?.[m.id]&&scheduleOf(c,m).state!=='busy');if(!pool.length)return null
   const m=pool.map(m=>({m,v:r()*FAME[c.league][m.tier]})).sort((a,b)=>b.v-a.v)[0].m
   return d.hunt={club,id:m.id,state:'after',max:Math.round(m.fee*[1,1.8,3.2][c.league]*(1.15+r()*.85+(big?.2:0))),seed:Math.floor(r()*1e6)}

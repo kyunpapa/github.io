@@ -192,7 +192,7 @@ function aiPick(){
 }
 // Who sits on the other bench. In a friendly it is the same man every time, with no habits of his own to start from.
 function sitFoe(){
-  const boss=bossOf(tie?tie.club.id:'red',tie?gradeNow(tie.c):0),cup=!!tie&&!!(tie.c.cupDay&&!(onWorld(tie.c)&&tie.c.cupDay.stage<3)||tie.c.po)
+  const boss=bossOf(tie?tie.club.id:'red',tie?gradeNow(tie.c):0),cup=!!tie&&!!(tie.c.cupDay&&!tie.c.cupDay.pre&&!(onWorld(tie.c)&&tie.c.cupDay.stage<3)||tie.c.po)
   foeBench=newDugout({boss,total:TOTAL,mates:()=>teams[1].slice(0,5),base:tie?plans[1]:{shape:plans[1].shape,style:0,pattern:'auto',defence:'man',orders:{},men:{}},drawOk:/practical|defender/.test(boss.kind)||!cup&&!/attacker|emotional/.test(boss.kind)});tips=[];tipAt=-9999;seenPlan=null;coachNotes=[];coachOpen=false;hideTip()
 }
 /* What the head coach notices: one line in the commentary, and a word in your ear that goes away by itself. */
@@ -548,7 +548,7 @@ const shoutWait=s=>Math.max(0,shoutGap(TOTAL)-(k-shoutAt[s])),clockOf=ticks=>{co
 // The moment as this side feels it.
 function momentFor(s){
   const last=mine=>{const g=goals.filter(g=>(g.side===s)===mine).at(-1);return g?(k-g.k)/TICKS:99}
-  return {lead:(s?-1:1)*(sim.stats[0].goals-sim.stats[1].goals),time:k/TOTAL,hit:last(false),joy:last(true),cup:!!(tie?.c.po||tie?.c.cupDay&&(!onWorld(tie.c)||tie.c.cupDay.stage>2))}
+  return {lead:(s?-1:1)*(sim.stats[0].goals-sim.stats[1].goals),time:k/TOTAL,hit:last(false),joy:last(true),cup:!!(tie?.c.po||tie?.c.cupDay&&!tie.c.cupDay.pre&&(!onWorld(tie.c)||tie.c.cupDay.stage>2))}
 }
 let murmurs=[]
 function shout(s,kind,list=teams[s].slice(0,5)){

@@ -102,7 +102,7 @@ const flowMemory=c=>c.gc?(c.gc.fl??=[]):(c.heard??=[]),flowSaid=(c,tag)=>{const 
 const keysIn=t=>[...t.join(' ').matchAll(/\{(\w+)\}/g)].map(m=>m[1])
 // One line of his on this subject that has not been heard, and for which the game knows every fact in it.
 function flowLine(c,topic,n,vars,r,again){
-  const seen=flowMemory(c),L=VOICES[n].messageLength,l=(SOLO[topic]?.[n]||[]).filter(x=>keysIn(x.t).every(k=>k==='m'?vars.m&&vars.m!==n:vars[k]!==undefined)),fresh=l.filter(x=>!seen.includes(x.tag)),from=fresh.length?fresh:again?[[...l].sort((a,b)=>seen.lastIndexOf(a.tag)-seen.lastIndexOf(b.tag))[0]].filter(Boolean):[]
+  const seen=flowMemory(c),L=VOICES[n].messageLength,l=(SOLO[topic]?.[n]||[]).filter(x=>!(c.cupDay?.pre&&PRE_HUSH.test(x.t.join(' ')))&&keysIn(x.t).every(k=>k==='m'?vars.m&&vars.m!==n:vars[k]!==undefined)),fresh=l.filter(x=>!seen.includes(x.tag)),from=fresh.length?fresh:again?[[...l].sort((a,b)=>seen.lastIndexOf(a.tag)-seen.lastIndexOf(b.tag))[0]].filter(Boolean):[]
   return from.length?drawBy(from,x=>(x.joke?.4+VOICES[n].humorLevel:1)/(1+Math.abs(x.t.join('').length-L)/30),r):null
 }
 const fillFor=(n,s,vars)=>s.replace(/\{(\w+)\}/g,(m,k)=>k==='m'?sayingOf(n,vars.m):vars[k])
@@ -124,7 +124,7 @@ function chain(c,topic,pool,vars,r,n){
   return own?out:[]
 }
 function duetOf(c,topic,pool,vars,r){
-  const seen=flowMemory(c),l=(DUETS[topic]||[]).filter(d=>!seen.includes(d.tag)&&d.who.every(n=>pool.includes(n)&&!inTrouble(c,n))&&d.say.every(([,t])=>keysIn(t).every(k=>vars[k]!==undefined))&&!d.who.some(a=>d.who.some(b=>a!==b&&feudingWith(c,a,b))))
+  const seen=flowMemory(c),l=(DUETS[topic]||[]).filter(d=>!(c.cupDay?.pre&&PRE_HUSH.test(JSON.stringify(d.say)))&&!seen.includes(d.tag)&&d.who.every(n=>pool.includes(n)&&!inTrouble(c,n))&&d.say.every(([,t])=>keysIn(t).every(k=>vars[k]!==undefined))&&!d.who.some(a=>d.who.some(b=>a!==b&&feudingWith(c,a,b))))
   const d=l.length&&pickOne(l,r);if(!d)return null;flowSaid(c,d.tag);return d.say.flatMap(([n,t])=>t.map(x=>[n,fillFor(n,x,vars)]))
 }
 const lengthOf=r=>{const x=r();return x<.36?1:x<.6?2:x<.8?3:x<.93?4:5}

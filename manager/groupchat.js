@@ -67,7 +67,7 @@ function roomFacts(c,slot,t,r){
   if(end){const v=c.verdict;f.verdict=v?.kind;f.pl=v?.place;const a=(c.awards||[]).filter(a=>a.who!==COACH);if(a.length){const x=pickOne(a,r);f.award={z:x.who,aw:x.name}};return f}
   f.feud=c.issues.find(i=>i.who.length>1&&!i.vow&&!heardToday(c,i));f.gripe=c.issues.find(i=>i.who.length<2&&!i.vow&&!heardToday(c,i)&&i.who[0]!==COACH)
   if(c.phase==='result')return f
-  const vs=rivalOf(c),w=weatherOf(c),gr=groundOf(c);f.nv=clubOf(vs).short;f.met=g.mem.vs[vs];f.rain=w.rain;f.sky=w.text;f.temp=w.temp;f.inside=gr.inside;f.hour=hourOf(c);f.hh2=f.hour>12?f.hour-12:f.hour;f.cup=!!c.cupDay;f.big=bigNight(c);f.close=!c.cupDay&&!c.po&&c.round>=c.days.length-2&&placeOf(c)<4
+  const vs=rivalOf(c),w=weatherOf(c),gr=groundOf(c);f.nv=clubOf(vs).short;f.met=g.mem.vs[vs];f.rain=w.rain;f.sky=w.text;f.temp=w.temp;f.inside=gr.inside;f.hour=hourOf(c);f.hh2=f.hour>12?f.hour-12:f.hour;f.cup=!!c.cupDay&&!c.cupDay.pre;f.big=bigNight(c);f.close=!c.cupDay&&!c.po&&c.round>=c.days.length-2&&placeOf(c)<4
   f.cn=day.come.length;f.cn1=f.cn;f.away=day.out.filter(o=>!o.hurt&&o.name!==COACH).map(o=>o.name);f.tired=day.come.filter(n=>fitOf(c,n)<72).length
   const why=day.out.filter(o=>!o.hurt&&!o.why.includes('"')&&o.name!==COACH);if(why.length){const o=pickOne(why,r);f.excuse={z:o.name,why:o.why}}
   // The numbers below cost some work, so they are only made for the hours that ask for them.
@@ -107,7 +107,7 @@ const nameOf=(k,cast)=>k==='K'?COACH:k==='L'?'이동현':k==='D'?'이도원':k==
 const FLAG=/ \^(?![_^~0\[])(\S+)/g
 // Writes the lines into a list with times from t0 on, never later than `most`.
 function linesOf(c,text,cast,vars,t0,most,r,key,boss){
-  const g=c.gc,out=[],parts=partsOf(text),who=parts.map(([k,s])=>k==='*'||s.includes(' ^del')?'':k==='me'?'me':nameOf(k,cast)),st={said:0};let t=t0,first=null,at=-1
+  const g=c.gc,out=[],parts=partsOf(text),who=parts.map(([k,s])=>k==='*'||s.includes(' ^del')?'':k==='me'?'me':nameOf(k,cast)),st={said:0};most=Math.max(most,t0);let t=t0,first=null,at=-1
   for(let [k,s] of parts){
     at++
     const flags=[...s.matchAll(FLAG)].map(m=>fillIn2(m[1],cast,vars));s=fillIn2(s.replace(FLAG,'').replace(/\{(\w)!\}/g,(m,k)=>shoutName(cast[k])),cast,vars)
@@ -150,7 +150,7 @@ const sysTalk=(c,x,t)=>addTalk(c,[{i:0,n:'',x,t,k:'s',e:'sys'}])
 // One subject from its first word to the last thumb. Returns the messages; hold keeps them back for later.
 function putTalk(c,talk,t0,most,r,hold){
   if(!talk)return null
-  const g=c.gc,{e,cast,vars}=talk,key=e.id+'-'+(++g.ev),t=Math.max(t0,g.now+1),list=linesOf(c,talk.line,cast,vars,t,most,r,key)
+  const g=c.gc,{e,cast,vars}=talk,key=e.id+'-'+(++g.ev),t=Math.max(t0,g.now+1),list=linesOf(c,talk.line,cast,vars,t,most,r,key);most=Math.max(most,list.at(-1).t)
   if(e.re)list.push(...chimeIn(c,talk.f||{pool:MEMBERS.map(p=>p.name)},e.re,cast,list.at(-1).t,most,r,key,list.findLast(m=>m.n&&!m.k)?.n))
   const live=liveliness(c);for(const m of list)if(!m.k&&!m.q&&r()<.13*live)m.q=[[pickOne(QUIPS2[e.re]||QUIPS2.any,r),2+Math.floor(r()*8)]]
   g.used[e.id]=[g.ev,talk.v,c.season];if(e.mem)e.mem(c,cast,vars);if(e.done)e.done(c,vars)
@@ -162,7 +162,7 @@ function putTalk(c,talk,t0,most,r,hold){
 const KINDS={daily:50,match:25,squad:15,call:10}
 function rested(c,e){const u=c.gc.used[e.id];if(!u)return true;if(e.once&&u[2]===c.season)return false;return c.gc.ev-u[0]>=(e.rest?e.rest*7:e.k==='call'?18:46)}
 function tryTalk(c,e,f,r){
-  if(!rested(c,e))return null;let got=true;if(e.if){got=e.if(c,f);if(!got)return null}
+  if(!rested(c,e)||c.cupDay?.pre&&PRE_HUSH.test(JSON.stringify([e.say,e.pick])))return null;let got=true;if(e.if){got=e.if(c,f);if(!got)return null}
   const given={},vars={};if(e.cast){const x=e.cast(c,f);if(!x)return null;Object.assign(given,x)}if(got&&typeof got==='object')for(const k in got)(/^[zyx]$/.test(k)?given:vars)[k]=got[k]
   // Who the story is about must not be called up twice, and never the coach, who speaks for himself.
   if(Object.values(given).includes(COACH))return null
@@ -204,7 +204,7 @@ function roomDay(c){
   // The invitation goes up before the last thing of the day, so that a question to the manager is always the newest thing there.
   callUp(c,Math.min(eve*DAY+17*60,now-30),r);now=Math.max(now,g.now+15)
   const story=nextPart(c,r);if(story)putPart(c,story,now-14,now,r);if(!g.open&&r()<(story?.3:.5)){const t=now-12,talk=pickTalk(c,'eve',t,r,{call:true});if(talk)ask2(c,putTalk(c,talk,t,now,r))}
-  g.now=now;trimRoom(c)
+  g.now=Math.max(g.now,now);trimRoom(c)
 }
 // 이동현's notice of the match, kept at the top until it is played.
 function callUp(c,t,r){
@@ -218,18 +218,20 @@ function roomEvent(c,act){
   if(e){const f=roomFacts(c,'train0',g.now+3,r),given={};if(c.event.a&&c.event.a!==COACH)given.z=c.event.a;if(c.event.b&&c.event.b!==COACH)given.y=c.event.b;if(c.event.x)given.x=c.event.x
     const need=rolesIn(e.say);if(['z','y','x'].every(k=>!need.includes(k)||given[k])&&!(given.z&&given.y&&feudingWith(c,given.z,given.y))){for(const k of ['z','y','x'])if(!need.includes(k))delete given[k];const talk=castTalk(c,e,f,r,given);if(talk){talk.f=f;putTalk(c,talk,g.now+3,now,r)}}}
   if(r()<.45){const call=!g.open&&r()<.3,t=Math.min(now-8,Math.max(g.log.at(-1).t+5,eve*DAY+18*60+40)),talk=pickTalk(c,'train0',t,r,{call});g.now=Math.max(g.now,Math.min(t,now)-1);const p=putTalk(c,talk,t,now,r);if(p&&call)ask2(c,p)}
-  g.now=now
+  g.now=Math.max(g.now,now)
 }
 // Training is over, the night passes, and people set out for the ground.
 function roomReady(c){
   const g=roomOf(c),r=roomLuck(c,'ready'),md=matchDayAt(c),now=Math.max(g.now+4,md*DAY+hourOf(c)*60-35);g.key=roomKey(c,'');if(g.drill)g.drill.on=g.key
+  // Matches two days apart: what was kept for the evening comes out before the night is over.
+  if(g.held.length)moveOnTo(c,Math.min(now-150,Math.max(...g.held.map(m=>m.t))))
   if(c.day.outing==='scrim'&&c.scrim?.last){
     // The coffee first, then whoever went home with the bibs.
     const l=c.scrim.last,ids=[l.gold&&r()<.6?'oGold':'oScrim',l.wash===THEBOSS?l.late.length?'bibsBoss':'bibsNone':l.wash==='이도원'?'bibsSelf':l.hit&&r()<.7?'bibsSeer':l.netted&&r()<.5?'bibsNet':'bibsWash'];let t=(md-1)*DAY+20*60+20+Math.floor(r()*40)
     for(const id of ids){const talk=pickTalk(c,'train1',t,r,{only:id})||pickTalk(c,'train1',t,r,{only:id[0]==='o'?'oScrim':'bibsWash'});if(!talk)continue;g.now=Math.max(g.now,Math.min(t,now)-1);putTalk(c,talk,t,Math.min((md-1)*DAY+23*60+50,now),r);t=g.now+18+Math.floor(r()*40)}
   }else if(r()<.75){const t=(md-1)*DAY+21*60+Math.floor(r()*80),talk=pickTalk(c,'train1',t,r);g.now=Math.max(g.now,Math.min(t,now)-1);putTalk(c,talk,t,Math.min((md-1)*DAY+23*60+50,now),r)}
   const t=md*DAY+hourOf(c)*60-130+Math.floor(r()*50),call=!g.open&&r()<.3;if(r()<.85){const talk=pickTalk(c,'day',t,r,{call})||pickTalk(c,'day',t,r);g.now=Math.max(g.now,Math.min(t,now)-1);const p=putTalk(c,talk,t,now,r);if(p&&talk.picks)ask2(c,p)}
-  g.now=now
+  g.now=Math.max(g.now,now)
 }
 // The final whistle. What was said is the same as on the result page; here it is only put with the rest, once.
 function roomMatch(c,squad){

@@ -1,9 +1,10 @@
 /* 공지. What is new, told the way a game master would. It comes up once on the first screen for every new notice; the link under the modes brings it back. */
-const GM_NOTE={id:'2026-12-28b',day:'2026년 12월 28일',title:'업데이트 안내',
+const GM_NOTE={id:'2026-12-28c',day:'2026년 12월 28일',title:'업데이트 안내',
   hi:'감독님들 안녕하세요. GM 할라피뇨입니다. 이번에 바뀐 내용을 짧게 안내드립니다.',
   parts:[
     ['새로 생겼습니다',[
-      ['실시간 대결','각자 폰으로 한 판 붙습니다. 진 감독이 커피를 삽니다.'],
+      ['실시간 대결','각자 폰으로 한 판 붙습니다. 채팅도 됩니다. 진 감독이 커피를 삽니다.'],
+      ['연습경기','시즌 전에 세 번 찹니다. 지면 액땜입니다. 새 시즌부터 시작합니다.'],
       ['선수 케미','같이 뛸수록 호흡이 맞습니다. 전술판의 선을 눌러 보세요.'],
       ['피보 역할','다섯 가지입니다. 전술의 공격 탭에서 고릅니다.'],
       ['공 밟기','풋살화 밑창이 드디어 일을 합니다.']]],

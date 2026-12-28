@@ -129,7 +129,7 @@ function galaDone(c,g){
 MEDALS.push(['gala1','송년회 사회자','첫 송년회 시상식을 끝까지 연다',c=>(c.galas||[]).some(g=>g.at>=g.list.length)],['gala8','선수단 박사','시상식에서 수상자를 여덟 명 이상 맞힌다',c=>(c.galas||[]).some(g=>g.hits>7)])
 ONSTEP.push((c,what,x)=>{
   // What happens abroad is not entered here.
-  if(onWorld(c)||what==='home')return
+  if(onWorld(c)||what==='home'||what==='match'&&c.cupDay?.pre)return
   if(what==='day')oddDay(c);if(what==='drill')oddOf(c).drill=/attack|match/.test(x);if(what==='ready')oddReady(c);if(what==='match')oddMatch(c,x);if(what==='supper')oddSupper(c);if(what==='end')makeGala(c)})
 /* ---------- what is said on stage ---------- */
 // The host's line, then pairs: what the winner says, and what comes back from the tables.

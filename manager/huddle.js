@@ -27,7 +27,7 @@ const huddleKey=c=>roundKey(c)
 function huddleDay(c){
   const vs=rivalOf(c),w=weatherOf(c),g=groundOf(c),m=moodOf(c),l=c.last,edge=scoutOf(c,vs).edge,left=c.cupDay||c.po?9:c.days.length-1-c.round,run=c.run||0,rows=c.results.length>2&&!c.cupDay&&!c.po?table(c):null,me=rows&&rows.findIndex(r=>r.id===US)
   const near=rows&&(me===0?rows[0].pts-rows[1].pts:rows[0].pts-rows[me].pts)<=3,book=c.huddles?.vs?.[vs],conceded=[...c.results.slice(-3)].map(d=>d.find(x=>x[0]===US||x[1]===US)).filter(Boolean).map(x=>x[0]===US?x[3]:x[2])
-  return {vs,edge,run,left,hour:hourOf(c),temp:w.temp,look:g.inside?'':w.look,wet:g.inside?'':m.wet,part:m.part,out:!g.inside,derby:isDerby(c,vs),cup:!!c.cupDay,final:c.cupDay?.stage===4,po:!!c.po,
+  return {vs,edge,run,left,hour:hourOf(c),temp:w.temp,look:g.inside?'':w.look,wet:g.inside?'':m.wet,part:m.part,out:!g.inside,derby:isDerby(c,vs),cup:!!c.cupDay&&!c.cupDay.pre,final:c.cupDay?.stage===4,po:!!c.po,
     big:!!(c.po||c.cupDay&&c.cupDay.stage>1||!left&&near&&me<2),decider:!c.cupDay&&!c.po&&left===0&&!!near&&me<2,vote:!c.cupDay&&!c.po&&left===1,opener:!c.cupDay&&!c.po&&c.round===0&&!c.results.length,closer:left===0,
     rout:!!l&&!l.old&&l.score[0]-l.score[1]<=-3,hurt:Object.keys(c.hurt).length,met:book?.last||null,worst:book?.worst??0,merc:mercsHere(c).length,strong:edge<-1.1,weak:edge>1.1,leak:conceded.length>1&&conceded.reduce((a,b)=>a+b,0)/conceded.length>=3.4,trust:c.trust,mood:c.day?.mood||0}
 }

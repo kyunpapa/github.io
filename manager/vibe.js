@@ -34,8 +34,8 @@ const GOSSIP={
 // What the chat says can be read there now; here only what is seen and heard in the dressing room is left.
 const gossipNow=key=>{const l=GOSSIP[key].filter(t=>!/단톡방|공지|이모티콘|올라왔|올렸|프로필|읽음|"네"|ㅎㅎ|투표|초대|파일|영상에|글이/.test(t));return l.length?l:GOSSIP[key]}
 function gossipOf(c,v=vibeOf(c)){
-  const at=['event','train','ready'].indexOf(c.phase),turn=3*(c.results.length+c.season*14+(c.po||c.cupDay?.5:0))+Math.max(0,at)|0,feud=c.issues.some(i=>i.who.length>1&&!i.vow),last=c.last&&c.results.length?c.last.result:''
-  const now=[[c.cupDay,'cup'],[c.day.outing,'outing'],[!c.season&&!c.results.length,'first'],[tipsyNames(c).length,'tipsy'],[feud,'feud'],[c.issues.length&&!feud,'gripe'],[v.legs<72,'tired'],[v.morale<48,'low'],[v.morale>84,'high'],[last==='w','won'],[last==='l','lost'],[madeDuos(c),'duo'],[c.money<0,'broke'],[v.legs>98&&turn%4===0,'fresh']].filter(x=>x[0]).map(x=>x[1])
+  const at=['event','train','ready'].indexOf(c.phase),turn=3*(c.results.length+c.season*14+(c.cupDay?.pre?c.cupDay.stage/4:c.po||c.cupDay?.5:0))+Math.max(0,at)|0,feud=c.issues.some(i=>i.who.length>1&&!i.vow),last=c.last&&c.results.length?c.last.result:''
+  const now=[[c.cupDay&&!c.cupDay.pre,'cup'],[c.day.outing,'outing'],[!c.season&&!c.results.length,'first'],[tipsyNames(c).length,'tipsy'],[feud,'feud'],[c.issues.length&&!feud,'gripe'],[v.legs<72,'tired'],[v.morale<48,'low'],[v.morale>84,'high'],[last==='w','won'],[last==='l','lost'],[madeDuos(c),'duo'],[c.money<0,'broke'],[v.legs>98&&turn%4===0,'fresh']].filter(x=>x[0]).map(x=>x[1])
   // Two in three speak of today. Each list is walked through in its own order, so a line comes back late.
   const r=seeded(c.id+'talk'+turn),key=now.length&&r()<.67?now[Math.floor(r()**1.25*now.length)]:'any',list=mix(gossipNow(key),seeded(c.id+key));return list[(key==='any'?turn:Math.floor(turn/3)+Math.max(0,at))%list.length]
 }

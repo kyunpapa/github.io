@@ -13,7 +13,7 @@ const lifeReady=c=>{
 // One season is one calendar year, from January to December.
 const yearOf=s=>2026+s,seasonName=s=>yearOf(s)+' 시즌'
 // The rounds are spread over forty-eight weeks of Sundays from the second Sunday of the year. A play-off follows a week later. The nudge keeps a round in March and June, when there is football.
-function dateOf(c,round=nowRound(c)){if(round>=WORLD_AT)return worldDate(c,round-WORLD_AT);if(round%1){const d=dateOf({...c,cupDay:null},Math.ceil(round));d.setDate(d.getDate()-4);return d}const d=new Date(yearOf(c.season),0,1),n=c.days?.length||10;d.setDate(8+(7-d.getDay())%7+7*(c.po?49:(w=>w===11||w===24?w-1:w)(Math.floor(Math.min(round,n-1)*48/(n-1)))));return d}
+function dateOf(c,round=nowRound(c)){if(round>=WORLD_AT)return worldDate(c,round-WORLD_AT);if(round<0&&round%1===0){const d=dateOf({...c,cupDay:null,po:null},0);d.setDate(d.getDate()-PRE.at[round+PRE.n]);return d}if(round%1){const d=dateOf({...c,cupDay:null},Math.ceil(round));d.setDate(d.getDate()-4);return d}const d=new Date(yearOf(c.season),0,1),n=c.days?.length||10;d.setDate(8+(7-d.getDay())%7+7*(c.po?49:(w=>w===11||w===24?w-1:w)(Math.floor(Math.min(round,n-1)*48/(n-1)))));return d}
 const dayText=d=>(d.getMonth()+1)+'월 '+d.getDate()+'일 '+'일월화수목금토'[d.getDay()]+'요일'
 function weatherOf(c,round=nowRound(c)){
   // December is high summer over there, and the matches are under a roof.
@@ -56,7 +56,7 @@ function groundOf(c,round=nowRound(c)){
 }
 function crowdOf(c){
   if(onWorld(c))return Math.round(WORLD_CROWD[c.cupDay.stage]*(.93+.07*seeded(c.id+'c'+c.season+dayTag(c))()))
-  const r=seeded(c.id+'c'+c.season+'-'+c.round+dayTag(c)),at=gradeNow(c),wet=weatherOf(c).rain&&at===0&&!groundOf(c).inside?.6:1,push=(c.hype+Math.max(0,c.foes?.[c.phase==='end'?'':rivalOf(c)]?.v||0)*.12)*(1+.1*(c.staff.press||0)),big=c.po?1.35:c.cupDay?1.2+.12*c.cupDay.stage+.25*Math.max(0,leagueOf(c,c.cupDay.id)-c.league):1
+  const r=seeded(c.id+'c'+c.season+'-'+c.round+dayTag(c)),at=gradeNow(c),wet=weatherOf(c).rain&&at===0&&!groundOf(c).inside?.6:1,push=(c.hype+Math.max(0,c.foes?.[c.phase==='end'?'':rivalOf(c)]?.v||0)*.12)*(1+.1*(c.staff.press||0)),big=c.po?1.35:c.cupDay?.pre?.4:c.cupDay?1.2+.12*c.cupDay.stage+.25*Math.max(0,leagueOf(c,c.cupDay.id)-c.league):1
   const n=[1.5+push*.33,46+push*2.5,250+push*6][at]*(.88+.24*r())*wet*big
   return Math.round(limit(n,at?20:0,HOLDS[at]))
 }
@@ -109,6 +109,7 @@ function countEver(c,squad){
 }
 function settle(c,squad){
   if(onWorld(c))return settleWorld(c,squad)
+  if(c.cupDay?.pre)return settlePre(c)
   const l=c.last,g=l.score,w=l.pens?l.pens[0]>l.pens[1]:g[0]>g[1],d=!l.pens&&g[0]===g[1],fans=crowdOf(c),was=c.money,gap=gapOf(c,l.vs),rows=[]
   l.fans=fans;l.result=w?'w':d?'d':'l'
   const at=gradeNow(c)
@@ -158,7 +159,7 @@ const MEDALS=[
   ['kettle','컵의 주인',CUP+' 우승',c=>(c.cups||[]).length>0],
   ['double','더블','한 시즌에 리그와 컵을 모두 우승',c=>(c.cups||[]).some(x=>c.titles.some(t=>t.season===x.season))],
   ['king','대한민국 제패','FK리그1 우승',c=>c.past.some(p=>p.kind==='champion')]]
-function medals(c){for(const [id,name,,test] of MEDALS)if(!c.done[id]&&test(c)){c.done[id]=seasonName(c.season)+(c.phase==='end'?'':' '+roundText(roundNo(c)));tell(c,'업적 달성: '+name,'good')}}
+function medals(c){if(c.cupDay?.pre)return;for(const [id,name,,test] of MEDALS)if(!c.done[id]&&test(c)){c.done[id]=seasonName(c.season)+(c.phase==='end'?'':' '+roundText(roundNo(c)));tell(c,'업적 달성: '+name,'good')}}
 /* ---------- scouting ---------- */
 // One yardstick for both sides: the average of the attributes each position lives on.
 const craft=p=>craftOf(p.pos,p.at)
