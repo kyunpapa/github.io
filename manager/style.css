@@ -914,3 +914,4 @@ img:is([src$="crests/cream.svg"],[src$="crests/gunsan.svg"],[src$="crests/parmas
 /* ---------- from player to player ---------- */
 [data-page=member] #career{touch-action:pan-y pinch-zoom}.flipKeys{display:flex;align-items:center;gap:2px;padding:0 2px;border:1px solid var(--rule,var(--line));border-radius:99px;background:var(--raise);box-shadow:0 4px 14px #0000003d}.flipKeys span{min-width:52px;color:var(--ink2);font-size:14px;font-variant-numeric:tabular-nums;text-align:center}.flipKeys button{display:grid;place-items:center;width:44px;min-height:42px;padding:0;border-radius:50%;background:none!important}.flipKeys svg{width:9px;height:15px;fill:none;stroke:var(--act);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .askFirst div.one{grid-template-columns:1fr}
+.askFirst{text-align:center}.askFirst p{text-wrap:balance}
