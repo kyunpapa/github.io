@@ -14,7 +14,32 @@ const CLUB_KITS={
   gyeonggi:['band','#ffffff','#ffffff','#a31621'],nowon:['pin','#27356b','#27356b','#f3f1e6','#f3f1e6'],goyang:['band','#3a3340','#3a3340','#e6b7a0','#e6b7a0'],gangwon:['sash','#e9d3a4','#3a2410','#8b5a1e'],hwaseong:['half','#2a1c34','#2a1c34','#c2561d'],yongin:['stripes','#e0a21f','#2c123a','#6a2c86']}
 const clubKit=club=>{const [pattern,second,shorts,socks,change]=CLUB_KITS[club.id]||['plain',club.kit,'#1b1d20',club.kit],shirt=change||club.kit,light=lightHex(shirt)>.55;return {shirt,second,trim:second===shirt?'#f4d99f':second,shorts,socks,pattern,ink:light?'#1b1d20':'#ffffff',word:club.short,crest:'crests/'+club.id+'.svg',gk:lightHex(shirt)>.4?'#3c4a55':'#9fd06b'}}
 
-function figures(T,ready){
+function figures(T,ready,detail=false,modern=false){
+  // Paint once per kit change. Keep the centre clear for numbers and crests.
+  function fabric(c,key){
+    const [x,y,w,h]=R[key]
+    c.save();c.translate(x,y);c.beginPath();c.rect(0,0,w,h);c.clip()
+    const g=c.createLinearGradient(0,0,w,0)
+    for(const [u,a] of [[0,.28],[.09,.13],[.27,0],[.73,0],[.91,.13],[1,.28]])g.addColorStop(u,'rgba(6,14,23,'+a+')')
+    c.fillStyle=g;c.fillRect(0,0,w,h)
+    c.strokeStyle='rgba(255,255,255,.055)';c.lineWidth=.75;c.beginPath()
+    for(let i=-h;i<w;i+=4){c.moveTo(i,0);c.lineTo(i+h*.42,h)}
+    c.stroke()
+    for(let side=0;side<2;side++){
+      c.save()
+      if(side){c.translate(w,0);c.scale(-1,1)}
+      c.strokeStyle='rgba(255,255,255,.24)';c.lineWidth=1
+      c.beginPath();c.moveTo(.065*w,0);c.quadraticCurveTo(.14*w,.45*h,.07*w,h);c.stroke()
+      for(const [v,dx,dy] of [[.21,.29,-.15],[.64,.32,.12],[.81,.43,-.09],[.93,.25,-.06]]){
+        const a=h*(v+.025*side),b=w*dx,d=h*dy
+        c.beginPath();c.moveTo(0,a);c.quadraticCurveTo(.48*b,a+d*.65,b,a+d)
+        c.quadraticCurveTo(.4*b,a+d*.65+4,0,a+7);c.fillStyle='rgba(3,9,20,.20)';c.fill()
+        c.beginPath();c.moveTo(0,a-1);c.quadraticCurveTo(.48*b,a+d*.65-1,b,a+d);c.strokeStyle='rgba(255,255,255,.13)';c.stroke()
+      }
+      c.restore()
+    }
+    c.restore()
+  }
   const raw=Uint8Array.from(atob(BODY.mesh),c=>c.charCodeAt(0)).buffer,J=BODY.joints,R=BODY.regions
   const read=(name)=>{const [n,m,p,q,u,s,w,x]=BODY.parts[name];return {n,p:new Int16Array(raw,p,n*3),q:new Int8Array(raw,q,n*3),u:new Uint16Array(raw,u,n*2),s:new Uint8Array(raw,s,n*4),w:new Uint8Array(raw,w,n*4),x:new Uint16Array(raw,x,m)}}
   const cuts=[0,1,2,3].map(h=>{
@@ -65,18 +90,58 @@ function figures(T,ready){
   const long=(a,b)=>V(J[a]).distanceTo(V(J[b]))
   /* Build: the same body, wider or narrower round its own bones. Worked out once per haircut and build, on the body as it was modelled. */
   const at3=q=>[q[0],q[1],q[2]],SEG={3:['shoulder','elbow',1,.85],4:['elbow','hand',1,.5],8:['shoulder','elbow',-1,.85],9:['elbow','hand',-1,.5],5:['hip','knee',1,1],6:['knee','ankle',1,.7],10:['hip','knee',-1,1],11:['knee','ankle',-1,.7]},builds={}
-  const buildOf=(k,girth)=>{const t=(girth-1)*1.5;if(Math.abs(t)<.012)return cuts[k];return builds[k+'/'+girth]??=(()=>{
+  const buildOf=(k,girth)=>{const t=(girth-1)*1.5;if(!detail&&Math.abs(t)<.012)return cuts[k];return builds[k+'/'+girth]??=(()=>{
     const g=cuts[k].clone(),p=g.attributes.position,si=g.attributes.skinIndex,sw=g.attributes.skinWeight
     for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);let dx=0,dz=0,dy=0
       for(let j=0;j<4;j++){const w=sw.getComponent(i,j),b=si.getComponent(i,j);if(!w)continue
         if(b<2){const belly=Math.exp(-(((y-1.06)/.16)**2)),wide=.55+.5*belly,deep=.7+(z>0?1.1:.3)*belly;dx+=w*x*t*wide;dz+=w*(z-.01)*t*(t>0?deep:.8)}
-        else if(SEG[b]){const [from,to,s,much]=SEG[b],a=at3(J[from]),e=at3(J[to]),d=[(e[0]-a[0])*s,e[1]-a[1],e[2]-a[2]],o=[a[0]*s,a[1],a[2]],l=d[0]**2+d[1]**2+d[2]**2,f=((x-o[0])*d[0]+(y-o[1])*d[1]+(z-o[2])*d[2])/l,r=[x-o[0]-d[0]*f,y-o[1]-d[1]*f,z-o[2]-d[2]*f];dx+=w*r[0]*t*much;dy+=w*r[1]*t*much;dz+=w*r[2]*t*much}}
+        else if(SEG[b]){const [from,to,s,much]=SEG[b],a=at3(J[from]),e=at3(J[to]),d=[(e[0]-a[0])*s,e[1]-a[1],e[2]-a[2]],o=[a[0]*s,a[1],a[2]],l=d[0]**2+d[1]**2+d[2]**2,f=((x-o[0])*d[0]+(y-o[1])*d[1]+(z-o[2])*d[2])/l,r=[x-o[0]-d[0]*f,y-o[1]-d[1]*f,z-o[2]-d[2]*f];if(modern&&f>0&&f<1){
+          // Taper the relaxed muscle back to the joint at each end.
+          const bulge=(from==='hip'?.088:from==='knee'?.112:from==='shoulder'?.064:.036)*Math.sin(Math.PI*f)**2*(1.35-.7*f)
+          dx+=w*r[0]*bulge;dy+=w*r[1]*bulge;dz+=w*r[2]*bulge
+        }
+        dx+=w*r[0]*t*much;dy+=w*r[1]*t*much;dz+=w*r[2]*t*much}}
+      if(detail){
+        // A slightly fuller shoulder and a relaxed shirt hem, leaving the joints intact.
+        const chest=Math.exp(-(((y-1.40)/.115)**2)),hem=Math.exp(-(((y-1.02)/.058)**2))
+        const trunk=Math.max(0,1-(Math.abs(x)/.315)**4)
+        dx+=x*trunk*(.066*chest+.052*hem)
+        dz+=(z-.01)*trunk*(.045*chest+.07*hem)
+      }
       p.setXYZ(i,x+dx,y+dy,z+dz)}
     p.needsUpdate=true;return g})()}
   const light=new Image();let lit=false;const all=[];light.onload=()=>{lit=true;all.forEach(f=>f.again());ready?.()};light.src=BODY.paint
   const crests={},crestOf=src=>{if(!src)return null;const c=crests[src]??=(()=>{const i=new Image();i.onload=()=>all.forEach(f=>f.src===src&&f.again());i.src=src;return i})();return c.complete&&c.naturalWidth?c:null}
   const SKIN=['#ffffff','#f4ddc9','#fff3e6','#e8c6a8'],HAIR=['#241b18','#17161a','#3a271c','#2b201c'],DYED={강민우:'#d8a552',유무완:'#e3ba62',내일마:'#38281f',차범군:'#6f6a64',모두리:'#7a746c',박건해:'#6b4029',함동지:'#17161a',김경환:'#17161a',이도원:'#17161a',김민하:'#17161a',김민주:'#17161a',김선엽:'#17161a',이동현:'#17161a',이성주:'#17161a',승현욱:'#1f1917',이건희:'#17161a',이준희:'#17161a',박용근:'#17161a',나호상:'#17161a',임동균:'#17161a',이지행:'#17161a',최두헌:'#2b201c',최정주:'#1d1a1a',이장우:'#17161a'},BOOTS=['#f4f4f2','#23262a','#e0523a','#3f79d8','#f0cd4a']
 
+  // Atlas landmarks of this mesh. Draw beneath the baked occlusion and glasses.
+  function portrait(c,seed){
+    c.save();c.translate(128,249)
+    const shade=(x,y,w,h,color)=>{
+      c.save();c.translate(x,y);c.scale(w,h)
+      const g=c.createRadialGradient(0,0,0,0,0,1)
+      g.addColorStop(0,color);g.addColorStop(1,'rgba(106,49,35,0)')
+      c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore()
+    }
+    const arch=1+(seed%4)*.45
+    for(const side of [-1,1]){
+      c.save();c.scale(side,1)
+      shade(12,13,9,9,'rgba(186,78,58,.21)')
+      shade(9,-2,9,5,'rgba(71,34,26,.29)')
+      c.fillStyle='rgba(41,29,24,.82)';c.beginPath()
+      c.moveTo(3,-5);c.quadraticCurveTo(10,-8-arch,16,-5)
+      c.quadraticCurveTo(11,-6-arch*.6,3,-3.5);c.fill()
+      c.fillStyle='#482f26';c.beginPath();c.ellipse(8.8,0,1.8,2.2,0,0,Math.PI*2);c.fill()
+      c.fillStyle='#ffefd7';c.fillRect(8,-1.3,.9,.9)
+      shade(2.9,19,2.4,1.6,'rgba(58,28,19,.46)')
+      c.restore()
+    }
+    shade(0,27,8,3.8,'rgba(158,61,52,.39)')
+    c.strokeStyle='rgba(78,36,32,.64)';c.lineWidth=1
+    c.beginPath();c.moveTo(-6,26);c.quadraticCurveTo(0,27,6,26);c.stroke()
+    shade(0,31,6,2,'rgba(88,47,34,.22)')
+    c.restore()
+  }
   function paint(c,o){
     const {kit,gk,number,name,seed}=o,fill=(r,col)=>{c.fillStyle=col;c.fillRect(...R[r])},shirt=gk?kit.gk:kit.shirt,second=gk?mixHex(kit.gk,'#000000',.12):kit.second,ink=gk?(lightHex(shirt)>.55?'#1b1d20':'#ffffff'):kit.ink,shorts=gk?mixHex(kit.gk,'#000000',.25):kit.shorts,socks=gk?kit.gk:kit.socks,trim=gk?ink:kit.trim
     c.globalCompositeOperation='source-over';c.fillStyle='#888';c.fillRect(0,0,512,512)
@@ -98,6 +163,7 @@ function figures(T,ready){
     // A bib leaves the sleeves and the hem of the shirt showing.
     const bib=!gk&&kit.bib;if(bib)for(const r of ['shirtF','shirtB']){const [x,y,w,h]=R[r];c.fillStyle=bib;c.beginPath();c.moveTo(x+w*.27,y);c.lineTo(x+w*.73,y);c.quadraticCurveTo(x+w*.74,y+h*.2,x+w*.86,y+h*.3);c.lineTo(x+w,y+h*.34);c.lineTo(x+w,y+h*.79);c.lineTo(x,y+h*.79);c.lineTo(x,y+h*.34);c.lineTo(x+w*.14,y+h*.3);c.quadraticCurveTo(x+w*.26,y+h*.2,x+w*.27,y);c.fill();c.fillStyle='rgba(0,0,0,.16)';c.fillRect(x,y+h*.775,w,2.5)}
     for(const r of ['sleeveF','sleeveB']){const [x,y,w,h]=R[r];c.fillStyle=trim;c.fillRect(x,y+h-9,w,9)}
+    if(detail)for(const r of ['shirtF','shirtB','sleeveF','sleeveB'])fabric(c,r)
     c.strokeStyle=trim;c.lineWidth=kit.pattern==='club'&&!gk?9:6;c.beginPath();c.moveTo(48,0);c.quadraticCurveTo(84,25,120,0);c.moveTo(218,4);c.lineTo(286,4);c.stroke()
     c.fillStyle=ink;c.textAlign='center';c.textBaseline='alphabetic'
     const outline=!gk&&!bib&&['hoops','band','sash','half','club','pin'].includes(kit.pattern),write=(t,x,y)=>{if(outline){c.lineWidth=7;c.lineJoin='round';c.strokeStyle=kit.shirt;c.strokeText(t,x,y)}c.fillText(t,x,y)}
@@ -108,10 +174,12 @@ function figures(T,ready){
     if(kit.star&&!bib){c.fillStyle='#f0c95a';for(let n=0;n<kit.star;n++){const x=(kit.word?113:110)+(n-(kit.star-1)/2)*10,y=kit.word?36:31;c.beginPath();for(let i=0;i<10;i++){const r=i%2?2.200:5.200,a=i*Math.PI/5;c.lineTo(x+r*Math.sin(a),y-r*Math.cos(a))}c.closePath();c.fill()}}
     fill('shortsF',shorts);fill('shortsB',shorts)
     if(!gk){c.fillStyle=lightHex(shorts)>.6?shirt:trim;for(const r of ['shortsF','shortsB']){const [x,y,w,h]=R[r];c.fillRect(x,y,4,h);c.fillRect(x+w-4,y,4,h)}}
+    if(detail)for(const r of ['shortsF','shortsB'])fabric(c,r)
     if(crest&&kit.pattern==='club'&&!gk)try{c.drawImage(crest,356,284,17,17)}catch{}
     fill('sockF',socks);fill('sockB',socks);for(const r of ['sockF','sockB']){const [x,y,w]=R[r];if(socks===trim||kit.pattern==='club'&&!gk){c.fillStyle='#d9dbd6';c.fillRect(x,y+9,w,2)}else{c.fillStyle=trim;c.fillRect(x,y+7,w,5);c.fillRect(x,y+15,w,3)}}
     const boot=BOOTS[seed%5];for(const r of ['shoeO','shoeI']){const [x,y,w,h]=R[r];fill(r,boot);c.fillStyle=boot==='#23262a'?'#d9d9d6':'#26282b';c.fillRect(x,y+h-10,w,10);c.save();c.translate(x+w*.42,y+h*.55);c.rotate(-.5);c.fillStyle=lightHex(boot)>.6?'#23262a':'#f4f4f2';c.fillRect(-3,-16,5,30);c.fillRect(6,-16,5,30);c.restore()}
     const abroad=typeof WORLD_LOOKS!=='undefined'?WORLD_LOOKS[name]:null,skin=abroad?.skin||SKIN[(seed>>3)%4];for(const r of ['head','legF','legB','armF','armB'])fill(r,skin);if(o.flush)fill('head',mixHex(skin,'#ff7f74',.5));if(SHAVED.includes(name))c.drawImage(stubble(),R.head[0],R.head[1])
+    if(modern)portrait(c,seed)
     if(gk)for(const r of ['armF','armB']){const [x,y,w,h]=R[r];c.fillStyle='#ffffff';c.fillRect(x,y+h*.6,w,h*.4)}
     const hair=abroad?.hair||DYED[name]||HAIR[(seed>>5)%4],[hx,hy,hw,hh]=R.hair;fill('hair',hair)
     for(let i=0;i<64;i++){c.fillStyle=i%2?'rgba(255,225,190,.09)':'rgba(0,0,0,.22)';c.fillRect(hx+(i*37%hw),hy,1.6,hh)}

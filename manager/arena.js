@@ -1,22 +1,122 @@
 // 3D stadium. Colours come from the club crest: deep green, deep red, gold and white.
 // What the big screen says above the score: the round and the half, not the seconds, so it is painted a handful of times a match.
 const screenLine=()=>typeof tie!=='undefined'&&tie&&onWorld(tie.c)?WORLD_STAGES[tie.c.cupDay.stage]+(so?', 승부차기':k===TOTAL?', 경기 종료':half?', 휴식':k?', '+legName():''):''
+// Visual response only. Preserve simulation coordinates and planted feet.
+function balancePose(f,h,speed,dt,reset){
+ const d=h-(f.lastHeading??h),t=Math.max(.001,dt)
+ const brake=Math.min(1,Math.max(0,((f.lastSpeed??speed)-speed)/t-2)/10)
+ const turn=Math.max(-1,Math.min(1,Math.atan2(Math.sin(d),Math.cos(d))/t/5))*Math.min(1,speed/2)
+ if(reset||f.lastHeading==null){f.stopWeight=f.cutWeight=0;f.gaze=null}
+ else if(dt>0){
+   f.stopWeight+=(brake-f.stopWeight)*(1-Math.exp(-(brake>f.stopWeight?24:7)*dt))
+   f.cutWeight+=(turn-f.cutWeight)*(1-Math.exp(-14*dt))
+ }
+ f.lastHeading=h;f.lastSpeed=speed
+}
+function futsalPose(f,guarding,lateral,brace,foot,weight,dt,reset){
+ const blend=reset?1:1-Math.exp(-13*dt)
+ const target=guarding?Math.max(-1,Math.min(1,lateral/1.65)):0
+ f.shuffle=(f.shuffle||0)+(target-(f.shuffle||0))*blend
+ f.cover=(f.cover||0)+((guarding?1:0)-(f.cover||0))*blend
+ f.shield=weight*brace*(foot<0?-1:1)
+ f.slide=weight*(1-brace)*f.shuffle
+ f.mark=weight*(1-brace)*f.cover
+}
+// Limit pan lead during rapid passes and ease closer around the attacking third.
+function broadcastFrame(frame,x,z,dx,dz,dt){
+ const limit=(v,r)=>Math.max(-r,Math.min(r,v))
+ const mix=1-Math.exp(-5*dt)
+ frame.x+=(limit(dx*.85,2.4)-frame.x)*mix
+ frame.z+=(limit(dz*.55,1.4)-frame.z)*mix
+ frame.zoom+=(Math.max(0,Math.min(1,(Math.abs(x)-8)/9))*(1-Math.min(1,Math.abs(z)/13))-frame.zoom)*(1-Math.exp(-2*dt))
+}
+// Local ankle target in metres. The ball stays entirely under simulation control.
+function touchTarget(p,owned,x,y,z,r,speed){
+ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
+ if(!p.foot||p.sole||p.leap||p.hands||p.thrown&&p.kick>0)return null
+ const strike=p.kick>0
+ if(strike){
+   const t=clamp(1-p.kick/.28,0,1)
+   if(t>=.36||y>.48)return null
+   const pass=p.power<.9
+   return {x:p.foot*(pass?.19:.14),z:.51-r-.17+.26*t,y:.133+.13*t,open:pass?.48:.06,w:Math.cos(t*Math.PI/.72)**2}
+ }
+ if(!owned||p.back||p.prep||speed<.32||y>.29||z<.19||z>.72||Math.abs(x)>.33)return null
+ const phase=(p.touch||0)*Math.PI
+ const pulse=Math.max(0,Math.cos(phase*2))**2
+ const w=.84*pulse*clamp((.70-z)/.22,0,1)*clamp(speed/1.25,0,1)
+ return w<.01?null:{x:clamp(x+.025*p.foot,-.23,.23),y:clamp(y-.045,.095,.17),z:clamp(z-r-.17,.025,.32),open:.09,w}
+}
 function arena(field){
+ const enhanced=new URLSearchParams(location.search).get('motion')!=='0'
+ const detail=enhanced&&new URLSearchParams(location.search).get('motion')!=='1'
+ const modern=detail&&new URLSearchParams(location.search).get('motion')!=='2'
+ const frame={x:0,z:0,zoom:0,attack:0}
  const T=THREE,scene=new T.Scene(),camera=new T.PerspectiveCamera(34,1.57,.1,180),renderer=new T.WebGLRenderer({antialias:true})
  const crisp=matchMedia('(pointer:fine)').matches
  let sharp=Math.min(devicePixelRatio,crisp?2:1.75),slow=0;renderer.setPixelRatio(sharp)
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
  field.append(renderer.domElement)
+ const fillLight=new T.DirectionalLight(0xcde5ff,.58)
+ fillLight.position.set(-7,8,-12)
+ const level=document.getElementById('renderLevel'),note=document.getElementById('renderNote')
+ let mode='auto',economy=false
  const venue=buildVenue(scene,renderer,T,crisp),nets=venue.nets,white=0xffffff,navy=0x1b2c1f
  const box=new T.BoxGeometry(),orb=new T.SphereGeometry(1,12,8)
  const b=(color,x,y,z,w,h,d,geo=box)=>{const o=new T.Mesh(geo,new T.MeshStandardMaterial({color,roughness:.7}));o.position.set(x,y,z);o.scale.set(w,h,d);scene.add(o);return o}
- const figure=figures(T),stride=gait(T),kits=[HOME_KIT,AWAY_KIT],players=[]
+ const figure=figures(T,undefined,detail,modern),stride=gait(T),kits=[HOME_KIT,AWAY_KIT],players=[]
+ // Share the contact texture across the squad.
+ const canvas=document.createElement('canvas')
+ canvas.width=canvas.height=64
+ const ctx=canvas.getContext('2d'),fade=ctx.createRadialGradient(32,32,0,32,32,32)
+ fade.addColorStop(0,'rgba(12,20,25,.36)');fade.addColorStop(1,'rgba(12,20,25,0)')
+ ctx.fillStyle=fade;ctx.fillRect(0,0,64,64)
+ const groundMap=new T.CanvasTexture(canvas),groundGeo=new T.PlaneGeometry(1.12,.83)
  // Six more bodies, three a side, wait off the pitch for substitutions.
  for(let j=0;j<18;j++){
  const extra=j>=12,side=extra?+(j>=15):+(j>=6),i=extra?j%3:j%6-1,f=figure(scene)
  const label=document.createElement('span');field.append(label);label.className='tag t'+side
+ if(enhanced){
+   f.contact=new T.Mesh(groundGeo,new T.MeshBasicMaterial({map:groundMap,transparent:true,depthWrite:false}))
+   f.contact.rotation.x=-Math.PI/2;f.contact.position.y=.009;f.root.add(f.contact)
+ }
  f.root.rotation.y=side?-1.2:1.2
  players.push({...f,phase:j*2.4,side,i,label,worn:'',leanX:0,leanZ:0,px:0,pz:0})
+ }
+ let roughnessMap
+ function kitFinish(){
+   if(roughnessMap)return roughnessMap
+   const pad=document.createElement('canvas');pad.width=pad.height=512
+   const ctx=pad.getContext('2d')
+   ctx.fillStyle='#ededed';ctx.fillRect(0,0,512,512)
+   for(const [zone,value] of Object.entries(BODY.regions)){
+     ctx.fillStyle=zone.startsWith('shoe')?'#858585':zone==='hair'?'#acacac':/^(arm|head|leg)/.test(zone)?'#bbbbbb':'#ededed'
+     ctx.fillRect(...BODY.regions[zone])
+   }
+   roughnessMap=new T.CanvasTexture(pad);roughnessMap.flipY=false
+   return roughnessMap
+ }
+ function quality(low){
+   economy=low
+   sharp=Math.min(devicePixelRatio,low?1.15:mode==='high'?2:crisp?2:1.75)
+   renderer.setPixelRatio(sharp)
+   renderer.shadowMap.enabled=!low
+   if(low)scene.remove(fillLight);else scene.add(fillLight)
+   for(const f of players){
+     f.baseMat??=f.mesh.material
+     if(!low)f.matchMat??=new T.MeshStandardMaterial({map:f.baseMat.map,roughness:.92,roughnessMap:kitFinish(),metalness:0,side:T.DoubleSide})
+     f.mesh.material=low?f.baseMat:f.matchMat
+   }
+   venue.surfaceQuality(!low)
+   note.textContent=low?'가벼운 효과':'입체 조명 · 표면 질감'
+   slow=0;resize()
+ }
+ if(modern){
+   document.getElementById('renderOptions').hidden=false
+   try{const saved=localStorage.getItem('jfc.graphics');if(['auto','low','high'].includes(saved))mode=saved}catch{}
+   level.value=mode
+   level.onchange=()=>{mode=level.value;try{localStorage.setItem('jfc.graphics',mode)}catch{}quality(mode==='low')}
+   quality(mode==='low')
  }
  venue.colours(HOME_KIT.shirt,AWAY_KIT.bib);venue.go('out')
  const podium=trophyStage(T,scene,renderer)
@@ -64,7 +164,8 @@ function arena(field){
  const dt=Math.min(.06,(now-previous)/1000);previous=now
  const time=dt*scale
  // A phone that cannot keep up gets a slightly softer picture instead of a stutter.
- slow=dt>.037?slow+1:Math.max(0,slow-.5);if(slow>45&&sharp>1.25){sharp=Math.max(1.25,sharp-.25);slow=-60;renderer.setPixelRatio(sharp);resize()}
+ slow=dt>.037?slow+1:Math.max(0,slow-.5);if(modern&&mode==='auto'&&!economy&&slow>75)quality(true)
+ if((!modern||mode==='auto')&&slow>45&&sharp>1.25){sharp=Math.max(1.25,sharp-.25);slow=-60;renderer.setPixelRatio(sharp);resize()}
  arrows.forEach(a=>a.visible=false)
  const c=live.play
  if(c&&routes&&started&&live.owner!==undefined&&!quiet){
@@ -95,7 +196,7 @@ function arena(field){
  v.set(bx,by,bz)
  for(let j=0;j<18;j++){
  const player=players[j],{root,body,torso,head,limbs,side,i,label}=player,change=j<12?live.subs?.find(v=>v.p===live.all[j]):live.subs?.find(v=>v.s===side&&v.n===i),p=j<12?live.all[j]:change?.ghost
- player.idle=!p||!!p.gone;if(player.idle){root.visible=false;player.fly=null;continue}
+ player.idle=!p||!!p.gone;if(player.idle){root.visible=false;player.fly=null;player.lastHeading=undefined;continue}
  label.classList.toggle('on',carrier===p);const number=i<0?1:p.no??p.info?.no??''
  const worn=p.name+'/'+number+'/'+kits[side].shirt+kits[side].word+(kits[side].back||'')+(p.info?.tipsy??p.tipsy??0);if(player.worn!==worn){player.worn=worn;player.dress({kit:kits[side],gk:i<0,number,name:i<0?'골키퍼':p.name,flush:!!(p.info?.tipsy??p.tipsy)})}
  const cond=i<0?undefined:p.cond??p.info?.cond,shown=cond===undefined||cond===2?'':String(cond);if(label.dataset.cond!==shown)label.dataset.cond=shown
@@ -117,21 +218,33 @@ function arena(field){
  const kick=plant*p.power
  root.rotation.y=p.heading
  const guarding=i>=0&&live.attack!==undefined&&live.attack!==side&&speed<3.4&&Math.hypot(p.x-live.ball.x,p.z-live.ball.z)<5
- const low=i<0&&!holding&&!p.out?.1:guarding?.085:.012
+ // Mirror the keeper's short set steps. Fade out as a dive or throw begins.
+ const setTarget=modern&&i<0&&!holding&&!throwing&&!p.out&&!player.fly&&!live.show&&live.attack===1-side?
+   (p.setForShot?1:p.closing?.34:1-T.MathUtils.smoothstep(Math.hypot(v.x-spot.x,v.z-spot.z),2.5,10)):0
+ player.setWeight=T.MathUtils.lerp(player.setWeight||0,setTarget,1-Math.exp(-14*time))
+ const readyGK=player.setWeight
+ const low=i<0&&!holding&&!p.out?.1+.052*readyGK:guarding?.085:.012
  player.crouch=T.MathUtils.lerp(player.crouch??low,low,settle)
  // Back to goal: low, wide arms, leaning into the man behind him. The sole on the ball: see gait.js.
  player.brace=T.MathUtils.lerp(player.brace||0,p.back?1:0,1-Math.exp(-8*time));const brace=player.brace
  const under=p.sole||(p.move==='발바닥 끌기'&&carrier===p?{kind:'drag'}:null);player.tread=T.MathUtils.lerp(player.tread||0,under&&!(p.prep&&under.kind!=='lay')?1:0,1-Math.exp(-(under?13:9)*time))
  if(under){const a=(v.x-spot.x)/root.scale.x,b=(v.z-spot.z)/root.scale.x,sg=p.foot||1,on=player.foot0??={};on.n=limbs.findIndex(l=>l.sign===sg);on.x=T.MathUtils.clamp(a*cos-b*sin,-.22,.22);on.z=T.MathUtils.clamp(a*sin+b*cos,-.12,.52);on.y=Math.min(.4,(v.y+(2*big-1)*BALL_R)/root.scale.x)}
  const tread=player.tread>.02&&player.foot0?{...player.foot0,w:player.tread}:null
- const crouch=player.crouch+.075*brace,feint=p.lean||0,ends=p.d||(side?-1:1),sweep=(p.sweep||0)*ends
+ if(enhanced)balancePose(player,p.heading,speed,time,step>.9||player.actor!==p.name||!!live.show)
+ const weight=detail&&i>=0&&!p.leap&&!live.show?(1-plant):0
+ futsalPose(player,guarding,p.vx*cos-p.vz*sin,brace,p.foot,weight,time,step>.9||player.actor!==p.name)
+ const {shield,slide,mark}=player
+ player.actor=p.name
+ const freedom=enhanced&&i>=0&&!p.leap&&!live.show?(1-plant)*(1-brace)*(1-player.tread):0
+ const stop=freedom?freedom*player.stopWeight:0,cut=freedom?freedom*player.cutWeight:0
+ const crouch=player.crouch+.075*brace+.048*stop+.018*Math.abs(cut)+.021*Math.abs(slide)+.014*Math.abs(shield),feint=p.lean||0,ends=p.d||(side?-1:1),sweep=(p.sweep||0)*ends
  // A dive: push off, stretch full length, land on the side, get up. A keeper already holding the ball gets up sooner.
  if(i<0&&Math.abs(p.dive)>.6&&!player.fly)player.fly={t:0,to:Math.sign(p.dive),way:Math.sign(p.dive)*ends}
  let fly=0,way=0,hop=0;if(player.fly){const f=player.fly;f.t+=time*(holding&&f.t>.5?1.5:1);way=f.way;const up=T.MathUtils.smoothstep(f.t,.02,.24),down=1-T.MathUtils.smoothstep(f.t,.68,1.2);fly=up*down;hop=f.t<.5?.24*Math.sin(Math.PI*Math.min(1,f.t/.5)):0;if(f.t>1.2)player.fly=null}
  player.lie=fly
  // He goes along his line, square to the pitch, whichever way he was looking.
  const off=ends*Math.PI/2-p.heading,face=p.heading+Math.atan2(Math.sin(off),Math.cos(off))*fly;root.rotation.y=face
- const gaitNow=stride(player,{speed,ahead,aside,step:Math.min(step,1),dt:time,run,hold:plant>.2?+(p.foot>0):-1,crouch,wide:crouch>.05?.19:.1,bank:player.leanZ,lean:player.leanX,heading:face,dx:p.vx/(speed||1),dz:p.vz/(speed||1),time:live.elapsed,sole:tread})
+ const gaitNow=stride(player,{speed,ahead,aside,step:Math.min(step,1),dt:time,run,hold:plant>.2?+(p.foot>0):-1,crouch,wide:(crouch>.05?.19:.1)+.018*mark+.025*Math.abs(shield)+.056*readyGK,bank:player.leanZ,lean:player.leanX,heading:face,dx:p.vx/(speed||1),dz:p.vz/(speed||1),time:live.elapsed,sole:tread})
  body.rotation.x-=.12*brace
  const {twist,load,turn}=gaitNow,breath=Math.sin(live.elapsed*2.2+j)
  if(fly){const roll=1.3*fly;body.rotation.x*=1-fly;body.rotation.z+=(way*roll-body.rotation.z)*fly;body.position.y+=(Math.max(.25,.95*Math.cos(roll))+hop-body.position.y)*fly}
@@ -141,10 +254,30 @@ function arena(field){
  torso.rotation.z=feint*.82+way*fly*.16-.05*gaitNow.moving*load-player.leanZ*.25
  torso.rotation.x=.04+.13*run+1.5*crouch+kick*(.16*(p.prep||0)-.2*Math.sin(Math.PI*followThrough)*(p.kick>0))+.008*breath+.42*player.air
  torso.rotation.y=feint*.78+(.12+.3*run)*gaitNow.moving*twist*ahead-.22*kick*p.foot*Math.cos(Math.PI*(p.prep||0))
+ if(modern&&i<0&&p.closing&&!holding&&!fly)torso.rotation.x+=.08*run
+ torso.rotation.y+=.21*cut+.34*shield-.13*slide
+ torso.rotation.z-=.09*cut+.095*slide-.075*shield
+ if(player.contact)player.contact.material.opacity=1-.74*Math.max(player.air,fly)
  const eye=p.look||v,look=Math.atan2(eye.x-p.x,eye.z-p.z)-root.rotation.y
  head.rotation.y=T.MathUtils.clamp(Math.atan2(Math.sin(look),Math.cos(look)),-1,1)*.78-torso.rotation.y*.6
+ if(enhanced){
+   const target=head.rotation.y
+   player.gaze=player.gaze==null?target:player.gaze+(target-player.gaze)*(1-Math.exp(-19*time))
+   head.rotation.y=player.gaze
+ }
  head.rotation.x=(carrier===p?.26:.04)-(torso.rotation.x+body.rotation.x)*.62
  player.solve(1)
+ const scaleBody=root.scale.x,localX=(v.x-spot.x)/scaleBody,localZ=(v.z-spot.z)/scaleBody
+ const touch=modern&&i>=0&&!live.show&&!fly&&!sweep&&!tread?
+   touchTarget(p,carrier===p,localX*cos-localZ*sin,v.y/scaleBody,localX*sin+localZ*cos,BALL_R*big/scaleBody,speed):null
+ // Absorb the touch through the upper body and counterbalance the moving leg.
+ if(touch){torso.rotation.x+=.065*touch.w;torso.rotation.y-=p.foot*.085*touch.w}
+ if(modern&&!live.show&&!fly&&!holding){
+   const recover=1-plant
+   head.rotation.x+=recover*(.018*breath+.025*load*run)
+   torso.rotation.z+=.022*recover*twist*run
+ }
+
  limbs.forEach(({leg,knee,foot,arm,elbow,sign},n)=>{
    if(fly){const lead=sign===-way,to=(o,k,v)=>o[k]+=(v-o[k])*fly;to(leg.rotation,'x',lead?-.75:.12);to(leg.rotation,'z',sign*(lead?-.16:.3));to(knee.rotation,'x',lead?1.15:.22);to(foot.rotation,'x',.5);to(foot.rotation,'z',0)}
    const sidestep=Math.max(0,sign*sweep);if(sidestep){leg.rotation.z+=sign*sidestep*.63;leg.rotation.x-=sidestep*.63;knee.rotation.x+=sidestep*.47}
@@ -156,18 +289,27 @@ function arena(field){
      // The swinging foot clears the turf: a little more knee whenever it would scrape.
      for(let n=0;n<18;n++){const a=body.rotation.x+leg.rotation.x,b=a+knee.rotation.x;if(body.position.y-.427*Math.cos(a)-.423*Math.cos(b)-.1*Math.max(0,Math.sin(b+foot.rotation.x))>.1)break;knee.rotation.x+=.1}
    }
+   if(touch&&sign===p.foot)player.contactLeg(limbs[n],touch)
    // Arms swing with the opposite leg: driven back with an open elbow, forward and across with a closed one.
    const with1=turn[1-n]*(gaitNow.moving)*Math.max(.35,Math.abs(ahead)),front=Math.max(0,with1)
    arm.rotation.x=.1-(.2+.55*run)*with1-crouch*2.4+sign*kick*.47
    arm.rotation.z=sign*(.13+.09*run+crouch*2.6+kick*.41+Math.abs(feint)*.73+Math.max(0,-sign*player.leanZ)*.9)
    {const wide=Math.max(brace,.34*player.tread);if(wide>.02){arm.rotation.z+=sign*.72*wide;arm.rotation.x+=.3*brace}}
    arm.rotation.y=-sign*(.34*run*front);elbow.rotation.x=-.2-.95*run-(.12+.5*run)*front-crouch*3.2-.35*brace;elbow.rotation.z=0
+   arm.rotation.z+=sign*(.26*stop+.3*Math.max(0,-sign*cut))
+   // Open the ball-side arm less and use the opposite arm for balance.
+   if(touch&&sign!==p.foot)arm.rotation.z+=sign*.21*touch.w
+   if(modern&&!fly&&!holding&&i>=0)elbow.rotation.x-=.18*run*run*(1-plant)*front
+   const outside=Math.max(0,-sign*shield)
+   arm.rotation.x+=.18*stop+.38*outside-.19*mark
+   arm.rotation.z+=sign*(.15*mark+.2*Math.max(0,sign*slide)-.32*Math.max(0,sign*shield))
+   elbow.rotation.x-=.42*outside+.24*mark
    if(fly&&!(holding&&player.fly?.t>.5)){const to=(o,k,v)=>o[k]+=(v-o[k])*fly;to(arm.rotation,'x',-2.7);to(arm.rotation,'z',sign*(sign===way?.05:.2));to(arm.rotation,'y',0);to(elbow.rotation,'x',-.2)}
    else if(holding){
      arm.rotation.x=-.57;arm.rotation.z=0;arm.rotation.y=-sign*.22;elbow.rotation.x=-1.28
    }else if(throwing){
      arm.rotation.x=-release*(sign===1?1.82:.68)
-   }else if(i<0&&!fly&&!p.out){arm.rotation.x-=.12;arm.rotation.z+=sign*.12}
+   }else if(i<0&&!fly&&!p.out){arm.rotation.x-=.12+.15*readyGK;arm.rotation.z+=sign*(.12+.29*readyGK);elbow.rotation.x-=.17*readyGK}
  })
  }
  // A ball smothered on the ground stays in the keeper's hands until he is up.
@@ -251,7 +393,17 @@ function arena(field){
  shadow.position.set(v.x,.012,v.z);shadow.scale.setScalar(1);shadow.scale.set(.15,.006,.13)
  // Broadcast camera: high on the halfway side, panning with play.
  const narrow=camera.aspect<1.25,x=T.MathUtils.clamp(follow.x,-15,15)
- if(cam===0){if(started){camera.position.set(x*.7,narrow?20:17,narrow?27:24);camera.lookAt(x*.8,0,follow.z*.16+(narrow?1.2:.8))}else{camera.position.set(0,narrow?40:25,narrow?46:29);camera.lookAt(0,0,1.2)}}
+ if(modern)broadcastFrame(frame,follow.x,follow.z,v.x-follow.x,v.z-follow.z,dt)
+ if(cam===0&&started&&modern){
+   const aim=T.MathUtils.clamp(follow.x+frame.x,-17,17),depth=follow.z+frame.z
+   // Leave room in front of the ball and keep the far post in view on cutbacks.
+   const threat=T.MathUtils.smoothstep(Math.abs(follow.x),9,17)*Math.sign(follow.x)
+   frame.attack+=(threat-frame.attack)*(1-Math.exp(-3.8*dt))
+   const edge=Math.abs(frame.attack),wide=edge*Math.abs(depth)/10
+   camera.position.set(aim*.74+frame.attack*.5,(narrow?20:17)-frame.zoom*1.3+wide*.85,(narrow?27:24)+depth*.14-frame.zoom*1.4+wide)
+   camera.lookAt(aim*.85+frame.attack*1.35,.32,depth*(.32-.12*edge)+(narrow?1.2:.8))
+ }
+ else if(cam===0){if(started){camera.position.set(x*.7,narrow?20:17,narrow?27:24);camera.lookAt(x*.8,0,follow.z*.16+(narrow?1.2:.8))}else{camera.position.set(0,narrow?40:25,narrow?46:29);camera.lookAt(0,0,1.2)}}
  else if(cam===1){camera.position.set(x*.9,8.6,follow.z*.5+13.5);camera.lookAt(x,.4,follow.z*.72)}
  else if(cam===2){camera.position.set(0,narrow?50:37,.1);camera.lookAt(0,0,0)}
  const line=live.subs&&(live.subs.some(v=>v.stage!=='done'))&&cam!==2?live.subs.filter(v=>v.s===live.subs[0].s):null
@@ -281,13 +433,18 @@ function arena(field){
  if(star){
    // Close-up on the scorer, wide enough for the team-mates around him.
    const fresh=!lens.on;lens.on=true
-   const zx=star.x*.93,zz=star.z+(narrow?8.4:7)
+   // A smooth sideline arc around the scorer, ending at eye level.
+   const phase=modern?T.MathUtils.smoothstep(party.t,0,3.6):0
+   const arc=(star.x>0?-1:1)*phase*.43
+   const radius=(narrow?8.4:7)-phase*.8
+   const zx=star.x*.93+Math.sin(arc)*radius,zz=star.z+Math.cos(arc)*radius
    if(fresh)lens.at.set(zx,2.7,zz),lens.to.set(star.x,1,star.z)
-   lens.at.lerp(goal3.set(zx,2.5,zz),1-Math.exp(-4*dt));lens.to.lerp(goal3.set(star.x,1.02,star.z),1-Math.exp(-7*dt))
+   lens.at.lerp(goal3.set(zx,2.5-.72*phase,zz),1-Math.exp(-4*dt));lens.to.lerp(goal3.set(star.x,1.02,star.z),1-Math.exp(-7*dt))
    camera.position.copy(lens.at);camera.lookAt(lens.to)
  }else lens.on=false
  if(!star&&cam!==2&&outcome&&['goal','high','wide'].includes(outcome.kind)&&live.elapsed-outcome.at<1.39){
-   camera.position.set(outcome.d*11.2,3.9,outcome.z>0?-5.6:5.6)
+   const push=modern?T.MathUtils.smoothstep(live.elapsed-outcome.at,0,1.39):0
+   camera.position.set(outcome.d*(11.2+push*1.15),3.9-.5*push,(outcome.z>0?-1:1)*(5.6-.35*push))
    camera.lookAt(outcome.d*20,.7,0)
  }
  // Penalties: one place to watch from, behind the man on the spot, from his walk to the keeper getting up. A step closer when it is over.
@@ -321,5 +478,5 @@ function arena(field){
  return {draw,set cam(v){cam=v;previous=0},get cam(){return cam},set routes(v){routes=v},set raise(v){raise=v},set aside(v){aside=v},
   set kits(v){kits[0]=v[0];kits[1]=v[1];venue.colours(kits[0].shirt,kits[1].bib||kits[1].shirt)},
   set ads(v){venue.hang(v)},set gate(v){venue.gate(...v)},get gate(){return venue.size},set thunder(fn){venue.thunder=fn},set place(v){venue.go(v)},get place(){return venue.place},get info(){return renderer.info.render},get memory(){return {...renderer.info.memory}},get parts(){return {camera,renderer,scene,players}},
-  set enabled(v){enabled=v;renderer.domElement.hidden=!v;players.forEach(p=>p.label.hidden=true);if(v)resize()}}
+  set enabled(v){if(modern)document.getElementById('renderOptions').hidden=!v;enabled=v;renderer.domElement.hidden=!v;players.forEach(p=>p.label.hidden=true);if(v)resize()}}
 }

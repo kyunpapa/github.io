@@ -74,6 +74,15 @@ function gait(T){
     // Pelvis turns and dips with the legs; the chest answers the other way in arena.js.
     const twist=(turn[0]-turn[1])/2,load=Math.cos(2*Math.PI*((f.cycle||0)-D/2))
     body.rotation.x=lean+.05*run;body.rotation.y=-(.07+.12*run)*moving*twist*ahead;body.rotation.z=bank+.045*moving*load
+    // Blend only the striking leg. The support leg keeps its world-space anchor.
+    f.contactLeg=(limb,target)=>{
+      const k=target.w
+      reach(body,limb,target.x,target.y,target.z,k)
+      const pitch=-body.rotation.x-limb.leg.rotation.x-limb.knee.rotation.x
+      limb.foot.rotation.x=mix(limb.foot.rotation.x,clamp(pitch,-.68,.92),k)
+      limb.foot.rotation.y=mix(limb.foot.rotation.y,limb.sign*target.open,k)
+      limb.foot.rotation.z=mix(limb.foot.rotation.z,-body.rotation.z,k)
+    }
     f.solve=k=>limbs.forEach((limb,n)=>{
       const [x,z,lift,pitch]=aim[n],up=Math.max(0,Math.sin(pitch))*.13
       reach(body,limb,x,ANKLE+lift+(feet[n].down?up:0),z+(feet[n].down?Math.max(0,1-Math.cos(pitch))*.1:0),k)

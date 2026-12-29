@@ -18,7 +18,33 @@ function buildVenue(scene,renderer,T,crisp){
   }
   // Turf is painted for 52 by 30 metres. A smaller court shows the middle of it, so the lines keep their true size.
   const trim=(map,w,h)=>{map.repeat.set(w/52,h/(1184/2048*52));map.offset.set((1-map.repeat.x)/2,(1-map.repeat.y)/2);return map}
-  const ground=(g,map,w,h,y,rough)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshLambertMaterial({map}));m.rotation.x=-Math.PI/2;m.position.y=y;m.receiveShadow=true;g.add(m);turfs.push(m.material);return m},turfs=[]
+  // Shared tileable bump maps; never consume the match or stadium random stream.
+  let rich=false
+  const floors=[],grainMaps={}
+  function grain(wood){
+    const key=wood?'wood':'grass'
+    if(grainMaps[key])return grainMaps[key]
+    let seed=401
+    const bytes=new Uint8Array(128*128*4)
+    for(let y=0;y<128;y++)for(let x=0;x<128;x++){
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0
+      const n=seed>>>24,i=(y*128+x)*4
+      bytes[i]=bytes[i+1]=bytes[i+2]=wood?125+28*Math.sin(y*Math.PI/4+.8*Math.sin(x*Math.PI/32))+n*.095:n
+      bytes[i+3]=255
+    }
+    const tex=new T.DataTexture(bytes,128,128)
+    tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(wood?8:19,wood?5:11)
+    tex.generateMipmaps=true;tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter;tex.needsUpdate=true
+    return grainMaps[key]=tex
+  }
+  function surface(f){
+    const wood=f.rough<.7
+    if(rich)f.pbr??=new T.MeshStandardMaterial({map:f.base.map,color:f.base.color,roughness:wood?.44:.94,bumpMap:grain(wood),bumpScale:wood?.008:.027})
+    const next=rich?f.pbr:f.base
+    next.color.copy(f.m.material.color);f.m.material=next;turfs[f.index]=next
+  }
+  function surfaceQuality(on){rich=on;floors.forEach(surface)}
+  const ground=(g,map,w,h,y,rough)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshLambertMaterial({map}));m.rotation.x=-Math.PI/2;m.position.y=y;m.receiveShadow=true;g.add(m);const f={m,base:m.material,rough,index:turfs.length};turfs.push(m.material);floors.push(f);if(rich)surface(f);return m},turfs=[]
 
   /* ---------- outdoor turf ---------- */
   // Worn artificial turf: no mowing stripes, a brighter grain and black rubber crumb. Used by both neighbourhood courts.
@@ -181,6 +207,19 @@ function buildVenue(scene,renderer,T,crisp){
   let boom=null;const still=matchMedia('(prefers-reduced-motion:reduce)').matches
   const hemi=new T.HemisphereLight(0xffffff,0x888888,1),sun=new T.DirectionalLight(0xffffff,2);scene.add(hemi,sun);sun.castShadow=true;sun.shadow.mapSize.set(crisp?2048:1536,crisp?2048:1536);sun.shadow.radius=crisp?4:3;sun.shadow.bias=-.0007;sun.shadow.normalBias=.03;Object.assign(sun.shadow.camera,{left:-25,right:25,top:17,bottom:-17,near:2,far:70})
   const dark=new T.Color(0x18211d),night3=new T.Color(0x070b14)
+  // A single light cookie across the pitch; feather each pool before the touchline.
+  const cookie=document.createElement('canvas');cookie.width=512;cookie.height=256
+  const paintLight=cookie.getContext('2d')
+  for(const x of [88,256,424])for(const y of [74,182]){
+    const beam=paintLight.createRadialGradient(x,y,2,x,y,112)
+    beam.addColorStop(0,'rgba(232,244,255,.90)');beam.addColorStop(.52,'rgba(216,235,255,.41)')
+    beam.addColorStop(1,'rgba(212,234,255,0)')
+    paintLight.fillStyle=beam;paintLight.fillRect(x-112,y-112,224,224)
+  }
+  const spill=new T.Mesh(new T.PlaneGeometry(44,23),new T.MeshBasicMaterial({
+    map:new T.CanvasTexture(cookie),transparent:true,blending:T.AdditiveBlending,depthWrite:false,opacity:.07
+  }))
+  spill.position.y=.010;spill.rotation.x=-Math.PI/2;spill.visible=false;scene.add(spill)
   let place='',tubes=0,air=null,bolt=0,next=0,snowy=null
   const fade=(a,b,d)=>paper(16,256,(c)=>{const q=c.createLinearGradient(0,0,0,256);q.addColorStop(0,a);q.addColorStop(.6,b);q.addColorStop(1,d);c.fillStyle=q;c.fillRect(0,0,16,256)}),airs={}
   const build={
@@ -233,7 +272,10 @@ function buildVenue(scene,renderer,T,crisp){
     if(level!==3&&grand&&!(typeof career!=='undefined'&&worldNow(career)))sink()
     if(level===3){cast=more;size=level;fans=n;mood=m;place='in';show();return}
     if(size===level&&fans===n&&mood.part===m.part&&mood.look===m.look)return;size=level;fans=n;mood=m;if(place)show()}
-  return {screen(v){if(size===3)grand.face(v)},nets,go,gate,haze,colours,hang,turn,get place(){return place},get size(){return [size,fans,mood]},score:near.score,set thunder(fn){boom=fn},tick(now,cheer){clock.value=now/1000;jump.value+=((cheer?1:.05)-jump.value)*.06;near.tick(now,cheer,!size);
+  return {surfaceQuality,screen(v){if(size===3)grand.face(v)},nets,go,gate,haze,colours,hang,turn,get place(){return place},get size(){return [size,fans,mood]},score:near.score,set thunder(fn){boom=fn},tick(now,cheer){
+    spill.visible=rich&&size!==3&&(place==='in'||!!air?.lamps)
+    if(spill.visible)spill.material.opacity=place==='in'?.048:air?.night?.085:.052
+    clock.value=now/1000;jump.value+=((cheer?1:.05)-jump.value)*.06;near.tick(now,cheer,!size);
     // One tube in the shed has been about to go for years.
     if(!size&&tubes){const f=now%23000;sun.intensity=tubes*(f<700&&Math.sin(now/19)*Math.sin(now/47)>.25?.72:1)}
     // One soft flash every ten to twenty seconds, never a flicker, and none at all for people who asked for less motion.

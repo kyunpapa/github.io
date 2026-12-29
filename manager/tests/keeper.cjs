@@ -14,17 +14,18 @@ for(let game=0;game<games;game++){
   let release=null,held=0
   for(let frame=0;frame<9600;frame++){
     if(frame===4800){sim.secondHalf();release=null;held=0}
-    const before=sim.owner
+    const before=sim.owner,hadBallInHands=before?.hands
     sim.step()
     const after=sim.owner
-    if(after?.i===-1){
+    if(after?.i===-1&&after.hands){
       if(after!==before)counts.claims++
       assert.equal(sim.mode,'GK 확보')
-      assert.ok(++held<=110,'Keeper failed to distribute')
+      // Goal kicks allow a seven-second retreat and an outlet check until eight seconds.
+      assert.ok(++held<=(sim.restartingKeeper?332:110),'Keeper failed to distribute')
       assert.equal(sim.ball.y,1.27)
       assert.ok(Math.hypot(sim.ball.x-after.x,sim.ball.z-after.z)<.6)
     }
-    if(before?.i===-1&&before!==after){
+    if(before?.i===-1&&hadBallInHands&&before!==after){
       assert.equal(after,null,'An opponent stripped the ball from the keeper')
       assert.ok(held>=40)
       held=0
