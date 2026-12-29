@@ -90,3 +90,9 @@ html:not(.full) #match .stage .transport #timeout{padding-inline:3px}
 @media(max-width:679px){html:not(.full):not(.vsOn) #match[data-tab=game] .moreCard :is(#shoutKey,#help2,a[href="#squad"]){display:none}}
 /* Keep the fitness gauge visible without extra text; preserve bench metrics. */
 html:not(.full) #match[data-tab=game] :is(#angleMenu,#turnKey){background:rgba(7,21,15,.30);backdrop-filter:none;-webkit-backdrop-filter:none;border:1px solid rgba(255,255,255,.18);text-shadow:0 1px 4px #0009}
+
+/* The mobile tactics tab uses its own chemistry switch below the formation.
+   The floating board chip belongs to the substitution pitch only. */
+@media (max-width:679px){
+ #match[data-tab=plan] #bondRow{display:none!important}
+}
