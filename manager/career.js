@@ -182,7 +182,7 @@ function officePage(box){
   if(playing)foot='<a class="primary" href="#match">경기로 돌아가기</a>'
   else if(at===0){const e=eventOf(c);foot='<div class="eventAsk" id="eventAsk"><h2>오늘의 일<small>하나를 고르면 훈련으로 넘어갑니다</small></h2>'+(e.text?'<p>'+esc(e.text)+'</p>':'')+(e.say||[]).map(([n,x])=>'<p class="askLine"><b>'+esc(n)+'</b>"'+esc(x)+'"</p>').join('')+'</div>'+e.choices.map((x,i)=>'<button class="second" data-answer="'+i+'">'+esc(x)+'</button>').join('')}
   else if(at===1){note=c.day.note;foot='<a class="second" href="#training" data-go="outing">활동하기</a><a class="primary" href="#training" data-go="drill">훈련 정하기</a>'}
-  else{note=c.day.trained;foot='<button class="second" id="quick">빠른 결과</button><button class="primary" id="direct">직접 지휘</button>'}
+  else{note=c.day.trained;foot='<button class="second withIcon" id="quick"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="full" d="M3.500 7v10l8-5zM12.500 7v10l8-5z"/></svg>빠른 결과</button><button class="primary withIcon" id="direct"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path class="full" d="M10 8.300v7.400l6-3.700z"/></svg>경기 입장</button>'}
   const todo=deskTodo(c,playing)
   box.innerHTML=pageTop('감독실')+'<p class="under">'+dayText(dateOf(c))+' '+hourText(hourOf(c))+', '+(onWorld(c)?worldWhere(c):LEAGUES[c.league]+' '+seasonName(c.season))+'</p>'
     +deskSteps(c,at,note)+deskMatch(c,{vs,h,a,rank,playing})+(playing?'':preNote(c))+deskTodoCard(c,todo,!playing&&at===0?'급한 일은 없습니다. 아래 "오늘의 일"만 정하면 됩니다.':!playing&&at===1?'급한 일은 없습니다. 오늘 훈련만 정하면 됩니다.':'')

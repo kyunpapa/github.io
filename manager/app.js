@@ -377,13 +377,17 @@ function renderNext(){
 }
 /* ---------- best change on offer ---------- */
 // What a player is worth right now: ability, today's condition and how much is left in the legs.
-const worth=p=>p.ca+9.5*CONDITIONS[p.cond].lift-(k?Math.max(0,70-p.energy)*.65:0)
+// Match sharpness, only for our own men in a career: the number is on the 100 scale of the squad page.
+const keenOf=p=>tie&&teams[0].includes(p)&&member(p.name)?Math.round(sharpOf(tie.c,p.name)):null
+const keenTag=p=>{const v=keenOf(p);return v===null?'':'<span class="keen '+(v>=80?'k3':v>=60?'k2':'k1')+'"><svg viewBox="0 0 12 16" aria-hidden="true"><path d="M7.2.8 1.2 9.200h3.9l-.7 6 6.400-8.600H6.700z"/></svg>'+v+'</span>'}
+const keenSay=p=>{const v=keenOf(p);return v===null?'':', 경기 감각 '+v}
+const worth=p=>p.ca+9.5*(CONDITIONS[p.cond].lift+(p.keen||0))-(k?Math.max(0,70-p.energy)*.65:0)
 function suggest(s){
   if(s&&aiCoral||k===TOTAL||replay!==null||vs&&s!==vs.side)return null
   const a=teams[s],roles=slots(s);let best=null
   for(let i=0;i<5;i++){
     const out=a[i]
-    if(out.cond>1&&!(k&&out.energy<58)||waiting.some(w=>w.out===out))continue
+    if(out.cond>1&&!(k&&out.energy<58)&&!(!k&&(keenOf(out)??99)<45)||waiting.some(w=>w.out===out))continue
     a.slice(5).forEach(inn=>{
       if(waiting.some(w=>w.inn===inn)||inn.cond<2||inn.card===2)return
       const gain=worth(inn)-worth(out)-(inn.pos===roles[i]?0:10)
@@ -412,8 +416,22 @@ function setTab(name,focus){
   $('tabs').style.setProperty('--i',['game','plan','subs','stats'].indexOf(name))
   renderThumb();if(phone.matches){toY(0)
     // All five starters clear of the bench, without having to scroll for it.
-    if(name==='subs'){bondBoard();const over=($('bondRow').hidden?$('board'):$('bondRow')).getBoundingClientRect().bottom+8-document.querySelector('#match .dock').getBoundingClientRect().top;if(over>0)toY(over)}}
+    const top=fitSubs();if(top)toY(Math.max(0,document.querySelector('#match .ground').getBoundingClientRect().top-top-6))}
 }
+// The pitch gets whatever the page has left between the score and the bench. While a man is chosen, the bench makes room for him, not the pitch: nothing moves under the finger.
+const subsY=y=>phone.matches?15+((y===53?47:y)-16)*.92:y
+function fitSubs(){
+  const m=$('match'),bench=$('bench'),on=phone.matches&&m.dataset.tab==='subs'&&!document.documentElement.classList.contains('full');if(!on){m.style.removeProperty('--bh');m.style.removeProperty('--dh');bench.style.maxHeight='';return}
+  const dock=m.querySelector('.dock'),slot=['pick','advice'].reduce((n,id)=>n+($(id).offsetHeight?$(id).offsetHeight+6:0),0),tip=!!suggest(desk),view=innerHeight,most=Math.max(view<620?128:182,Math.min(300,view-540)),y=bench.scrollTop
+  bench.style.maxHeight='none';const edge=dock.offsetHeight-bench.offsetHeight-slot,stay=m.querySelector('.stage'),top=(parseFloat(getComputedStyle(stay).top)||0)+stay.offsetHeight
+  let want=Math.min(most,bench.scrollHeight+2),less=tip?0:Math.min(slot,Math.max(0,want-112)),extra=tip?Math.max(slot,52):slot-less,room=view-top-edge-want-extra-36
+  // Short of room for five names with a line under each: the bench gives some of its own.
+  if(room<262){const give=Math.min(262-room,Math.max(0,want-less-128));want-=give;room+=give}
+  bench.style.maxHeight=Math.max(112,want-less)+'px';bench.scrollTop=y
+  m.style.setProperty('--bh',Math.round(Math.max(200,Math.min(460,room)))+'px');$('board').classList.toggle('snug',room<320);$('board').classList.toggle('tight',room<262);m.style.setProperty('--dh',dock.offsetHeight+'px')
+  bondBoard();return top
+}
+addEventListener('resize',()=>{if(sim)fitSubs()})
 // The floating bar works like a segmented control: tap a tab, or slide the pill along and let go.
 let slip=null
 document.addEventListener('pointerdown',e=>{const bar=e.target.closest?.('.pillbar');if(bar)slip={bar,x:e.clientX,on:false}})
@@ -604,30 +622,30 @@ function renderDesk(){
   const html=desk&&aiCoral?foeBrief():vs&&desk!==vs.side?vsFoe():orderPanel(planNow(desk),{can,names:a.slice(0,5),bonds:tie&&!desk&&!running&&k<TOTAL&&replay===null?tie.c:null,know:tie&&!desk?tie.c.know:null,power:{on:powers[desk],live:!!k&&k<TOTAL},coach:!!tie&&!desk&&can}),brief=$('brief')
   if(brief.dataset.now!==html){brief.dataset.now=html;brief.innerHTML=html}
   const board=$('board'),spots=SPOTS[f.name]
-  if(board.querySelectorAll('.token').length!==6)board.innerHTML=Array.from({length:5},(_,i)=>'<button class="token" data-i="'+i+'"><i></i><b></b><small></small><span class="cond">'+ARROW+'</span><em></em></button>').join('')+'<div class="token gk" style="left:50%;top:92%"><i>GK</i></div>'
+  if(board.querySelectorAll('.token').length!==6)board.innerHTML=Array.from({length:5},(_,i)=>'<button class="token" data-i="'+i+'"><i></i><b></b><small></small><span class="cond">'+ARROW+'</span><em></em><q></q></button>').join('')+'<div class="token gk" style="left:50%;top:92%"><i>GK</i></div>'
   board.querySelectorAll('button').forEach((el,i)=>{
     const p=a[i],off=p.pos!==f.roles[i]
-    el.style.left=spots[i][0]+'%';el.style.top=spots[i][1]+'%';el.disabled=!can;el.style.opacity=1
+    el.style.left=spots[i][0]+'%';el.style.top=subsY(spots[i][1])+'%';el.disabled=!can;el.style.opacity=1
     el.classList.toggle('off',off);el.setAttribute('aria-pressed',picked===i)
     el.setAttribute('aria-label',f.roles[i]+' 자리, '+p.name+', 체력 '+Math.round(p.energy)+'%, 컨디션 '+CONDITIONS[p.cond].name);el.children[3].dataset.cond=p.cond
-    el.children[0].textContent=p.no;el.children[1].textContent=p.name;{const v=sheetLevel(p.ca);if(el.dataset.ca!==v){el.dataset.ca=v;el.children[4].innerHTML=v}};el.classList.toggle('leaving',waiting.some(w=>w.out===p));el.dataset.card=p.card||'';el.classList.toggle('vacant',!!(k&&sim.benched(desk,i)))
+    el.children[0].textContent=p.no;el.children[1].textContent=p.name;{const v=sheetLevel(p.ca);if(el.dataset.ca!==v){el.dataset.ca=v;el.children[4].innerHTML=v}};{const v=keenTag(p);if(el.dataset.keen!==v){el.dataset.keen=v;el.children[5].innerHTML=v}};el.classList.toggle('leaving',waiting.some(w=>w.out===p));el.dataset.card=p.card||'';el.classList.toggle('vacant',!!(k&&sim.benched(desk,i)))
   })
   const need=picked!==null&&picked<5?f.roles[picked]:null
   // With a starter chosen, the men who fit his place come first. Otherwise the bench reads front to back.
-  const line=['공격','미드','수비'],good=p=>p.ca+9.5*CONDITIONS[p.cond].lift-Math.max(0,70-p.energy)*.65
-  $('bench').innerHTML=a.slice(5).map((p,n)=>[p,n]).sort(([p],[q])=>(need?(q.pos===need)-(p.pos===need):0)||line.indexOf(p.pos)-line.indexOf(q.pos)||good(q)-good(p)).map(([p,n])=>'<button class="sub'+(waiting.some(w=>w.inn===p)?' ready':p.pos===need?' fit':'')+'" data-i="'+(n+5)+'" aria-pressed="'+(picked===n+5)+'"'+(can&&p.card!==2?'':' disabled')+(p.card?' data-card="'+p.card+'"':'')+' aria-label="'+p.name+', '+p.pos+', 능력 '+(insider||draftPage?p.ca:'별 '+rating(p.ca)+'개')+', 컨디션 '+CONDITIONS[p.cond].name+'"><i>'+p.no+'</i><b>'+p.name+arrow(p)+'</b><em>'+sheetLevel(p.ca)+'</em><small>'+(p.card===2?'퇴장':waiting.some(w=>w.inn===p)?'투입 대기':posTag(p.pos))+'</small><u></u></button>').join('')
+  const line=['공격','미드','수비'],good=p=>p.ca+9.5*(CONDITIONS[p.cond].lift+(p.keen||0))-Math.max(0,70-p.energy)*.65
+  $('bench').innerHTML=a.slice(5).map((p,n)=>[p,n]).sort(([p],[q])=>(need?(q.pos===need)-(p.pos===need):0)||line.indexOf(p.pos)-line.indexOf(q.pos)||good(q)-good(p)).map(([p,n])=>'<button class="sub'+(waiting.some(w=>w.inn===p)?' ready':p.pos===need?' fit':'')+'" data-i="'+(n+5)+'" aria-pressed="'+(picked===n+5)+'"'+(can&&p.card!==2?'':' disabled')+(p.card?' data-card="'+p.card+'"':'')+' aria-label="'+p.name+', '+p.pos+', 능력 '+(insider||draftPage?p.ca:'별 '+rating(p.ca)+'개')+', 컨디션 '+CONDITIONS[p.cond].name+keenSay(p)+'"><i>'+p.no+'</i><b>'+p.name+arrow(p)+'</b><em>'+sheetLevel(p.ca)+'</em><small>'+(p.card===2?'퇴장':waiting.some(w=>w.inn===p)?'투입 대기':posTag(p.pos))+'</small><u></u>'+keenTag(p)+'</button>').join('')
   $('aiRow').hidden=desk===0;$('ai').checked=aiCoral
-  renderPick();renderShout();energy();bondBoard()
+  renderPick();renderShout();energy();bondBoard();fitSubs()
 }
 function renderPick(){
   const box=$('pick'),p=picked===null?null:teams[desk][picked]
   if(p){
     const best=ATTRIBUTES.filter(([key])=>key in p.at).sort((x,y)=>p.at[y[0]]-p.at[x[0]]).slice(0,3).map(x=>x[1]).join(', ')
-    box.innerHTML='<div><b>'+p.name+'</b> <small style="display:inline">'+(insider?'CA '+p.ca:stars(p.ca))+(k&&picked<5&&hasMark(p)?', 평점 '+matchMark(p).toFixed(1):'')+'</small><small class="state">'+arrow(p)+'컨디션 '+CONDITIONS[p.cond].name+(k&&picked<5?', 사기 '+moodName(p.mood):'')+'</small><small>'+best+'</small></div>'+(editable()?'<button data-card="'+p.name+'">지침</button>':'')+(editable()&&phone.matches?'':'<button class="quiet" data-profile="'+p.id+'">프로필</button>')+'<button data-cancel>취소</button>'
+    box.innerHTML='<div><b>'+p.name+'</b> <small style="display:inline">'+(insider?'CA '+p.ca:stars(p.ca))+(k&&picked<5&&hasMark(p)?', 평점 '+matchMark(p).toFixed(1):'')+'</small><small class="state">'+arrow(p)+'컨디션 '+CONDITIONS[p.cond].name+(k&&picked<5?', 사기 '+moodName(p.mood):'')+keenTag(p)+'</small><small>'+best+'</small></div>'+(editable()?'<button data-card="'+p.name+'">지침</button>':'')+(editable()&&phone.matches?'':'<button class="quiet" data-profile="'+p.id+'">프로필</button>')+'<button data-cancel>취소</button>'
   }else if(waiting.some(w=>w.s===desk)){
     box.innerHTML='<div><b>교체 대기</b><small>'+waiting.filter(w=>w.s===desk).map(w=>w.out.name+' → '+w.inn.name).join(', ')+'</small><small>공이 밖으로 나가면 교체합니다.</small></div>'+(desk&&aiCoral?'':'<button data-recall>취소</button>')
   }else if(lastSwap&&lastSwap.side===desk)box.innerHTML='<p style="color:var(--ink)">'+lastSwap.text+'</p><button data-undo>되돌리기</button>'
-  else box.innerHTML='<p>'+(k===TOTAL?'경기가 끝났습니다.':replay!==null?'다시보기가 끝나면 지휘할 수 있습니다.':desk&&aiCoral?'AI가 지휘하고 있습니다.':tired())+'</p>'
+  else box.innerHTML='<p'+(k<TOTAL&&replay===null&&!(desk&&aiCoral)?' class="tip"':'')+'>'+(k===TOTAL?'경기가 끝났습니다.':replay!==null?'다시보기가 끝나면 지휘할 수 있습니다.':desk&&aiCoral?'AI가 지휘하고 있습니다.':tired())+'</p>'
 }
 // Point out starters having a bad day, so the manager can weigh up a change.
 function tired(){
@@ -639,7 +657,7 @@ function energy(){
   $('board').querySelectorAll('button').forEach((el,i)=>{
     const p=a[i],r=p.react&&steps<p.react.until?p.react:null
     const gone=k?sim.benched(desk,i):null;const under=gone?gone.left<Infinity?mmss(Math.max(0,gone.left))+' 뒤 투입':'퇴장':r?r.word:waiting.some(w=>w.out===p)?'교체 대기':p.pos!==roles[i]?'원래 '+posTag(p.pos):posTag(roles[i]);if(el.children[2].dataset.now!==under){el.children[2].dataset.now=under;el.children[2].innerHTML=under}
-    el.setAttribute('aria-label',roles[i]+' 자리, '+p.name+', 능력 '+(insider||draftPage?p.ca:'별 '+rating(p.ca)+'개')+', 체력 '+Math.round(p.energy)+'%, 컨디션 '+CONDITIONS[p.cond].name)
+    el.setAttribute('aria-label',roles[i]+' 자리, '+p.name+', 능력 '+(insider||draftPage?p.ca:'별 '+rating(p.ca)+'개')+', 체력 '+Math.round(p.energy)+'%, 컨디션 '+CONDITIONS[p.cond].name+keenSay(p))
     el.classList.toggle('glad',!!r?.good);el.classList.toggle('hurt',!!r&&!r.good)
   })
   renderShout();renderEffect();renderNext();renderAdvice();renderThumb();drawCoach();drawQuick();drawRest();drawLegs()

@@ -55,11 +55,11 @@ function bondBoard(){
   const board=$('board'),row=$('bondRow'),on=!!tie&&!desk&&!running&&k<TOTAL&&replay===null&&!so,old=board.querySelector('svg.bonds')
   row.hidden=!on;if(!on){old?.remove();bondBoardAt='';return}
   const c=tie.c,w=board.clientWidth,h=board.clientHeight,f=FORMATIONS[planOf(0).shape],spots=SPOTS[f.name],els=[...board.querySelectorAll('button.token')];if(!w||!h||els.length<5)return
-  const pts=els.map((el,i)=>{const b=el.children[0];return {x:spots[i][0]/100*w,y:spots[i][1]/100*h-el.offsetHeight/2+b.offsetTop+b.offsetHeight/2,name:teams[0][i].name,pos:f.roles[i],r:b.offsetWidth/2,gone:!!(k&&sim.benched(0,i))}}).filter(p=>!p.gone)
+  const pts=els.map((el,i)=>{const b=el.children[0];return {x:spots[i][0]/100*w,y:subsY(spots[i][1])/100*h-el.offsetHeight/2+b.offsetTop+b.offsetHeight/2,name:teams[0][i].name,pos:f.roles[i],r:b.offsetWidth/2,gone:!!(k&&sim.benched(0,i))}}).filter(p=>!p.gone)
   const pick=picked!==null&&picked<5?teams[0][picked].name:null,now=[w,h,pick,...pts.map(p=>p.name+Math.round(p.x)+','+Math.round(p.y))].join()
   if(old&&bondBoardAt===now)return;bondBoardAt=now;old?.remove()
-  board.insertAdjacentHTML('afterbegin','<svg class="bonds" viewBox="0 0 '+w+' '+h+'" width="'+w+'" height="'+h+'">'+bondDraw(c,pts,pts[0].r+2,{w:46,a:pts[0].r,z:pts[0].r+36,W:w,H:h},pick)+'</svg>')
-  const html=bondRowHtml(c,pts);if(row.dataset.now!==html){row.dataset.now=html;row.innerHTML='<label class="switch bondRow">'+html+'</label>'}
+  board.insertAdjacentHTML('afterbegin','<svg class="bonds" viewBox="0 0 '+w+' '+h+'" width="'+w+'" height="'+h+'">'+bondDraw(c,pts,pts[0].r+2,{w:46,a:pts[0].r,z:pts[0].r+52,W:w,H:h},pick)+'</svg>')
+  if(!row.firstChild)row.innerHTML='<label class="bondChip"><input type="checkbox" role="switch" data-bonds aria-label="선수 케미 선 보기"><span aria-hidden="true">케미</span></label>';row.querySelector('input').checked=bondShown
 }
 if(typeof ResizeObserver==='function')new ResizeObserver(()=>{if(tie&&!running)bondBoard()}).observe($('board'))
 /* ---------- two of them, close up ---------- */

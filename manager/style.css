@@ -666,7 +666,7 @@ dialog#lineup{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;
   .sub>i{display:none}.sub b{grid-column:1/-1;gap:0;font-size:15px;justify-content:space-between}.sub b .cond{margin:0;width:17px;height:17px}
   .sub small{grid-area:2/1;font-size:13px}.sub em{grid-area:2/2;justify-self:end;font-size:13px;line-height:1.2}.sub u{grid-area:3/1/4/3;width:100%;height:3px}
   .sub.ready small{grid-column:1/-1;white-space:nowrap}.sub.ready em{display:none}.pick div{min-width:0}.pick .state{overflow:hidden;white-space:nowrap}
-  #match[data-tab=subs] #field{height:0;overflow:hidden}#match[data-tab=subs] .stage{padding-bottom:0}
+  #match[data-tab=subs] #field{height:0;overflow:hidden;transition:none}#match[data-tab=subs] .stage{padding-bottom:0}
   #match[data-tab=subs]{padding-bottom:calc(var(--bar) + 260px)}
 }
 
@@ -945,7 +945,14 @@ svg.bonds{position:absolute;inset:0;overflow:visible;pointer-events:none}
 .man2[data-who]{cursor:pointer}.man2.on circle{stroke:var(--act);stroke-width:3.2}
 .switch.bondRow{gap:10px;min-height:48px;margin:0 0 12px;padding:0 12px 0 14px;border:1.5px solid color-mix(in srgb,var(--act) 60%,transparent);border-radius:12px;font-size:14px}.switch.bondRow b{flex:none;display:inline;font-size:15px;font-weight:700}
 .switch.bondRow input{width:46px;height:28px}.switch.bondRow input::before{width:22px}.switch.bondRow input:checked::before{transform:translateX(18px)}
-#bondRow:not([hidden]){margin-top:10px}#bondRow .switch.bondRow{margin:0;color:#fff}
+/* On the board beside the match: a small switch in the corner of the pitch, so that it takes no room of its own. */
+.ground{position:relative}#bondRow{position:absolute;z-index:2;left:20px;bottom:22px}
+.bondChip{position:relative;display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 11px 0 10px;border-radius:99px;background:#101513d9;color:#fff;font-size:13px;font-weight:650;line-height:1;cursor:pointer}.bondChip::before{content:"";position:absolute;inset:-8px -8px -10px -14px}
+.bondChip input,.bondChip input:checked{appearance:none;flex:none;width:9px;height:9px;min-height:0;margin:0;padding:0;border:0;border-radius:50%;background:none;box-shadow:inset 0 0 0 1.5px #aeb8b3}.bondChip input:checked{background:var(--best,#36F58B);box-shadow:0 0 6px #36f58b90}.bondChip input::before{display:none}.bondChip:not(:has(:checked)){color:#c3ccc7}.bondChip:has(:focus-visible){outline:2px solid var(--act);outline-offset:2px}
+/* Match sharpness: the bolt and a number, green from 80, yellow from 60, red below, as on the squad page. */
+.keen{display:inline-flex;align-items:center;gap:3px;font:700 13px/1.25 var(--num);font-variant-numeric:tabular-nums;color:#54DB91}.keen.k2{color:#f0c264}.keen.k1{color:#ff8f86}.keen svg{width:8px;height:11px;fill:currentColor}
+.token q{display:none;quotes:none;grid-area:3/2}.token q:has(.keen){display:block}.token q .keen{padding:1px 7px 1px 5px;border-radius:99px;background:#101513d0}.token:has(.keen) small{grid-area:3/1/4/2;justify-self:end;align-self:center}
+.pick .state .keen{margin-left:4px}.sub .keen{grid-column:3;justify-self:end}
 .bondKey{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 11px;min-width:0}.bondKey i{display:inline-flex;align-items:center;gap:5px;font-style:normal;white-space:nowrap}.bondKey svg{width:22px;height:8px;overflow:visible}
 .bondKey path{fill:none;stroke:#54DB91;stroke-width:2;stroke-linecap:round}.bondKey .is-best path{stroke:#36F58B;stroke-width:4}.bondKey .is-used path{stroke:#E6C56A;stroke-dasharray:1 4.5}.bondKey .is-off path{stroke:#EF7373;stroke-dasharray:5 4}
 .bondKey{flex:1}.bondKey:is(.k2,.k3){flex-wrap:nowrap}.bondKey.k3{gap:8px;font-size:13px}.bondKey.k3 svg{width:18px}.bondKey.k4{display:grid;grid-template-columns:auto auto}
@@ -1024,3 +1031,23 @@ svg.bonds{position:absolute;inset:0;overflow:visible;pointer-events:none}
 #newsPop a{position:relative;z-index:1;display:flex;align-items:center;gap:12px;min-height:52px;padding:0 12px;border-radius:16px;color:inherit;font-size:16px;font-weight:600;text-decoration:none}#newsPop a+a::before{content:"";position:absolute;top:0;left:12px;right:12px;height:1px;background:#ffffff14}#newsPop a:active{background:#ffffff12}
 #newsPop .ico{flex:none;width:24px;height:24px;fill:none;stroke:#7fe3bd;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}#newsPop span{flex:1}#newsPop i{min-width:26px;height:24px;box-sizing:border-box;padding:0 8px;border-radius:12px;background:#7fe3bd;color:#06281a;font:700 13px/24px var(--num,var(--font));text-align:center}
 @media(prefers-reduced-motion:reduce){#newsPop{animation:none}}@media(max-width:350px){.ctabs.pillbar>*{font-size:12px}}
+.withIcon{display:inline-flex!important;align-items:center;justify-content:center;gap:7px}#career .foot #direct.withIcon{font-weight:700}.withIcon svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.withIcon .full{fill:currentColor;stroke-width:1.6}
+
+/* ---------- 교체 탭: the pitch first ---------- */
+@media(max-width:679px){
+  #match[data-tab=subs] #board{height:var(--bh,280px)}#match[data-tab=subs]{padding-bottom:calc(var(--dh,280px) + 12px)}
+  :root:not(.live):not(.over) #match[data-tab=subs] .now{display:none!important}
+  #match[data-tab=subs] .ground{padding:10px;border-radius:14px}#bondRow{left:16px;bottom:16px}
+  #match .pick:has(>.tip){display:none}#match .dock{padding-top:8px}#match #bench{margin-top:0}#match .dock :is(.pick,.advice){margin:0 0 6px}
+  #match .token i{width:40px;height:40px;font-size:16px}#match .token b{font-size:14px}#match .token{gap:0 4px}#match .token .cond{left:calc(50% + 9px)}
+  #match #board.snug .token i{width:33px;height:33px;font-size:15px}#match #board.snug .token :is(b,em){line-height:1.2}#match #board.snug .token .cond{left:calc(50% + 7px);top:-1px;width:18px;height:18px}#match #board.snug .keen{line-height:1.15}
+  #match #board.tight .token i{width:30px;height:30px;font-size:14px}#match #board.tight .token :is(b,em){font-size:13px;line-height:1.15}#match #board.tight .token .cond{left:calc(50% + 6px);top:-1px;width:16px;height:16px}#match #board.tight .keen{font-size:12px;line-height:1.1}
+  /* Where he stands says what he plays. Only a man out of his place carries his own. */
+  #match .token:has(.keen):not(.off,.leaving,.glad,.hurt,.vacant) small{display:none!important}#match .token:has(.keen):not(.off) q,#match .token:is(.leaving,.glad,.hurt,.vacant) q{grid-column:1/-1;justify-self:center}
+  #match .token:is(.leaving,.glad,.hurt,.vacant) q{display:none}#match .token:is(.leaving,.glad,.hurt,.vacant):has(.keen) small{grid-area:3/1/4/3;justify-self:center}
+  .sub:has(.keen){grid-template-columns:minmax(0,1fr) auto}.sub .keen{grid-area:3/2}.sub:has(.keen) u{grid-area:3/1;align-self:center;height:4px}.sub:has(.keen) em{justify-self:end}#match .token.off:has(.keen):not(.leaving,.glad,.hurt,.vacant) small{font-size:0}#match .token.off:has(.keen) small .posTag{font-size:12px;box-shadow:inset 0 0 0 1px currentColor}.sub.ready .keen{display:none}.sub.ready u{grid-area:3/1/4/3!important}
+  .sub small .posTag{padding:0 4px;font-size:12px}.sub em{font-size:12.5px;letter-spacing:-.02em}
+}
+@media(max-width:345px){.sub small .posTag{padding:0!important;background:none!important}}
+.qman .keen{gap:1px;font-size:12px;letter-spacing:-.03em}.qman .keen svg{flex:none;width:7px;height:10px}.qman:has(.keen) small{font-size:12px;letter-spacing:-.05em}.qman:has(.keen) .posTag{padding:0;margin:0;background:none!important}
+:is(.sub,.qman)[aria-pressed=true] .keen{color:inherit}
