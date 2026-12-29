@@ -1,0 +1,92 @@
+html[data-view=match]{--bg:#101615;--soft:#192520;--ink:#f4f7f5;--ink2:#afc0b8;--act:#64d5a4;--onAct:#06251a;--actText:#78dfb6;--line:#293932;--panel:#1b2924;--track:#30423a;--gold:#a2e8c9}
+#match{letter-spacing:-.025em}
+#match :is(.teams,.orderTabs,#categories){padding:4px;background:#1c2924;border-radius:14px;gap:4px}
+#match :is(.teams,.orderTabs,#categories) button{border:0;border-radius:10px;background:none;color:#b5c6bd;box-shadow:none;min-height:40px}
+#match :is(.teams,.orderTabs) [aria-selected=true],#match :is(.orderTabs,#categories) [aria-pressed=true]{color:#80e4b9;background:#30483e}
+#match .order{padding:14px 0;border-color:#2b3934}
+#match .order p span{line-height:1.55;color:#b7c9c0}
+#match .order button[aria-pressed=true]{background:#254637;color:#93edc4}
+#match #effect,#match #coachStrip,#match .pick:not(:empty),#match .advice{border-radius:14px}
+#match #categories{display:flex;margin:12px 0}
+#categories button{flex:1;font-size:13px;padding:4px}
+#stats[data-filter="1"] .versus:not([data-kind="1"]),#stats[data-filter="2"] .versus:not([data-kind="2"]),#stats[data-filter="3"] .versus:not([data-kind="3"]),#stats[data-filter="4"] .versus:not([data-kind="4"]){display:none}
+#match .versus{padding:10px 0;font-variant-numeric:tabular-nums}
+#match .legend{font-size:12px;color:#b6d1c5;line-height:20px;padding:0 0 5px;text-align:center}
+#angleMenu{display:none}
+#match #bench .sub u[data-fit]{display:flex;align-items:center;gap:4px;overflow:visible;background:none;height:16px}
+#match #bench .sub u[data-fit]:before{height:4px;flex:1;border-radius:5px;background:linear-gradient(to right,var(--c) var(--e),#ffffff28 var(--e))}
+#match #bench .sub u[data-fit]:after{content:attr(data-fit);font:700 11px/1 var(--num);color:var(--c)}
+#match #bench .sub{border-radius:12px}
+@media(max-width:679px){
+ html:not(.full):not(.vsOn) #match[data-tab=game] #angleMenu{display:block;position:absolute;z-index:5;left:12px;top:12px}
+ html:not(.full) #match[data-tab=game] :is(#turnKey,#angleMenu,#moreKey,.keys button){border-radius:13px;background:#07150fcc;backdrop-filter:blur(12px);color:white;font-size:13px;min-height:42px;border:1px solid #ffffff1a}
+ html:not(.full) #match #turnKey{top:12px;right:12px;bottom:auto}
+ html:not(.full) #match #moreKey{right:12px;bottom:12px}
+ html:not(.full) #match .keys{left:12px;bottom:12px;gap:5px}
+ html:not(.full) #match[data-tab=game] #field{height:min(96vw,46svh)}
+ #match .share{height:3px}
+ #match .now{font-size:13px;padding:10px 14px 4px}
+ #match #phase{color:var(--act)}
+ #match #log li{font-size:14px;line-height:1.55;padding:10px 0;border-color:var(--line)}
+ #match .top{background:#101615f7;backdrop-filter:blur(16px)}
+ #match #speedCycle{min-width:62px;background:#22352d;border-radius:12px;color:#e4f9ef}
+ #match #play{border-radius:12px}
+ #match .thumb button{border-radius:14px}
+ #match .tabs{background:#192520f5;border:1px solid #ffffff14}
+ #match #bench{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ #match #bench .sub{padding:7px 6px;min-height:72px}
+ #match .ground{border-radius:16px}
+ #match[data-tab=plan] .orderTabs{margin-bottom:12px}
+ #match .teams button{padding:5px 8px}
+ #match #board .token:has(.keen) q{display:block}
+}
+html:not(.full) #match[data-tab=game] #skip{right:68px}
+#match .teams [aria-selected=true]{box-shadow:inset 0 -2px #78dfb6!important}
+#match .teams{margin-bottom:9px}
+#match .orderTabs button[aria-pressed=true]{box-shadow:inset 0 0 0 1px #80e4b94d!important}
+@media(max-width:365px){#match #bench{grid-template-columns:repeat(2,minmax(0,1fr))}#match #speedCycle{min-width:48px}#match .score{gap:5px}#match .mid{min-width:86px}}
+
+.matchStrip,.planLink{display:none}
+@media(max-width:679px){
+ html:not(.full):not(.vsOn) #match[data-tab=game]{
+  --mast:clamp(100px,13svh,125px);
+  --pitchH:min(100vw,43svh);
+ }
+ html:not(.full):not(.vsOn) #match[data-tab=game]>.top{
+  display:grid;grid-template-columns:100%;grid-template-rows:1fr;gap:0;
+  height:calc(var(--mast) + var(--headLift));padding:var(--headLift) 12px 0;
+  background:linear-gradient(125deg,#192c25,#101b18 57%,#151e1d);
+ }
+ html:not(.full):not(.vsOn) #match[data-tab=game] .score{width:100%;grid-template-columns:minmax(0,1fr) clamp(94px,28vw,130px) minmax(0,1fr);gap:3px;justify-content:center}
+ html:not(.vsOn):not(.full) #match[data-tab=game] .score .side{flex-direction:column;justify-content:center;align-items:center;gap:5px;min-width:0;text-align:center}
+ html:not(.vsOn):not(.full) #match[data-tab=game] .score .side img{order:-1;width:clamp(38px,5.7svh,54px);height:clamp(38px,5.7svh,54px);box-shadow:0 3px 12px #0004}
+ html:not(.vsOn):not(.full) #match[data-tab=game] .score .side b{position:static;width:auto;height:auto;overflow:visible;clip-path:none;white-space:normal;overflow-wrap:anywhere;word-break:keep-all;font-size:clamp(14px,4.1vw,18px);line-height:1.15;letter-spacing:-.045em}
+ html:not(.vsOn):not(.full) #match[data-tab=game] .score .mid{min-width:0}
+ #match[data-tab=game] #score{font-size:clamp(31px,9.6vw,42px);gap:.18em;min-width:0;line-height:1.12;letter-spacing:-.04em}
+ #match[data-tab=game] #time{font-size:11px;font-weight:600;margin-top:6px;color:#8ce6bd}
+ html:not(.full):not(.vsOn) #match[data-tab=game] .stage{top:calc(var(--mast) + var(--headLift));padding:0}
+ html:not(.full):not(.vsOn) #match[data-tab=game] #field{height:var(--pitchH)}
+ html:not(.full):not(.vsOn) #match[data-tab=game] .stage .now{position:absolute;left:0;right:0;top:calc(var(--pitchH) - 64px);height:64px;margin:0;align-items:flex-end;pointer-events:none;background:linear-gradient(transparent,#05120ee8);padding:0 14px 12px;z-index:3;color:#fff}
+ html:not(.full) #match .stage .transport{gap:8px;padding:11px 14px;background:#101615}
+ #match .stage .transport button{flex:1;min-height:43px;min-width:0;border-radius:12px;font-size:14px;font-weight:700}
+ #match .stage .transport .planLink{display:block;background:#22352d;color:#c3efda}
+ html.over #match .stage .transport{display:none}
+ #match[data-tab=game] #log li{line-height:1.38}
+ #match[data-tab=game] #coachStrip{margin-top:0}
+}
+@media(max-width:679px) and (max-height:730px){
+ html:not(.full):not(.vsOn) #match[data-tab=game]{--pitchH:38svh;--mast:94px}
+ html:not(.vsOn):not(.full) #match[data-tab=game] .score .side img{width:35px;height:35px}
+}
+html:not(.full) #match .stage .transport #timeout{padding-inline:3px}
+#match .stage .transport #timeout{display:none}
+#match #moreKey[hidden]{display:none!important}
+#match .moreCard .keys{position:static;display:flex;margin:8px 0;gap:8px}
+#match .moreCard .keys button{display:flex;flex:1;width:auto;align-items:center;justify-content:center;gap:8px}
+#match .moreCard #soundKey:after{content:"소리 켜기"}
+#match .moreCard #soundKey[aria-pressed=true]:after{content:"소리 끄기"}
+#match .moreCard #tagKey:after{content:"이름표 켜기"}
+#match .moreCard #tagKey[aria-pressed=true]:after{content:"이름표 끄기"}
+@media(max-width:679px){html:not(.full):not(.vsOn) #match[data-tab=game] .moreCard :is(#shoutKey,#help2,a[href="#squad"]){display:none}}
+/* Keep the fitness gauge visible without extra text; preserve bench metrics. */
+html:not(.full) #match[data-tab=game] :is(#angleMenu,#turnKey){background:rgba(7,21,15,.30);backdrop-filter:none;-webkit-backdrop-filter:none;border:1px solid rgba(255,255,255,.18);text-shadow:0 1px 4px #0009}

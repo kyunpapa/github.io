@@ -26,7 +26,7 @@ const planOf=s=>s&&aiCoral&&foeBench?foeBench.plan:plans[s],slots=s=>FORMATIONS[
 const styleOf=s=>planOf(s).style,patternOf=s=>planOf(s).pattern,defenceOf=s=>planOf(s).defence||'man',ordersOn=s=>planOf(s).orders
 const planNow=s=>({...planOf(s),defence:defenceOf(s),orders:ordersOn(s)||{}}),giveCards=()=>teams.forEach((t,s)=>handDuties(vs?vs.plans[s]:planOf(s),t))
 const energyColor=e=>e<40?'#e5484d':e<65?'#e0a020':'var(--fill)'
-const tokenColor=e=>e<40?'#ff9b8f':e<65?'#f4d99f':'#fff'
+const tokenColor=e=>e<40?'#ff7979':e<65?'#f2ca66':'#64d5a4'
 const pct=x=>Math.round(x*100)+'%'
 const mmss=ticks=>{const s=Math.floor(ticks/8);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},gameClock=()=>clock2.at(k)
 const calm=matchMedia('(prefers-reduced-motion:reduce)')
@@ -212,7 +212,7 @@ function drawRest(){
   if(el.dataset.now!==html){el.dataset.now=html;el.innerHTML=html}
 }
 function drawLegs(){
-  const a=teams[desk],put=(el,p,color)=>{const e=legs(p);el.style.setProperty('--e',e+'%');el.style.setProperty('--c',color(e))}
+  const a=teams[desk],put=(el,p,color)=>{const e=legs(p);if(el.closest('#board,#bench')){const n=Math.round(e)+'%';if(el.dataset.fit!==n)el.dataset.fit=n}el.style.setProperty('--e',e+'%');el.style.setProperty('--c',color(e))}
   $('board').querySelectorAll('button i').forEach((el,i)=>put(el,a[i],tokenColor))
   $('bench').querySelectorAll('u').forEach(el=>{const p=a[+el.parentElement.dataset.i];if(p)put(el,p,energyColor)})
   if(half)$('restCard').querySelectorAll('li i').forEach((el,i)=>put(el,a[i],energyColor))
@@ -275,6 +275,7 @@ function tick(){
   if(paused()!==stopped)scoreboard()
   // The ball has crossed the touchline: anyone waiting may come on.
   if(waiting.length&&sim.touch&&!sim.subbing)bringOn()
+  else if(waiting.length&&!vs&&!sim.subbing&&!sim.party&&!sim.hurry&&!sim.whistle)rollingSubs()
   // After a goal everyone walks back for the kick-off, so changes happen on the way.
   if(stopped&&!sim.party&&!sim.hurry&&sim.mode==='킥오프')flushSubs()
   if(steps%2===0){
@@ -366,7 +367,7 @@ function scoreboard(){
   $('scorers').querySelectorAll('ul').forEach((ul,s)=>ul.innerHTML=goals.filter(g=>g.side===s).map(g=>'<li>'+g.name+' <small>'+g.at+'</small></li>').join(''))
   if(!k){$('stats').innerHTML='<p class="empty">킥오프하면 두 팀의 기록을 비교해서 보여줍니다.</p>';return}
   const rows=[['점유율',share,1-share,pct],['슈팅',a.shots,b.shots],['기대 득점',a.xg,b.xg,v=>v.toFixed(1)],['1대1 찬스',a.oneOnOnes,b.oneOnOnes],['패스 성공률',a.hits/(a.passes||1),b.hits/(b.passes||1),pct],['공 탈취',a.steals,b.steals],['슬라이딩 태클',a.tackles,b.tackles],['반칙',a.fouls,b.fouls],['경고',a.yellows,b.yellows],...(a.reds+b.reds?[['퇴장',a.reds,b.reds]]:[]),['슈팅 차단',a.blocks||0,b.blocks||0],['선방',a.saves,b.saves],['캐칭',a.catches,b.catches],['쳐내기',a.parries,b.parries],['돌파',a.beaten,b.beaten],['원투패스 성공',a.oneTwos,b.oneTwos],['발바닥 교차 성공',a.swaps,b.swaps],['피보 볼 수신',a.pivotReceptions,b.pivotReceptions],['피보 리턴 성공',a.pivotLinks,b.pivotLinks],['파라 연결',a.paraReceptions,b.paraReceptions],['컷백 연결',a.cutLinks,b.cutLinks],['파포스트 패스',a.posts,b.posts],['파포스트 마무리',a.taps,b.taps]]
-  $('stats').innerHTML=rows.map(([name,x,y,f=v=>v])=>{const m=Math.max(x,y)||1;return '<div class="versus"><b>'+f(k?x:0)+'</b><span>'+name+'</span><b>'+f(k?y:0)+'</b><div><i style="--w:'+(k?x/m*100:0)+'%"></i><i style="--w:'+(k?y/m*100:0)+'%"></i></div></div>'}).join('')
+  $('stats').innerHTML=rows.map(([name,x,y,f=v=>v])=>{const m=Math.max(x,y)||1;return '<div class="versus" data-kind="'+statKind(name)+'"><b>'+f(k?x:0)+'</b><span>'+name+'</span><b>'+f(k?y:0)+'</b><div><i style="--w:'+(k?x/m*100:0)+'%"></i><i style="--w:'+(k?y/m*100:0)+'%"></i></div></div>'}).join('')
 }
 
 // Who changes next. With nobody waiting, point at the most tired player of the team on the desk.
@@ -400,8 +401,8 @@ function suggest(s){
 }
 function takeAdvice(s=desk){
   const b=suggest(s);if(!b)return
-  if(k>0&&!resting())queueSub(s,b.out,b.inn)
-  else{const was=desk;desk=s;swap(teams[s].indexOf(b.out),teams[s].indexOf(b.inn));desk=was;picked=null;render()}
+  if(k>0&&!resting()&&(running||vs||sim.subbing))queueSub(s,b.out,b.inn)
+  else{const was=desk;desk=s;waiting=waiting.filter(w=>w.out!==b.out&&w.inn!==b.inn);swap(teams[s].indexOf(b.out),teams[s].indexOf(b.inn));desk=was;picked=null;render()}
 }
 const arrowName=p=>arrow(p)+p.name
 function renderAdvice(){
@@ -526,16 +527,18 @@ function choose(i){
   else{
     const lo=Math.min(picked,i),hi=Math.max(picked,i),a=teams[desk]
     // During play a substitute waits for the ball to go out. Two players on the pitch can trade places at once.
-    if(hi>4&&k>0&&!resting())queueSub(desk,a[lo],a[hi]);else swap(lo,hi)
+    if(hi>4&&k>0&&!resting()&&(running||vs||sim.subbing))queueSub(desk,a[lo],a[hi]);else {if(hi>4)waiting=waiting.filter(w=>w.out!==a[lo]&&w.inn!==a[hi]);swap(lo,hi)}
     picked=null
   }
   render()
 }
 function queueSub(s,out,inn){
+  if(!out||!inn||teams[s].indexOf(out)<0||teams[s].indexOf(out)>4||teams[s].indexOf(inn)<5||inn.card===2)return
   if(vsAsk('q',s,out.id,inn.id))return
+  if(sim.subbing&&sim.subs.some(v=>v.s===s&&(v.out===out||v.inn===inn)&&v.stage!=='done'))return
   // His place is empty while the side is a man short: whoever waits by the line can still be changed.
   if(sim.benched(s,teams[s].indexOf(out))){trade({s,out,inn});render();return}
-  waiting=waiting.filter(w=>w.out!==out&&w.inn!==inn);waiting.push({s,out,inn});lastSwap=null
+  waiting=waiting.filter(w=>w.out!==out&&w.inn!==inn);waiting.push({s,out,inn,at:sim.elapsed});lastSwap=null
   log(TEAM[s]+' 교체 준비, '+out.name+' → '+inn.name);render()
 }
 function recall(s=desk){
@@ -546,7 +549,7 @@ function trade(w){
   const a=teams[w.s],i=a.indexOf(w.out),j=a.indexOf(w.inn)
   waiting=waiting.filter(x=>x!==w)
   if(i<0||i>4||j<5)return
-  ;[a[i],a[j]]=[a[j],a[i]];giveCards();log(TEAM[w.s]+' 교체, '+w.out.name+' → '+w.inn.name);picked=null
+  ;[a[i],a[j]]=[a[j],a[i]];giveCards();log(TEAM[w.s]+' 교체, '+w.out.name+' → '+w.inn.name);if(desk===w.s&&(picked===i||picked===j))picked=null
 }
 // Three a side change at a time; the rest follow in the same stoppage.
 function bringOn(){
@@ -554,6 +557,20 @@ function bringOn(){
   if(now.length&&sim.substitute(now.map(w=>({s:w.s,i:teams[w.s].indexOf(w.out),inn:w.inn,swap:()=>{trade(w);render()}})))){
     lose(clock2.lost,'sub');if(clock2.part&&k>TOTAL*.85&&now.some(w=>sim.stats[w.s].goals>sim.stats[1-w.s].goals))lose(clock2.lost,'stall')
     scoreboard()
+  }
+}
+// A futsal rolling change can happen in play. Keep the outgoing player away from the ball,
+ // and let normal stoppages use the existing animated exchange. Multiplayer keeps its synced rules.
+function rollingSubs(){
+  const ball=sim.ball,f=sim.flight
+  if(!ball)return
+  for(const w of [...waiting]){
+    if(w.s&&aiCoral||sim.elapsed-(w.at??sim.elapsed)<2)continue
+    const i=teams[w.s].indexOf(w.out),j=teams[w.s].indexOf(w.inn)
+    if(i<0||i>4||j<5){waiting=waiting.filter(x=>x!==w);continue}
+    const p=sim.all.find(q=>q.s===w.s&&q.i===i)
+    if(!p||p.off||p===sim.owner||p===f?.by||p===f?.to||Math.hypot(p.x-ball.x,p.z-ball.z)<4)continue
+    trade(w);render()
   }
 }
 function flushSubs(){if(waiting.length){[...waiting].forEach(trade);render()}}
@@ -637,7 +654,8 @@ function renderDesk(){
   const need=picked!==null&&picked<5?f.roles[picked]:null
   // With a starter chosen, the men who fit his place come first. Otherwise the bench reads front to back.
   const line=['공격','미드','수비'],good=p=>p.ca+9.5*(CONDITIONS[p.cond].lift+(p.keen||0))-Math.max(0,70-p.energy)*.65
-  $('bench').innerHTML=a.slice(5).map((p,n)=>[p,n]).sort(([p],[q])=>(need?(q.pos===need)-(p.pos===need):0)||line.indexOf(p.pos)-line.indexOf(q.pos)||good(q)-good(p)).map(([p,n])=>'<button class="sub'+(waiting.some(w=>w.inn===p)?' ready':p.pos===need?' fit':'')+'" data-i="'+(n+5)+'" aria-pressed="'+(picked===n+5)+'"'+(can&&p.card!==2?'':' disabled')+(p.card?' data-card="'+p.card+'"':'')+' aria-label="'+p.name+', '+p.pos+', 능력 '+(insider||draftPage?p.ca:'별 '+rating(p.ca)+'개')+', 컨디션 '+CONDITIONS[p.cond].name+keenSay(p)+'"><i>'+p.no+'</i><b>'+p.name+arrow(p)+'</b><em>'+sheetLevel(p.ca)+'</em><small>'+(p.card===2?'퇴장':waiting.some(w=>w.inn===p)?'투입 대기':posTag(p.pos))+'</small><u></u>'+keenTag(p)+'</button>').join('')
+  const benchHtml=a.slice(5).map((p,n)=>[p,n]).sort(([p],[q])=>(need?(q.pos===need)-(p.pos===need):0)||line.indexOf(p.pos)-line.indexOf(q.pos)||good(q)-good(p)).map(([p,n])=>'<button class="sub'+(waiting.some(w=>w.inn===p)?' ready':p.pos===need?' fit':'')+'" data-i="'+(n+5)+'" aria-pressed="'+(picked===n+5)+'"'+(can&&p.card!==2?'':' disabled')+(p.card?' data-card="'+p.card+'"':'')+' aria-label="'+p.name+', '+p.pos+', 능력 '+(insider||draftPage?p.ca:'별 '+rating(p.ca)+'개')+', 컨디션 '+CONDITIONS[p.cond].name+keenSay(p)+'"><i>'+p.no+'</i><b>'+p.name+arrow(p)+'</b><em>'+sheetLevel(p.ca)+'</em><small>'+(p.card===2?'퇴장':waiting.some(w=>w.inn===p)?'투입 대기':posTag(p.pos))+'</small><u></u>'+keenTag(p)+'</button>').join('')
+  if($('bench').dataset.now!==benchHtml){$('bench').dataset.now=benchHtml;$('bench').innerHTML=benchHtml}
   $('aiRow').hidden=desk===0;$('ai').checked=aiCoral
   renderPick();renderShout();energy();bondBoard();fitSubs()
 }
@@ -647,7 +665,7 @@ function renderPick(){
     const best=ATTRIBUTES.filter(([key])=>key in p.at).sort((x,y)=>p.at[y[0]]-p.at[x[0]]).slice(0,3).map(x=>x[1]).join(', ')
     box.innerHTML='<div><b>'+p.name+'</b> <small style="display:inline">'+(insider?'CA '+p.ca:stars(p.ca))+(k&&picked<5&&hasMark(p)?', 평점 '+matchMark(p).toFixed(1):'')+'</small><small class="state">'+arrow(p)+'컨디션 '+CONDITIONS[p.cond].name+(k&&picked<5?', 사기 '+moodName(p.mood):'')+keenTag(p)+'</small><small>'+best+'</small></div>'+(editable()?'<button data-card="'+p.name+'">지침</button>':'')+(editable()&&phone.matches?'':'<button class="quiet" data-profile="'+p.id+'">프로필</button>')+'<button data-cancel>취소</button>'
   }else if(waiting.some(w=>w.s===desk)){
-    box.innerHTML='<div><b>교체 대기</b><small>'+waiting.filter(w=>w.s===desk).map(w=>w.out.name+' → '+w.inn.name).join(', ')+'</small><small>공이 밖으로 나가면 교체합니다.</small></div>'+(desk&&aiCoral?'':'<button data-recall>취소</button>')
+    box.innerHTML='<div><b>교체 대기</b><small>'+waiting.filter(w=>w.s===desk).map(w=>w.out.name+' → '+w.inn.name).join(', ')+'</small><small>'+ (vs?'공이 밖으로 나가면 교체합니다.':'공에서 떨어지거나 공이 밖으로 나가면 교체합니다.')+'</small></div>'+(desk&&aiCoral?'':'<button data-recall>취소</button>')
   }else if(lastSwap&&lastSwap.side===desk)box.innerHTML='<p style="color:var(--ink)">'+lastSwap.text+'</p><button data-undo>되돌리기</button>'
   else box.innerHTML='<p'+(k<TOTAL&&replay===null&&!(desk&&aiCoral)?' class="tip"':'')+'>'+(k===TOTAL?'경기가 끝났습니다.':replay!==null?'다시보기가 끝나면 지휘할 수 있습니다.':desk&&aiCoral?'AI가 지휘하고 있습니다.':tired())+'</p>'
 }

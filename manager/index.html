@@ -28,6 +28,7 @@
 <meta name="apple-mobile-web-app-title" content="할라피뇨FM">
 <link rel="stylesheet" href="style.css?v=v3-41">
 <link rel="stylesheet" href="skin.css?v=v3-41">
+<link rel="stylesheet" href="match-ui.css?v=v4-0-1-matchui">
 </head>
 <body>
 <i class="edge" aria-hidden="true"></i>
@@ -79,7 +80,7 @@
     <div class="scorers" id="scorers" hidden><ul></ul><ul></ul></div>
     <div class="stage">
     <div id="field">
-      <p id="loading">경기장을 준비하고 있습니다.</p>
+      <button id="angleMenu" type="button" aria-label="중계 및 경기 설정">중계 · 설정 ⌄</button><p id="loading">경기장을 준비하고 있습니다.</p>
       <canvas id="flat" hidden></canvas>
       <p id="flash" role="status" hidden></p>
       <div class="keys"><button id="soundKey" type="button"></button><button id="tagKey" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v9h-6l-2 3-2-3H4z"/><path d="M8 10.5h8"/><path class="cut" d="M4 20 20 4"/></svg></button></div><button id="moreKey" type="button" aria-label="경기 옵션" aria-expanded="false" aria-controls="more"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg></button><button id="turnKey" type="button" aria-label="가로 전체화면으로 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="18" height="11" rx="2.5"/><path d="M9 5.5a5 5 0 0 1 7-1.8M16.5 1v3h-3"/></svg></button><p id="soundNote" role="status" hidden></p>
@@ -169,7 +170,7 @@
       <div class="dock">
         <div class="pick" id="pick" aria-live="polite"></div>
         <button class="advice" id="advice" hidden></button>
-        <h2 id="benchTitle">교체 명단</h2>
+        <div class="legend">체력 링　·　⚡ 경기 감각　·　↗ 컨디션</div><h2 id="benchTitle">교체 명단</h2>
         <div id="bench"></div>
       </div>
       <div id="shoutHome">
@@ -187,7 +188,7 @@
   </aside>
 
   <section class="info">
-    <div class="numbers"><h2>경기 기록</h2><div id="stats"></div></div>
+    <div class="numbers"><h2>경기 기록</h2><nav id="categories" aria-label="기록 분류"></nav><div id="stats"></div></div>
     <div class="feed">
       <section id="restCard" aria-label="하프타임 체력 회복" hidden></section>
       <div id="coachStrip" hidden>
@@ -371,7 +372,7 @@
 <script src="tactics.js?v=v3-41"></script>
 <script src="dugout.js?v=v3-41"></script><script src="added.js?v=v3-41"></script>
 <script src="orders.js?v=v3-41"></script>
-<script src="det.js?v=v3-41"></script><script src="versus.js?v=v3-41"></script><script src="wire.js?v=v3-41"></script><script src="app.js?v=v4-0-1-default125"></script>
+<script src="det.js?v=v3-41"></script><script src="versus.js?v=v3-41"></script><script src="wire.js?v=v3-41"></script><script src="app.js?v=v4-0-1-matchui"></script>
 <script src="lineup.js?v=v3-41"></script>
 <script src="views.js?v=v3-41"></script>
 <script src="boss.js?v=v3-41"></script>
@@ -406,9 +407,9 @@
 <script src="huddlebook.js?v=v3-41"></script>
 <script src="huddle.js?v=v3-41"></script>
 <script src="huddleview.js?v=v3-41"></script>
-<script src="home.js?v=v3-41"></script><script src="gmnote.js?v=v4-0-1"></script><script src="versusview.js?v=v4-0-1-default125"></script><script src="vschat.js?v=v3-41"></script>
+<script src="home.js?v=v3-41"></script><script src="gmnote.js?v=v4-0-1-matchui"></script><script src="versusview.js?v=v4-0-1-default125"></script><script src="vschat.js?v=v3-41"></script>
 <script src="three.min.js"></script>
-<script src="quick.js?v=v3-41"></script>
+<script src="quick.js?v=v4-0-1-matchui"></script>
 <script src="body.js?v=v3-41"></script>
 <script src="figure.js?v=v4-0-1"></script>
 <script src="gait.js?v=v4-0-1"></script>
@@ -417,6 +418,6 @@
 <script src="venue.js?v=v4-0-1"></script>
 <script src="arena.js?v=v4-0-1"></script>
 <script src="install.js?v=v3-41"></script>
-<script>boot()</script>
+<script src="match-ui.js?v=v4-0-1-matchui"></script>
 </body>
 </html>

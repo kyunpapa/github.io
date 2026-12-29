@@ -25,7 +25,7 @@ function quickHtml(){
   }
   // Out on the left, in on the right. Nothing moves between the two taps; whoever suits the place lights up.
   const mine=waiting.filter(w=>w.s===desk),tip=!mine.length&&picked===null?suggest(desk):null,need=picked!==null&&picked<5?roles[picked]:null,order=['공격','미드','수비']
-  const strip=picked!==null?'<p><b>'+a[picked].name+'</b> 대신 들어갈 선수를 고르세요.</p>':mine.length?'<p><small>공이 나가면 교체</small><b>'+mine.map(w=>w.out.name+' → '+w.inn.name).join(', ')+'</b></p><button data-qrecall>취소</button>':tip?'<p><small>추천 교체</small><b>'+tip.out.name+' → '+tip.inn.name+'</b></p><button data-qtake>바로 교체</button>':'<p>나갈 선수를 먼저 고르세요.</p>'
+  const strip=picked!==null?'<p><b>'+a[picked].name+'</b> 대신 들어갈 선수를 고르세요.</p>':mine.length?'<p><small>교체 대기</small><b>'+mine.map(w=>w.out.name+' → '+w.inn.name).join(', ')+'</b></p><button data-qrecall>취소</button>':tip?'<p><small>추천 교체</small><b>'+tip.out.name+' → '+tip.inn.name+'</b></p><button data-qtake>바로 교체</button>':'<p>나갈 선수를 먼저 고르세요.</p>'
   const man=(p,i,cls)=>{const out=i<5&&waiting.some(w=>w.out===p)||i>4&&waiting.some(w=>w.inn===p);return '<button class="qman'+cls+(out?' due':'')+(need&&p.pos===need&&i>4?' fit':'')+'" data-qman="'+i+'" aria-pressed="'+(picked===i)+'"'+(can&&p.card!==2&&!(i<5&&k&&sim.benched(desk,i)?.left===Infinity)?'':' disabled')+'><span><b>'+p.name+'</b>'+arrow(p)+'</span><span>'+posTag(i<5?roles[i]:p.pos)+keenTag(p)+'<small>'+sheetLevel(p.ca)+'</small></span>'+quickLeg(p)+'</button>'}
   return head+'<div class="quickStrip'+(picked!==null?' choosing':'')+'">'+strip+'</div><div class="quickMen"><div class="on" role="group" aria-label="뛰는 선수">'+a.slice(0,5).map((p,i)=>man(p,i,'')).join('')+'</div><div class="off" role="group" aria-label="벤치">'+a.slice(5).map((p,n)=>[p,n+5]).sort(([p],[q])=>order.indexOf(p.pos)-order.indexOf(q.pos)||q.ca-p.ca).map(([p,i])=>man(p,i,'')).join('')+'</div></div>'
 }
@@ -49,7 +49,7 @@ $('sidePanel').onclick=e=>{
   else if('qrecall' in d)recall()
   else if(d.qman){
     const i=+d.qman,was=picked;choose(i)
-    if(was!==null&&was!==i&&picked===null)quickSay(k&&!resting()&&(was>4||i>4)?'공이 나가면 바로 교체합니다.':was>4||i>4?'교체했습니다.':'자리를 바꿨습니다.')
+    if(was!==null&&was!==i&&picked===null)quickSay(k&&!resting()&&(running||vs||sim.subbing)&&(was>4||i>4)?(vs?'공이 나가면 바로 교체합니다.':'안전한 순간에 교체합니다.'):was>4||i>4?'교체했습니다.':'자리를 바꿨습니다.')
   }
 }
 $('quickKeys').onclick=e=>{const b=e.target.closest('button');if(b)openQuick(b.dataset.quick==='subs'?'subs':quickOrders)}
