@@ -77,7 +77,7 @@ function vsLobby(top){
     +card('코드로 들어가기','<div class="vsCodeRow"><input id="vsCode" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="방 코드 4자리" aria-label="방 코드"><button class="second" id="vsJoin"'+(ok?'':' disabled')+'>들어가기</button></div>')
     +'<div class="foot"><button class="primary" id="vsMake"'+(ok?'':' disabled')+'>방 만들기</button></div>'
 }
-const VS_SET=[['len','경기 시간',[[5,'전후반 5분'],[10,'10분'],[15,'15분']]],['pace','속도',[[1,'1×'],[1.5,'1.5×'],[2,'2×']]],['pick','팀 나누기',[['turn','번갈아 뽑기'],['auto','자동 배분']]],['place','경기장',[['out','야외'],['in','실내']]]]
+const VS_SET=[['len','경기 시간',[[5,'전후반 5분'],[10,'10분'],[15,'15분']]],['pace','속도',[[1,'1×'],[1.25,'1.25×'],[1.5,'1.5×'],[2,'2×']]],['pick','팀 나누기',[['turn','번갈아 뽑기'],['auto','자동 배분']]],['place','경기장',[['out','야외'],['in','실내']]]]
 const vsRealTime=s=>{const m=Math.round(2*s.len*TICKS*.025/s.pace*1.35/60);return '실제로는 약 '+Math.max(1,m)+'분 걸립니다.'}
 const vsSeat=(name,role,on)=>'<div class="vsSeat'+(on?'':' empty')+'"><img src="'+(role?'red.svg':'green.svg')+'" alt="" width="44" height="44"><b>'+(on?esc(name):'기다리는 중')+'</b><small>'+(role?'레드':'그린')+'</small></div>'
 function vsRoomHtml(top){
@@ -120,7 +120,7 @@ function vsBegin(got){
   vsKeep??={teams,plans:plans.map(vsPlain),aiCoral,half:halfMinutes,venue,speed,sky:skyNow,cam:null}
   vs={side,step:newStep(side),seed:h.seed,fate:sameDice(h.seed+'fate'),plans:[0,1].map(()=>vsPack({shape:0,style:0,pattern:'auto',defence:'man'})),sent:null,want:null,outs:[0,0],rest:'',locked:false,until:0,doing:false,tried:0,stall:0,names}
   running=false;k=0;steps=0;desk=side;aiCoral=false;halfMinutes=Math.max(3,Math.min(30,+set.len||10));plans.forEach((p,s)=>Object.assign(p,{shape:0,style:0,pattern:'auto',defence:'man',orders:{},men:{},posts:{}}))
-  if(PARTS[set.sky?.part]&&SKIES[set.sky?.look])skyNow=set.sky;setVenue(set.place,false);setSpeed([1,1.5,2].includes(set.pace)?set.pace:1,false);if(stage)stage.gate=[0,3,casualMood()]
+  if(PARTS[set.sky?.part]&&SKIES[set.sky?.look])skyNow=set.sky;setVenue(set.place,false);setSpeed([1,1.25,1.5,2].includes(set.pace)?set.pace:1,false);if(stage)stage.gate=[0,3,casualMood()]
   const five=(ids,s)=>orderTeam(ids.map(id=>PLAYERS.find(p=>p.id===id)),s);teams=got.map(five)
   vsDress(names.map(n=>n+' 팀'),names);document.documentElement.classList.add('vsOn');start();sim.vs=1;vs.step.t=steps;vsHalt('kick');location.hash='match';setTab('subs');render();vsTell()
 }

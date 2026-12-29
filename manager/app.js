@@ -982,7 +982,7 @@ $('hudPlay').onclick=toggle
 $('hudShout').onclick=()=>{closeQuick();$('yell').hidden?openShout():closeYell()}
 $('yellClose').onclick=closeYell
 $('field').addEventListener('click',e=>{if(e.target.tagName==='CANVAS')closeYell()})
-$('hudSpeed').onclick=$('speedCycle').onclick=()=>{const all=[1,1.5,2,5];setSpeed(all[(all.indexOf(speed)+1)%all.length])}
+$('hudSpeed').onclick=$('speedCycle').onclick=()=>{const all=[1,1.25,1.5,2,5];setSpeed(all[(all.indexOf(speed)+1)%all.length])}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&running&&!vs)pause()})
 document.addEventListener('keydown',e=>{
   if(e.code!=='Space'||view!=='match'||document.querySelector('dialog[open]')||e.target.closest('button,input,select,a,[role=spinbutton]'))return
@@ -999,6 +999,6 @@ function boot(){
   try{const saved=+localStorage.getItem('jfc-half');if(saved>=3)setLength(saved,false)}catch{}
   {let t='on';try{t=localStorage.getItem('jfc-tags')||t}catch{}setTags(t!=='off',false)}
   // The pace he likes stays with him, from match to match and after closing the game.
-  try{const v=+localStorage.getItem('jfc-speed');if([1,1.5,2,5].includes(v))setSpeed(v,false)}catch{}
+  try{const v=+localStorage.getItem('jfc-speed');if([1,1.25,1.5,2,5].includes(v))setSpeed(v,false)}catch{}
   renderSound();draft(false);route();setFull(sideways.matches);requestAnimationFrame(loop);starNotice()
 }
