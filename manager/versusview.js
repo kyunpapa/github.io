@@ -16,7 +16,7 @@ const vsTell=()=>{if(!vsR)return;const {line,me}=vsR;line.set({v:VS_BUILD,id:me.
 async function vsEnter(role,code){
   const n=vsName();if(!n){vsSay='감독 이름을 먼저 적어 주세요.';return vsRedraw()}
   const w=vsWire;if(!w)return;let line;try{line=await w.join(code)}catch(e){vsSay='방에 들어가지 못했습니다. 잠시 뒤에 다시 눌러 주세요.';return vsRedraw()}
-  vsSay='';vsR={line,code,at:Date.now(),mate:null,heard:0,me:{id:vsCode()+vsCode(),role,n,gm:0,pk:[],...(role==='h'?{st:'wait',set:{len:10,pace:1.5,pick:'turn',place:'out'}}:{})}}
+  vsSay='';vsR={line,code,at:Date.now(),mate:null,heard:0,me:{id:vsCode()+vsCode(),role,n,gm:0,pk:[],...(role==='h'?{st:'wait',set:{len:10,pace:1.25,pick:'turn',place:'out'}}:{})}}
   line.hear(vsHear,()=>{vsSay='방 연결이 끊겼습니다.';vsQuit()});vsTell();vsOpen();vsRedraw()
 }
 // Everybody in the hall sees which rooms are waiting for somebody.

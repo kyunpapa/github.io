@@ -13,7 +13,7 @@ const PATTERNS=[['auto','자유','상황에 맞게 선수들이 고릅니다.'],
 const DEFENCES=[['man','대인','한 명씩 맡아 끝까지 따라붙습니다.'],['zone','지역','자기 구역을 지키며 들어온 선수를 맡습니다. 체력을 아끼지만 먼 거리 슛을 내줍니다.'],['mix','혼합','공 근처는 대인, 반대편은 지역으로 섭니다.']]
 const plans=[0,1].map(()=>({shape:0,style:0,pattern:'auto',defence:'man',orders:{},men:{},posts:{}}))
 let teams=[[],[]],sim,stage=null,desk=0,picked=null,lastSwap=null,aiCoral=false,foeBench=null
-let k=0,half=false,running=false,speed=1.5,carry=0,clockAt=0,replay=null,reel=[],frames=[],before=null
+let k=0,half=false,running=false,speed=1.25,carry=0,clockAt=0,replay=null,reel=[],frames=[],before=null
 let goals=[],armed=0
 let waiting=[],shoutAt=[-99999,-99999],said=[null,null]
 const ARROW='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13.4V3M3.4 7.4 8 2.8l4.6 4.6"/></svg>'
