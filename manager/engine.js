@@ -591,7 +591,7 @@ function matchEngine(teams,slots,tactic,emit,random=globalThis.Math.random,patte
  const kickedBack=(p,f)=>!!f&&p.i<0&&(f.back&&f.by===p||f.by.s===p.s&&f.by!==p&&(!f.second||f.played)&&!f.head&&f.kind!=='shot')
  let sideIn=null
  function take(p,why){
- sideIn=null
+ restartMark=null;sideIn=null
  resetTrick();alreadyTried=false;p.run=null;p.next=0
  p.kick=p.prep=0
  if(attack!==p.s||why==='start'){turn=clock;chain=0;assist=null;react()}
@@ -658,13 +658,13 @@ function matchEngine(teams,slots,tactic,emit,random=globalThis.Math.random,patte
  const i=p.i
  p.x=p.d*[-18.65,-12,-12,-6,-6,p.s===s?-.52:-3.4][i+1]
  p.z=[0,-5,5,-6,6,0][i+1];p.heading=p.d*Math.PI/2;p.vx=p.vz=p.ax=p.az=p.kick=p.prep=p.beat=p.dive=0
- p.goal=p.run=null;p.next=0;p.spot=i;p.still=true
+ p.goal=p.run=null;p.next=0;p.spot=i;p.still=true;p.restartExit=false
  })
  if(scene?.hurry)scene.p.hands=false
  scene=null;free=false;marks[0]=marks[1]=null
- delay=0;restart=null;hold=null;{const p=group[s][5].off?men(s).at(-1):group[s][5];if(p.i<4){p.x=-.52*p.d;p.z=0}take(p,'start')};free=opening=true;Object.assign(ball,{x:0,z:0,y:GROUND})
+ delay=0;restart=null;hold=null;{const p=group[s][5].off?men(s).at(-1):group[s][5];if(p.i<4){p.x=-.52*p.d;p.z=0}take(p,'start');placeRestart(p,{x:0,z:0},'kickoff')};free=opening=true
  }
- function stop(time,fn,label){clearPlay();resetTrick();delay=time;restart=fn;owner=null;flight=null;mode=label}
+ function stop(time,fn,label){clearPlay();resetTrick();restartMark=null;delay=time;restart=fn;owner=null;flight=null;mode=label}
  function lane(a,b,p){
  const x=b.x-a.x,z=b.z-a.z,t=clamp(((p.x-a.x)*x+(p.z-a.z)*z)/(x*x+z*z+.01),0,1)
  return Math.hypot(p.x-a.x-t*x,p.z-a.z-t*z)
@@ -676,10 +676,26 @@ function matchEngine(teams,slots,tactic,emit,random=globalThis.Math.random,patte
    f.vx=dx*f.speed/length;f.vz=dz*f.speed/length
    f.total=length/f.speed
  }
+ // A stationary restart has a fixed world-space ball position. Move the taker, not the ball.
+ function placeRestart(p,at,kind){
+   const yaw=kind==='kickoff'?-p.d*Math.PI/2:kind==='corner'?Math.atan2(p.d*12-at.x,-at.z):kind==='kickin'?Math.atan2(p.d*3,-at.z):Math.atan2(p.d*20-at.x,-at.z)
+   const side=p.foot||1,offset=.14*side
+   restartMark={p,x:at.x,z:at.z,kind,yaw,sx:at.x-.51*Math.sin(yaw)-offset*Math.cos(yaw),sz:at.z-.51*Math.cos(yaw)+offset*Math.sin(yaw),ready:false}
+   Object.assign(ball,{x:at.x,z:at.z,y:GROUND})
+   p.slide=null;p.slideT=p.fallT=p.leap=p.dive=p.kick=p.prep=p.sweep=p.lean=0;p.back=p.hands=false;p.sole=null;p.move='';p.goal=p.run=null;p.next=0
+ }
+ function approachRestart(p,m){
+   // The taking foot may stand just off the playing surface at a corner or kick-in.
+   const gap=hyp(m.sx-p.x,m.sz-p.z)
+   if(gap>.12){stride(p,m.sx,m.sz,Math.min(3.4,Math.max(.7,gap*3)));m.ready=false;return}
+   p.x=m.sx;p.z=m.sz;p.vx=p.vz=p.ax=p.az=0;face(p,m.yaw);m.ready=true
+ }
  function kick(p,x,z,speed,kind,to=null,loft=.2){
+   const fixed=restartMark?.p===p?restartMark:null
    // Nobody aims at his own feet: keep the target clear of the standing leg.
-   if(kind!=='loose'){const gx=x-p.x,gz=z-p.z,g=hyp(gx,gz)||.01;if(g<2.2){x=p.x+gx/g*2.2;z=p.z+gz/g*2.2}}
-   if(p.sole)lift1(p);sideIn=null
+   if(kind!=='loose'){const start=fixed||p,gx=x-start.x,gz=z-start.z,g=hyp(gx,gz)||.01;if(g<2.2){x=start.x+gx/g*2.2;z=start.z+gz/g*2.2}}
+   if(p.sole)lift1(p);sideIn=null;restartMark=null
+   if(fixed)Object.assign(ball,{x:fixed.x,z:fixed.z,y:GROUND})
    const f=flight={by:p,name:p.name,x,z,speed,age:0,kind,to,loft,from:p.x*p.d}
    aim(f)
    if(kind==='loose'||p.hands){
@@ -688,6 +704,18 @@ function matchEngine(teams,slots,tactic,emit,random=globalThis.Math.random,patte
        p.heading=Math.atan2(f.vx,f.vz);p.kick=.28
      }
      owner=null;return
+   }
+   if(fixed){
+     const yaw=Math.atan2(x-fixed.x,z-fixed.z),side=Math.sign((fixed.x-p.x)*Math.cos(yaw)-(fixed.z-p.z)*Math.sin(yaw))||p.foot||1,offset=.14*side
+     const tx=fixed.x-.51*Math.sin(yaw)-offset*Math.cos(yaw),tz=fixed.z-.51*Math.cos(yaw)+offset*Math.sin(yaw),turn=wrap(yaw-p.heading)
+     f.fixedSpot={x:fixed.x,z:fixed.z,kind:fixed.kind}
+     // Let the body settle into the contact pose without rolling the ball.
+     const time=Math.max((kind==='shot'?.24:.16)+Math.abs(turn)/12,hyp(tx-p.x,tz-p.z)/2.5)
+     f.wind={fixed:f.fixedSpot,x:p.x,z:p.z,tx,tz,start:p.heading,turn,ticks:Math.max(1,Math.ceil(time/dt)),step:0}
+     p.foot=side;p.prep=.001;p.kick=0;p.power=kind==='shot'?1:.62
+     free=false
+     if(kind==='pass'&&!play)passAndMove(p,to)
+     return
    }
    const dx=x-p.x,dz=z-p.z
    const desired=Math.atan2(dx,dz)
@@ -705,6 +733,16 @@ function matchEngine(teams,slots,tactic,emit,random=globalThis.Math.random,patte
  }
  function prepare(f){
    const p=f.by,w=f.wind,t=++w.step/w.ticks
+   if(w.fixed){
+     const u=t*t*(3-2*t)
+     p.x=w.x+(w.tx-w.x)*u;p.z=w.z+(w.tz-w.z)*u;p.heading=w.start+w.turn*u;p.prep=t
+     p.vx=p.vz=p.ax=p.az=0
+     Object.assign(ball,{x:w.fixed.x,z:w.fixed.z,y:GROUND})
+     if(w.step<w.ticks)return
+     aim(f);p.heading=Math.atan2(f.vx,f.vz);p.kick=.28;p.prep=0
+     p.restartExit=Math.abs(p.x)>19.42||Math.abs(p.z)>9.75;p.still=false
+     f.wind=null;owner=null;return
+   }
    // Plant the standing foot: brake through the wind-up.
    const brake=Math.max(0,1-5.2*dt/Math.max(.01,Math.hypot(p.vx,p.vz)))
    p.vx*=brake;p.vz*=brake;p.ax=p.az=0
@@ -855,7 +893,7 @@ function matchEngine(teams,slots,tactic,emit,random=globalThis.Math.random,patte
      p.round={side,until:clock+1.35};stats[s].moves++
      // The keeper commits. Better feet leave him on the floor more often.
      // Sometimes all he gets is the man.
-     if(inBox(x,p.z)&&gk<2.6&&random()<.28){foul(k,p,'keeper');return}
+     if(inBox(x,p.z)&&gk<2.6&&random()<.12){foul(k,p,'keeper');return}
      if(random()<clamp(.6+(skill(p,'dribble')-11)*.03,.3,.85)){k.beat=1;k.dive=-side}
      decision=held+.06;out(p,'골키퍼까지 제치려 합니다','skill');return
    }
@@ -874,7 +912,7 @@ function matchEngine(teams,slots,tactic,emit,random=globalThis.Math.random,patte
    kick(p,d*20,z,(empty?15+r*.2:one?15.5:16)+random()*(one?4:empty?3:6)+(empty?0:clamp((skill(p,'power')-11)*.24,-2,2.4)+1.1*likes(p,'hard')),'shot',null,.09+random()*(one?.2:.34))
    flight.one=one
    // Somebody may throw himself in the way while the leg goes back.
-   if(!empty&&r<13){const q=sidePlayers(1-s).filter(q=>q.i>=0&&q.beat<=0&&!q.slide&&dist(q,p)>.7&&dist(q,p)<2.3).sort((a,b)=>dist(a,p)-dist(b,p))[0];if(q&&random()<.3*(q.info.card===1?.4:1)*(1+.35*tackling(q)+.3*likes(q,'bite')))lunge(q,p,'last')}
+   if(!empty&&r<13){const q=sidePlayers(1-s).filter(q=>q.i>=0&&q.beat<=0&&!q.slide&&dist(q,p)>.7&&dist(q,p)<2.3).sort((a,b)=>dist(a,p)-dist(b,p))[0];if(q&&random()<.3*slideCaution(q,p)*(q.info.card===1?.4:1)*(1+.35*tackling(q)+.3*likes(q,'bite')))lunge(q,p,'last')}
    flight.rise=Math.pow(random(),2.45)*(1.87+.055*r+(pressure<1.3?.44:0)-.04*(fin-11))*(empty?.35:one?.72:1)+(early&&random()<.09?1.5:0);flight.empty=empty
    mode='슈팅';out(p,text,'shot')
  }
@@ -932,7 +970,7 @@ function matchEngine(teams,slots,tactic,emit,random=globalThis.Math.random,patte
  if(keeps(p)&&pressure<2.6){const q=men(s).reduce((a,b)=>forward(a)>forward(b)?a:b),end=leadPoint(q,.6);stats[s].passes++;kick(p,end.x+(random()-.5)*2.4,end.z+(random()-.5)*2.4,14,'pass',q,1.6);flight.want=end;mode='GK 롱킥';out(p,'→ '+q.name+' · 발로 길게 걷어 냅니다','distribution');return}
  const six=group[s][0].out,extra=six&&(chain<7||p.i<0)
  if(!extra&&!afterTurn&&goAlone(p,pressure,t))return
- if(!extra&&!afterTurn&&beginPlay(p))return
+ if(!free&&!extra&&!afterTurn&&beginPlay(p))return
  // Patient at the back, direct in the last third.
  const calm=t===3&&d*p.x<4
  let best=-100,target;const could=[]
@@ -963,7 +1001,7 @@ function matchEngine(teams,slots,tactic,emit,random=globalThis.Math.random,patte
  // ---------------------------------------------------------------- movement
  // Players choose a destination a few times a second, then their body has to
  // get there: acceleration falls with speed, braking and turning are limited.
- let scene=null,free=false,opening=false,cueAt=0,shoot=null
+ let scene=null,free=false,opening=false,cueAt=0,shoot=null,restartMark=null
  // After the ball has gone out over the goal line the other side walks back over halfway, and the keeper waits for it.
  let goalKick=null
  const behindBall=s=>sidePlayers(1-s).every(q=>forward(q)<-.2)
@@ -979,7 +1017,7 @@ function matchEngine(teams,slots,tactic,emit,random=globalThis.Math.random,patte
    // A keeper can adjust by half a step without breaking stance.
    const set=keeps(p)&&attack!==p.s&&!scene&&!free
    const restartAt=set?.23:1.15
-   if(arrive&&p.still&&l<restartAt&&cap<=RUN)cap=0
+   if(arrive&&p.still&&!p.restartExit&&l<restartAt&&cap<=RUN)cap=0
    p.still=arrive&&l<(p.still?restartAt:set?.12:.4)
    let want=arrive?Math.min(cap,Math.sqrt(5.6*Math.max(0,l-.1))):cap
    let ux=dx/l*want,uz=dz/l*want
@@ -1010,7 +1048,9 @@ function matchEngine(teams,slots,tactic,emit,random=globalThis.Math.random,patte
    // Bending a run does not make anyone faster than his legs.
    {const u=hyp(p.vx,p.vz),most=best+.2;if(u>most){p.vx*=most/u;p.vz*=most/u}}
    if(want<.05&&hyp(p.vx,p.vz)<.12)p.vx=p.vz=0
-   p.x=clamp(p.x+p.vx*dt,-19.42,19.42);p.z=clamp(p.z+p.vz*dt,-9.75,9.75)
+   const ex=p.restartExit?Math.max(19.42,Math.abs(p.x)):19.42,ez=p.restartExit?Math.max(9.75,Math.abs(p.z)):9.75
+   p.x=clamp(p.x+p.vx*dt,-ex,ex);p.z=clamp(p.z+p.vz*dt,-ez,ez)
+   if(p.restartExit&&Math.abs(p.x)<=19.42&&Math.abs(p.z)<=9.75)p.restartExit=false
  }
  function turnBody(p){
    if(p.kick>=.12)return
@@ -1562,6 +1602,7 @@ function matchEngine(teams,slots,tactic,emit,random=globalThis.Math.random,patte
      const chaser=flight?.kind==='loose'?nearest(sidePlayers(s).filter(q=>q.i>=0||forward(q)<9),{x:ball.x+flight.vx*.3,z:ball.z+flight.vz*.3}):null
      for(const p of group[s]){
        if(p.off){if(!p.gone)walkOff(p);continue}
+       if(restartMark?.p===p){approachRestart(p,restartMark);continue}
        if(p.slide||p.fallT){
          if(p.slide)slideOn(p);else{p.fallT+=dt;const k=Math.max(0,1-4.5*dt);p.vx*=k;p.vz*=k;p.ax=p.az=0;p.x=clamp(p.x+p.vx*dt,-19.4,19.4);p.z=clamp(p.z+p.vz*dt,-9.8,9.8);if(p.fallT>1.75){p.fallT=0;p.next=0}}
          p.kick=Math.max(0,p.kick-dt);p.leap=Math.max(0,(p.leap||0)-dt);p.beat-=dt;continue}
@@ -1611,7 +1652,7 @@ function matchEngine(teams,slots,tactic,emit,random=globalThis.Math.random,patte
      if(g<.52&&g>.001){
        // The stronger player holds his ground.
        const share=p.s===q.s?.5:clamp(.5+(skill(q,'strength')-skill(p,'strength'))*.035,.12,.88),k=(.52-g)/g
-       if(!(flight?.wind&&flight.by===p)){p.x-=dx*k*share;p.z-=dz*k*share}if(!(flight?.wind&&flight.by===q)){q.x+=dx*k*(1-share);q.z+=dz*k*(1-share)}}
+       if(!(flight?.wind&&flight.by===p)&&restartMark?.p!==p){p.x-=dx*k*share;p.z-=dz*k*share}if(!(flight?.wind&&flight.by===q)&&restartMark?.p!==q){q.x+=dx*k*(1-share);q.z+=dz*k*(1-share)}}
    }
  }
  // The ball is pushed ahead and caught up with, rather than glued to the foot.
@@ -1637,7 +1678,7 @@ function matchEngine(teams,slots,tactic,emit,random=globalThis.Math.random,patte
    }
    const at={x:corner?group[s][0].d*19.7:clamp(ball.x,-18.5,18.5),z:w*9.88}
    stop(wait,()=>{Object.assign(ball,{...at,y:GROUND});const w1=deep(spot)&&rehearsed(s)?setRoles(spot.p):null
-     take(spot.p,'restart');assist=null;free=true;decision=.75;if(side&&!corner)sideIn=spot.p
+     take(spot.p,'restart');placeRestart(spot.p,at,corner?'corner':'kickin');assist=null;free=true;decision=.75;if(side&&!corner)sideIn=spot.p
      if(w1){spot.p.call={at:clock,men:w1};w1.forEach(([q,x,z])=>{if(q)q.run={x,z,fx:x,fz:z,check:clock,until:clock+1.5}})}},label)
    attack=s;turn=clock
    const p=nearest(men(s),at)
@@ -1869,6 +1910,9 @@ function matchEngine(teams,slots,tactic,emit,random=globalThis.Math.random,patte
     FIFA futsal rules: direct free kick, or a penalty from six metres inside the area. From a side's sixth foul in a half there is no wall and the kick is from ten metres.
     Two yellows make a red. A side with a man sent off plays one short for two minutes, or until the side with more men scores. */
  const inBox=(x,z)=>{const dx=20-x;return dx<6&&Math.hypot(dx,Math.max(0,Math.abs(z)-1.9))<6}
+ // In the defending danger zone, stay on the feet unless the ball is truly available.
+ const dangerOf=p=>inBox(forward(p),p.z)?2:forward(p)>9&&hyp(20-forward(p),p.z)<12?1:0
+ const slideCaution=(q,p)=>{const zone=dangerOf(p),behind=(q.x-p.x)*p.d<-.2;return zone===2?(behind?.035:.12):zone===1?(behind?.13:.32):1}
  const TWO=960,outOf=s=>group[s].filter(p=>p.off).length
  // He throws himself at the ball. why: 'win' to take it, 'last' because there is nobody behind him, 'late' when he is already beaten.
  function lunge(q,p,why){
@@ -1928,11 +1972,11 @@ function matchEngine(teams,slots,tactic,emit,random=globalThis.Math.random,patte
    const c={kind:'restart',foul:kind,how,behind,touch:false,p:taker,x:spot.x-d*.75,z:spot.z,spot,from:{...ball},at:clock,q,on:p,card:show,s:us,name:q.name,victim:p.name,near,count:fouls[us],smart:how==='pull'}
    if(kind==='fk'&&near<15.5){const w=sidePlayers(us).filter(o=>o!==q||!q.off).sort((a,b)=>dist(a,spot)-dist(b,spot));c.wall=w.slice(0,near<11&&w.length>3?2:near<15.5?1+(w.length>4):1)}
    stop(wait,()=>{
-     Object.assign(ball,{...spot,y:GROUND});const o=c.p;o.x=clamp(o.x,c.spot.x-2,c.spot.x+2);take(o,'restart');assist=null;free=true;hold=c;c.ready=clock;decision=kind==='fk'?.7+random()*.3:.95;o.back=false
+     Object.assign(ball,{...spot,y:GROUND});const o=c.p;o.x=clamp(o.x,c.spot.x-2,c.spot.x+2);take(o,'restart');placeRestart(o,c.spot,kind);assist=null;free=true;hold=c;c.ready=clock;decision=kind==='fk'?.7+random()*.3:.95;o.back=false
      if(kind==='fk'){stats[s].freeKicks++;mode='프리킥'}else mode=label
      emit(sideName[s]+' · '+o.name+', '+(kind==='pen'?'페널티 마크에 공을 놓습니다':kind==='ten'?'10m 지점, 벽이 없습니다':'프리킥을 준비합니다'),'restart',s)
    },label);scene=c;marks[0]=marks[1]=null
-   if(show.endsWith('r'))q.off={left:TWO,info}
+   if(show.endsWith('r')){q.off={left:TWO,info,t:0};q.slide=null;q.slideT=q.fallT=q.leap=q.dive=q.kick=q.prep=q.sweep=q.lean=0;q.back=q.hands=false;q.move='';q.sole=null;q.goal=q.run=null;q.vx=q.vz=q.ax=q.az=0}
    all.forEach(o=>{o.next=0;o.run=null})
    emit((q.i<0?'':sideName[us]+' · ')+q.name+' '+({slide:behind?'뒤에서 들어간 태클, 반칙입니다':'태클이 늦었습니다. 반칙입니다',trip:'다리를 걸었습니다. 반칙입니다',pull:'유니폼을 잡아 역습을 끊습니다. 영리한 반칙입니다',keeper:'골키퍼가 넘어뜨렸습니다. 반칙입니다'}[how]),'foul',us)
  }
@@ -1947,9 +1991,9 @@ function matchEngine(teams,slots,tactic,emit,random=globalThis.Math.random,patte
    for(const g of [0,1]){let n=0;for(const o of group[g]){if(o.i<0||o===p)continue;place.set(o,[(g?1:-1)*.12,(g?1:-1)*(1.05+n++*.78)])}}
    place.set(group[s][0],[12.6,-8.7]);place.set(k,[19.55,0]);place.set(p,[9.4,.5])
    for(const o of all){const [x,z]=place.get(o);if(o.off&&!o.gone){o.off.t=99;o.z=13;walkOff(o)}if(o.off)continue
-     Object.assign(o,{x,z,vx:0,vz:0,ax:0,az:0,kick:0,prep:0,dive:0,leap:0,slide:null,slideT:0,fallT:0,beat:0,round:null,run:null,goal:null,next:0,back:false,out:false,hands:false,thrown:false,through:-9});o.heading=Math.atan2(14-x,-z)}
+     Object.assign(o,{x,z,vx:0,vz:0,ax:0,az:0,kick:0,prep:0,dive:0,leap:0,slide:null,slideT:0,fallT:0,beat:0,round:null,run:null,goal:null,next:0,back:false,out:false,hands:false,thrown:false,through:-9,restartExit:false});o.heading=Math.atan2(14-x,-z)}
    Object.assign(ball,{...c.spot,y:GROUND});shoot={p,k,place,c,at:clock,end:''}
-   stop(1.5,()=>{Object.assign(ball,{...c.spot,y:GROUND});take(p,'restart');assist=null;free=true;hold=c;c.ready=clock;decision=.75+random()*.5;p.back=false},'승부차기');scene=c;marks[0]=marks[1]=null
+   stop(1.5,()=>{Object.assign(ball,{...c.spot,y:GROUND});take(p,'restart');placeRestart(p,c.spot,'shootout');assist=null;free=true;hold=c;c.ready=clock;decision=.75+random()*.5;p.back=false},'승부차기');scene=c;marks[0]=marks[1]=null
  }
  // Nobody runs in for the rebound. The two who matter do what they always do.
  function shootMove(p){
@@ -1965,8 +2009,9 @@ function matchEngine(teams,slots,tactic,emit,random=globalThis.Math.random,patte
    const u=clock-(c.since??c.at);if(delay<=0&&u<9&&(c.q.off&&!c.q.gone&&Math.abs(c.q.z)<9.95||c.foul!=='fk'&&u<8&&all.some(p=>p.i>=0&&!p.off&&p!==c.p&&!p.fallT&&c.p.d*p.x>c.p.d*c.spot.x-3)))delay=dt
  }
  function walkOff(p){
-   const l=stride(p,-p.d*8.5,13.4,2.9);p.x=clamp(p.x,-19.4,19.4);p.off.t=(p.off.t||0)+dt
-   if(p.z<12.6&&l>.4&&p.off.t<14)return
+   p.off.t=(p.off.t||0)+dt;p.slide=null;p.slideT=p.fallT=p.leap=p.dive=p.kick=p.prep=p.sweep=p.lean=0;p.back=p.hands=false;p.move='';p.sole=null;
+   if(p.off.t<.7){p.vx=p.vz=p.ax=p.az=0;return}
+   if(p.z<12.6&&p.off.t<14){stride(p,p.off.exitX??=(clamp(p.x,-17,17)),13.4,2.7);p.x=clamp(p.x,-19.4,19.4);return}
    // Whoever comes on for him waits by the line, and is already on the team sheet.
    const t=teams[p.s],i=p.i,pos=slots(p.s)[i],worth=o=>(o.ca||100)-Math.max(0,70-o.energy)*.65+(o.pos===pos?12:0);let j=-1
    t.forEach((o,n)=>{if(n>4&&o.card!==2&&(j<0||worth(o)>worth(t[j])))j=n})
@@ -1976,7 +2021,7 @@ function matchEngine(teams,slots,tactic,emit,random=globalThis.Math.random,patte
  }
  function comeOn(p){
    if(p.info.card===2){p.off.left=Infinity;return}
-   p.off=null;p.gone=false;p.x=-p.d*5.7;p.z=9.5;p.vx=p.vz=p.ax=p.az=0;p.goal=p.run=null;p.next=0;p.beat=0;marks[p.s]=null;out(p,'투입, 다시 여섯 명이 됩니다','bench')
+   p.off=null;p.gone=false;p.slide=null;p.slideT=p.fallT=p.leap=p.dive=p.kick=p.prep=p.sweep=p.lean=0;p.x=-p.d*5.7;p.z=9.5;p.vx=p.vz=p.ax=p.az=0;p.goal=p.run=null;p.next=0;p.beat=0;marks[p.s]=null;out(p,'투입, 다시 여섯 명이 됩니다','bench')
  }
  // Playing time only: nothing is served while the ball is dead.
  const serve=()=>{for(const g of group)for(const p of g)if(p.off&&p.gone&&(p.off.left-=1)<=0)comeOn(p)}
@@ -2027,13 +2072,13 @@ function matchEngine(teams,slots,tactic,emit,random=globalThis.Math.random,patte
      const booked=q.info.card===1,care=(booked?.3:1)*(1+.4*tackling(q)+.35*likes(q,'bite')),gap=stats[q.s].goals-stats[p.s].goals,box=inBox(x,p.z)
      if(x>2&&g>.75&&clock>(q.dare||0)&&through(p,q)){
        // Nobody else can stop him. Going to ground may save it, or cost a penalty and more.
-       q.dare=clock+.8;if(random()<clamp((box?.3:.2)*care*(gap<-2?.6:1),.03,.8)){lunge(q,p,'last');return false}
+       q.dare=clock+.8;if(random()<clamp(.2*slideCaution(q,p)*care*(gap<-2?.6:1),.002,.8)){lunge(q,p,'last');return false}
      }else if(g<1.3&&x>-11&&x<9.5&&v>3.3&&!box&&clock-turn<4.5&&clock>(q.dare||0)&&clock>p.safe){
        // A counter with the back door open: a small foul now is cheaper than a goal later.
        const rest=sidePlayers(q.s).filter(o=>o!==q&&-forward(o)>x+.6).length
        if(rest<2){q.dare=clock+1.1;const full=fouls[q.s]>=5?.2:fouls[q.s]===4?.7:1
          if(random()<clamp((.2+.022*(skill(q,'mind')-11)+.2*told(q.s,'foul')+(rest?0:.12))*full*(booked?.12:1)*(Math.abs(gap)>3?.4:1),0,.75)){foul(q,p,'pull');return true}}
-     }else if(g>.95&&g<2.2&&v>3.1&&clock>p.safe&&random()<dt*.17*care)lunge(q,p,q.beat>-.6&&-forward(q)<x?'late':'win')
+     }else if(g>.95&&g<2.2&&v>3.1&&clock>p.safe&&random()<dt*.17*care*slideCaution(q,p))lunge(q,p,q.beat>-.6&&-forward(q)<x?'late':'win')
    }
    return false
  }
@@ -2068,6 +2113,11 @@ function matchEngine(teams,slots,tactic,emit,random=globalThis.Math.random,patte
    if(held>=decision&&(!goalKick||behindBall(p.s)||held>7))distribute(p)
    return
  }
+ if(restartMark?.p===p){
+   Object.assign(ball,{x:restartMark.x,z:restartMark.z,y:GROUND})
+   if(restartMark.ready&&held>=decision)choose(p)
+   return
+ }
  if(swap&&swapStep())return
  dribble(p)
  if(!free&&p.i>=0&&held>.2&&defendHard(p))return
@@ -2084,9 +2134,10 @@ function matchEngine(teams,slots,tactic,emit,random=globalThis.Math.random,patte
    const exposed=carryLoad(p)*clamp((dist(p,ball)-.44)/.27,0,1)
    const rate=(1+.85*exposed)*(1+.4*likes(q,'bite'))*(p.back?(q.x-p.x)*p.d<.05?.24:.1:trick?0:hyp(p.vx,p.vz)>4.4?.5:.62)*press*(group[p.s][0].out?.4:1)*Math.max(.3,1+(skill(q,'tackle')-11)*.045+power*(p.back?.09:.035))
    if(q.i<0&&random()<dt*2.4){take(q,'steal');return}
-   if(clock>p.safe&&random()<dt*rate){
+   const zone=dangerOf(p),caution=zone===2?.32:zone===1?.58:1,attempt=zone&&q.i>=0?caution+(1-caution)*exposed:1
+   if(clock>p.safe&&random()<dt*rate*attempt){
      const win=clamp(.52+(skill(q,'tackle')-skill(p,'dribble'))*.034+power*.022+(q.info.energy-p.info.energy)*.002-.055*bite-.04*likes(q,'bite'),.2,.82)
-     const heavy=clamp(1+.3*bite+.3*likes(q,'bite')-(skill(q,'tackle')-11)*.05-(skill(q,'mind')-11)*.035,.4,1.9)*(q.info.card===1?.6:1)
+     const heavy=clamp(1+.3*bite+.3*likes(q,'bite')-(skill(q,'tackle')-11)*.05-(skill(q,'mind')-11)*.035,.4,1.9)*(q.info.card===1?.6:1)*caution
      if(random()<win){
        // The leg first, then the ball: that is still a foul.
        if(q.i>=0&&random()<.1*heavy){foul(q,p,'trip');return}

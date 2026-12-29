@@ -1,5 +1,5 @@
 /* 자체전. The club plays itself. Two rules that nobody may break: the losers buy the coffee, and whoever came late shoots at the
-   goalpost. Hit it and you are free; the last one standing takes the bibs home and washes them.
+   goalpost. Hit the crossbar and you are free; hit a side post and you wash the bibs. The last one standing also washes them.
    Rules only, no page code. The shooting itself is played in postview.js, or settled here if nobody watches. */
 OUTINGS.unshift({id:'scrim',name:'자체전',note:'커피 내기와 조끼 빨래',picks:[
   {t:'실력 비슷하게',how:'even',cost:0,mood:.16,fit:-6,sharp:9},
@@ -39,22 +39,22 @@ function playScrim(c,how,r){
 /* ---------- at the goalpost ---------- */
 const postStart=line=>({left:[...line],i:0,round:1,kicks:0,out:[],goals:{},tries:{},wash:line.length===1?line[0]:null})
 const postTurn=g=>g.wash?null:g.left[g.i]
-// One kick has landed. Only the post sets you free; a goal is worth nothing here, and the bar is argued about and kicked again.
+// One kick has landed. The crossbar sets you free; a side post immediately assigns the bibs.
 function postKick(g,kind){
-  const n=postTurn(g);if(!n)return;g.kicks++;g.tries[n]=(g.tries[n]||0)+1;if(kind==='goal')g.goals[n]=(g.goals[n]||0)+1;if(kind==='bar')return
-  if(kind==='post'){g.out.push(n);g.left.splice(g.i,1)}else g.i++
-  if(g.left.length===1){g.wash=g.left[0];return}
+  const n=postTurn(g);if(!n)return;g.kicks++;g.tries[n]=(g.tries[n]||0)+1;if(kind==='goal')g.goals[n]=(g.goals[n]||0)+1;if(kind==='post'){g.wash=n;g.reason='post';return}
+  if(kind==='bar'){g.out.push(n);g.left.splice(g.i,1)}else g.i++
+  if(g.left.length===1){g.wash=g.left[0];g.reason='last';return}
   if(g.i>=g.left.length){g.i=0;g.round++}
 }
 // Everybody takes a step forward each time round, so it cannot go on for ever.
 const postRate=(ca,round)=>Math.min(.7,.17+(limit(ca,75,120)-75)/45*.13+.05*(round-1))
 function rollKick(ca,round,r=Math.random){
-  const v=r(),p=postRate(ca,round),side=r()<.5?-1:1;if(v<p)return {kind:'post',x:side,y:.08+r()*.8}
-  const u=r();return u<.06?{kind:'bar',x:r()*1.6-.8,y:1}:u<.52?{kind:'goal',x:side*(r()<.4?.8+r()*.1:r()*.75),y:.06+r()*.72}:u<.84?{kind:'wide',x:side*(r()<.35?1.12+r()*.08:1.2+r()*.5),y:.05+r()*.7}:{kind:'over',x:r()*2-1,y:1.22+r()*.35}
+  const v=r(),p=postRate(ca,round),side=r()<.5?-1:1;if(v<p)return {kind:'bar',x:r()*1.6-.8,y:1}
+  const u=r();return u<.06?{kind:'post',x:side,y:.08+r()*.8}:u<.52?{kind:'goal',x:side*(r()<.4?.8+r()*.1:r()*.75),y:.06+r()*.72}:u<.84?{kind:'wide',x:side*(r()<.35?1.12+r()*.08:1.2+r()*.5),y:.05+r()*.7}:{kind:'over',x:r()*2-1,y:1.22+r()*.35}
 }
 const aimOf=n=>n===THEBOSS?84:member(n)?.ca||84
 // Played to the end without anyone watching.
-function postRun(g,r=Math.random){let k=0;while(!g.wash&&k++<400)postKick(g,rollKick(aimOf(postTurn(g)),g.round,r).kind);if(!g.wash)g.wash=g.left[0];return g}
+function postRun(g,r=Math.random){let k=0;while(!g.wash&&k++<400)postKick(g,rollKick(aimOf(postTurn(g)),g.round,r).kind);if(!g.wash){g.wash=g.left[0];g.reason='last'}return g}
 /* ---------- what it leaves behind ---------- */
 const scrimOf=c=>c.scrim??={n:0,coffee:{},wash:{},boss:0,seen:0,first:{},last:null}
 // The afternoon is over once the bibs have an owner; only then does the club go home and the chat hear about it.
@@ -66,7 +66,7 @@ function openBibs(c,s){
 function closeBibs(c,g){
   const b=c.bibs;if(!b)return null;const q=scrimOf(c),l=q.last;delete c.bibs
   // Nobody was late. It has never happened before, so nobody has bibs on his conscience but the manager.
-  l.wash=g?.wash||THEBOSS;l.kicks=g?.kicks||0;l.first=g?.out[0]||null;l.netted=g?.goals[l.wash]||0;l.one=g?.out.filter(n=>g.tries[n]===1)||[]
+  l.wash=g?.wash||THEBOSS;l.reason=g?.reason||'last';l.kicks=g?.kicks||0;l.first=g?.out[0]||null;l.netted=g?.goals[l.wash]||0;l.one=g?.out.filter(n=>g.tries[n]===1)||[]
   if(l.wash===THEBOSS){q.boss++;c.day.mood=(c.day.mood||0)+.06}else{q.wash[l.wash]=(q.wash[l.wash]||0)+1;(c.washed??={})[l.wash]=(c.washed[l.wash]||0)+1;cheer(c,l.wash,-.05)}
   l.one.forEach(n=>{if(n!==THEBOSS){q.first[n]=(q.first[n]||0)+1;cheer(c,n,.05)}});if(b.guess){l.hit=b.guess===l.wash;if(l.hit)q.seen++}
   const m=c.memories[0];if(m?.scrim)m.scrim.wash=l.wash
@@ -75,4 +75,4 @@ function closeBibs(c,g){
 // He walked away from the line, or the app was closed: they finish without him.
 const settleBibs=c=>c?.bibs?closeBibs(c,c.bibs.line.length?postRun(postStart(c.bibs.line)):null):null
 MEDALS.push(['bibs1','솔선수범','자체전 조끼를 감독이 직접 빤다',c=>(c.scrim?.boss||0)>0],['seer3','골포스트 예언가','조끼 빨 사람을 세 번 맞힌다',c=>(c.scrim?.seen||0)>2])
-NOTICE.splice(4,0,['자체전','커피 내기는 무조건입니다. 비기면 골든골까지 갑니다. 지각한 사람은 모여서 골포스트를 맞히고, 맞힌 사람부터 빠집니다. 끝까지 남은 한 명이 조끼를 빱니다. 골은 소용없습니다.'])
+NOTICE.splice(4,0,['자체전','커피 내기는 무조건입니다. 비기면 골든골까지 갑니다. 지각한 사람은 모여서 골대를 맞힙니다. 크로스바는 탈출, 양쪽 골포스트는 즉시 조끼 빨래 당첨입니다. 끝까지 남은 한 명도 당첨됩니다. 골은 소용없습니다.'])

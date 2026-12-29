@@ -44,7 +44,7 @@ function log(text,kind='',side){
   if($('log').childElementCount>120)$('log').lastChild.remove()
   latest=text
 }
-function flash(text,ticks,goal){closeGoal();const el=$('flash');el.textContent=text;el.className=goal?'goal':'';el.hidden=false;bannerUntil=k+ticks}
+function flash(text,ticks,goal){closeGoal();const el=$('flash');el.textContent=text;el.className=goal?'goal':'';el.hidden=false;bannerUntil=k+ticks;fitHud()}
 const RESULT={goal:'골',wide:'골대 옆으로 벗어남',high:'크로스바 위로 벗어남',post:'골포스트',bar:'크로스바',save:'선방',block:'수비 차단'}
 function showResult(r){
   const crossed=!['block','save'].includes(r.kind),x=Math.max(6,Math.min(120,63+r.z*r.d*16)),y=Math.max(6,55-r.y*16)
@@ -107,7 +107,7 @@ function whistled(){
 }
 // First the card, then what it leads to.
 function announce(w,late=false){
-  const text=late?w.foul==='pen'?'페널티킥!':'10m 킥, 벽 없음':w.card?({y:'경고 ',r:'퇴장 ',yr:'경고 누적 퇴장 '}[w.card])+w.name:w.foul==='pen'?'페널티킥!':w.foul==='ten'?w.count+'번째 반칙':'반칙 '+w.name
+  const text=late?w.foul==='pen'?'페널티킥!':'10m 킥, 벽 없음':w.card?({y:'경고 ',r:'퇴장 ',yr:'경고 누적 퇴장 '}[w.card])+w.name:w.foul==='pen'?'페널티킥!':w.foul==='ten'?w.count+'번째 반칙':'반칙 · '+w.name
   flash(text,6);if(w.card&&!late)$('flash').insertAdjacentHTML('afterbegin',cardMark(w.card));w.told=late?2:1
 }
 // Team fouls this half, and how long a side has to go on with a man less.
@@ -344,9 +344,15 @@ function fitHud(){
   const hud=document.querySelector('.hud'),bar=document.querySelector('.hudBar')
   // Out of sight nothing has a width. What is measured then would squeeze the buttons for the rest of the match.
   if(!hud.offsetWidth||!bar.offsetWidth){hudKey='';return}
-  const key=[innerWidth,innerHeight,root.style.getPropertyValue('--host'),hud.textContent.replace(/\d/g,'0'),...[...bar.children].map(b=>b.hidden?'':b.textContent.replace(/\d/g,'0'))].join('|')
+  const field=$('field'),key=[field.clientWidth,field.clientHeight,root.style.getPropertyValue('--host'),hud.textContent.replace(/\d/g,'0'),...[...bar.children].map(b=>b.hidden?'':b.textContent.replace(/\d/g,'0'))].join('|')
   if(key===hudKey)return
-  hudKey=key;for(let i=0;i<4;i++){root.dataset.hud=i;if(hud.offsetLeft+hud.offsetWidth+8<=bar.offsetLeft)break}
+  hudKey=key
+  // Reserve a little space for the inline event chip, keeping score/controls first.
+  for(let i=0;i<4;i++){root.dataset.hud=i;if(hud.offsetLeft+hud.offsetWidth+116<=bar.offsetLeft)break}
+  const left=hud.offsetLeft+hud.offsetWidth+6,right=bar.offsetLeft-6,room=Math.max(0,right-left)
+  field.style.setProperty('--alert-x',((left+right)/2)+'px');field.style.setProperty('--alert-w',room+'px')
+  // On exceptionally narrow screens the chip falls back to a compact line directly below the HUD.
+  field.classList.toggle('alert-tight',room<72)
 }
 document.fonts?.ready.then(()=>{hudKey='';fitHud()})
 function scoreboard(){
@@ -955,16 +961,28 @@ $('ai').onchange=e=>{aiCoral=e.target.checked;sitFoe();giveCards();picked=null;c
 }
 /* ---------- full screen on a phone held sideways ---------- */
 const sideways=matchMedia('(orientation:landscape) and (max-height:540px) and (pointer:coarse)')
+// A keyboard can change the CSS viewport aspect ratio; only a real device orientation changes the layout.
+function nativeSideways(){
+  if(!sideways.matches)return false
+  if(typeof window.orientation==='number')return Math.abs(window.orientation)===90
+  const type=screen.orientation?.type;return !type||type.startsWith('landscape')
+}
 // `turned` lays the match on its side while the phone stays upright, for phones with rotation locked and browsers that cannot rotate.
 let turned=false,tabBefore=''
 function setFull(on){
-  on=on&&(sideways.matches||turned)&&view==='match';if(!on||sideways.matches)turned=false
-  const root=document.documentElement;root.classList.toggle('full',on);root.classList.toggle('turned',turned);root.classList.toggle('lying',turned||sideways.matches);if(!on){closeYell();closeQuick()}pocket();openMore(false);hudKey='';fitHud()
+  const native=nativeSideways();on=on&&(native||turned)&&view==='match';if(!on||native)turned=false
+  const root=document.documentElement;root.classList.toggle('full',on);root.classList.toggle('turned',turned);root.classList.toggle('lying',turned||native);if(!on){closeYell();closeQuick()}pocket();openMore(false);hudKey='';fitHud()
   // Full screen is the match itself, whichever tab was open when the phone was turned. Turned back, that tab is there again.
   const at=$('match').dataset.tab;if(on&&at!=='game'){tabBefore=at;setTab('game')}else if(!on&&tabBefore){const t=tabBefore;tabBefore='';if(view==='match')setTab(t)}
-  if(on)toY(0);else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})
+  if(on)toY(0);else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});if(typeof vsTalkFit==='function')vsTalkFit()
 }
-sideways.addEventListener('change',()=>setFull(sideways.matches&&!document.querySelector('dialog[open]')))
+function syncSideways(){
+  const real=nativeSideways()
+  if(turned&&!real)return // portrait keyboard resizing is not a turn
+  setFull(real&&!document.querySelector('dialog[open]:not(#vsCompose)'))
+}
+sideways.addEventListener('change',syncSideways)
+addEventListener('orientationchange',()=>{setTimeout(syncSideways,80);setTimeout(syncSideways,300)})
 // One round button on the pitch holds everything the match can do without.
 const pocket=()=>document.documentElement.classList.toggle('pocket',phone.matches||document.documentElement.classList.contains('full'))
 function openMore(on){

@@ -196,7 +196,7 @@ function arena(field){
  v.set(bx,by,bz)
  for(let j=0;j<18;j++){
  const player=players[j],{root,body,torso,head,limbs,side,i,label}=player,change=j<12?live.subs?.find(v=>v.p===live.all[j]):live.subs?.find(v=>v.s===side&&v.n===i),p=j<12?live.all[j]:change?.ghost
- player.idle=!p||!!p.gone;if(player.idle){root.visible=false;player.fly=null;player.lastHeading=undefined;continue}
+ player.idle=!p||!!p.gone;if(player.idle){root.visible=false;label.hidden=true;player.fly=null;player.lastHeading=undefined;player.exitWeight=0;continue}label.hidden=false;if(p.off){player.fly=null;player.lie=0}
  label.classList.toggle('on',carrier===p);const number=i<0?1:p.no??p.info?.no??''
  const worn=p.name+'/'+number+'/'+kits[side].shirt+kits[side].word+(kits[side].back||'')+(p.info?.tipsy??p.tipsy??0);if(player.worn!==worn){player.worn=worn;player.dress({kit:kits[side],gk:i<0,number,name:i<0?'골키퍼':p.name,flush:!!(p.info?.tipsy??p.tipsy)})}
  const cond=i<0?undefined:p.cond??p.info?.cond,shown=cond===undefined||cond===2?'':String(cond);if(label.dataset.cond!==shown)label.dataset.cond=shown
@@ -210,6 +210,7 @@ function arena(field){
  const settle=1-Math.exp(-9*dt),push=(p.ax||0)*sin+(p.az||0)*cos,bank=(p.ax||0)*cos-(p.az||0)*sin
  player.leanX+=(T.MathUtils.clamp(push*.036,-.22,.24)-player.leanX)*settle
  player.leanZ+=(T.MathUtils.clamp(-bank*.05,-.3,.3)-player.leanZ)*settle
+ const exiting=!!p.off,exitWeight=player.exitWeight=T.MathUtils.lerp(player.exitWeight||0,exiting?1:0,1-Math.exp(-10*time));
  const holding=!!p.hands
  const throwing=i<0&&p.kick>0&&!!p.thrown
  const release=throwing?p.kick/.28:0
@@ -255,6 +256,7 @@ function arena(field){
  torso.rotation.x=.04+.13*run+1.5*crouch+kick*(.16*(p.prep||0)-.2*Math.sin(Math.PI*followThrough)*(p.kick>0))+.008*breath+.42*player.air
  torso.rotation.y=feint*.78+(.12+.3*run)*gaitNow.moving*twist*ahead-.22*kick*p.foot*Math.cos(Math.PI*(p.prep||0))
  if(modern&&i<0&&p.closing&&!holding&&!fly)torso.rotation.x+=.08*run
+ if(exiting){torso.rotation.x+=.18*exitWeight;torso.rotation.y*=1-exitWeight}
  torso.rotation.y+=.21*cut+.34*shield-.13*slide
  torso.rotation.z-=.09*cut+.095*slide-.075*shield
  if(player.contact)player.contact.material.opacity=1-.74*Math.max(player.air,fly)
@@ -266,6 +268,7 @@ function arena(field){
    head.rotation.y=player.gaze
  }
  head.rotation.x=(carrier===p?.26:.04)-(torso.rotation.x+body.rotation.x)*.62
+ if(exiting){head.rotation.x=T.MathUtils.lerp(head.rotation.x,.35,exitWeight);head.rotation.y*=1-exitWeight}
  player.solve(1)
  const scaleBody=root.scale.x,localX=(v.x-spot.x)/scaleBody,localZ=(v.z-spot.z)/scaleBody
  const touch=modern&&i>=0&&!live.show&&!fly&&!sweep&&!tread?
@@ -310,6 +313,7 @@ function arena(field){
    }else if(throwing){
      arm.rotation.x=-release*(sign===1?1.82:.68)
    }else if(i<0&&!fly&&!p.out){arm.rotation.x-=.12+.15*readyGK;arm.rotation.z+=sign*(.12+.29*readyGK);elbow.rotation.x-=.17*readyGK}
+   if(exiting){const w=exitWeight;arm.rotation.x=T.MathUtils.lerp(arm.rotation.x,-1.55,w);arm.rotation.z=T.MathUtils.lerp(arm.rotation.z,sign*.55,w);arm.rotation.y=T.MathUtils.lerp(arm.rotation.y,-sign*.4,w);elbow.rotation.x=T.MathUtils.lerp(elbow.rotation.x,-1.9,w)}
  })
  }
  // A ball smothered on the ground stays in the keeper's hands until he is up.
@@ -355,7 +359,7 @@ function arena(field){
  for(const q of players)if(!q.mix)q.head.rotation.z=0
  // Going to ground for the ball, and being brought down. Both blend out of the run and back into it.
  for(let j=0;j<12;j++){
-   const q=players[j],p=live.all[j];if(q.idle||live.show||!(p?.slideT>0||p?.fallT>0))continue
+   const q=players[j],p=live.all[j];if(q.idle||p?.off||live.show||!(p?.slideT>0||p?.fallT>0))continue
    const {body,torso,head,limbs}=q,smooth=T.MathUtils.smoothstep,slide=p.slideT>0,t=(slide?p.slideT:p.fallT)+(before?alpha*.025:0),side=p.foot||1
    const w=slide?smooth(t,0,.15)*(1-smooth(t,.68,1.13)):smooth(t,0,.3)*(1-smooth(t,1.15,1.74)),to=(o,k,v)=>{o[k]+=(v-o[k])*w}
    if(slide){
@@ -425,7 +429,8 @@ function arena(field){
  }
  const star=party&&cam!==2&&(demo||live.elapsed-(outcome?.at??0)>=1.39)?players[partyAt].root.position:null
  players.forEach((q,j)=>{
-   if(j>=12){q.root.visible=!q.idle;return}
+   if(q.idle){q.root.visible=false;q.label.hidden=true;return}
+   if(j>=12){q.root.visible=true;return}
    // Keep the shot clear: no opponent between the camera and the scorer.
    const r=q.root.position
    q.root.visible=!star||demo||q.side===+(partyAt>5)||r.z<star.z-.5||Math.abs(r.x-star.x)>3.4

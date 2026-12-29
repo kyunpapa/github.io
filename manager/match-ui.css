@@ -96,3 +96,60 @@ html:not(.full) #match[data-tab=game] :is(#angleMenu,#turnKey){background:rgba(7
 @media (max-width:679px){
  #match[data-tab=plan] #bondRow{display:none!important}
 }
+
+/* Landscape broadcast: small event alert in the measured gap, never across the scoreboard or controls. */
+.full #field:not(:has(#spotBoard:not([hidden]))) #flash{
+ top:calc(max(10px,var(--st)) + 6px);left:var(--alert-x,50%);max-width:var(--alert-w,120px);height:28px;
+ padding:5px 10px;border-radius:999px;background:#111e17bd;color:#f4f7f5;font-size:12px;font-weight:650;line-height:18px;
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:none;pointer-events:none;animation:hudAlertIn .18s ease-out
+}
+.full #field:not(:has(#spotBoard:not([hidden]))) #flash:not(:has(.cardMark))::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:6px;vertical-align:2px;background:#79e1b7}
+.full #field:not(:has(#spotBoard:not([hidden]))) #flash:has(.cardMark.r){color:#ffb3ad;background:#2e1b1bdb}
+.full #field:not(:has(#spotBoard:not([hidden]))) #flash:has(.cardMark.y):not(:has(.cardMark.r)){color:#ffe2a8}
+.full #field:not(:has(#spotBoard:not([hidden]))) #flash.plus{color:#ffc68e}
+.full #field.alert-tight:not(:has(#spotBoard:not([hidden]))) #flash{top:calc(max(10px,var(--st)) + 44px);left:50%;max-width:calc(100% - 24px)}
+.full.quickOn #field:not(:has(#spotBoard:not([hidden]))) #flash{left:22%;top:calc(max(10px,var(--st)) + 44px);max-width:36%}
+@keyframes hudAlertIn{from{opacity:0;transform:translate(-50%,-4px)}}
+@media(prefers-reduced-motion:reduce){.full #flash{animation:none!important}}
+
+/* Mobile tactics: remove stacked padding/margins while keeping the large touch targets. */
+@media(max-width:679px){
+ html:not(.full) #match[data-tab=plan] .order{margin-top:8px;padding:6px 0}
+}
+
+/* Chat sizes in the local game coordinate system, not the upright device's visual viewport. */
+.turned body{width:var(--turned-width,100dvh);height:var(--turned-height,100vw);left:var(--turned-left,100vw)}
+#vsTalk{max-height:calc(var(--vs-visible,100dvh) - 24px);overflow:hidden}
+#vsTalk #vsTalkLog{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+#vsTalk :is(header,#vsChips,#vsTalkForm){flex:none}
+.full #vsTalk{
+ right:max(12px,var(--sr));bottom:max(12px,var(--sb));width:min(340px,48%);
+ height:min(286px,calc(100% - 24px));max-height:calc(100% - 24px);gap:6px;padding:4px 10px 10px;border-radius:20px;
+}
+.full #vsTalk:not(.typing) #vsTalkLog{flex:1;min-height:0;height:auto;max-height:none}
+.full #vsTalk header button{height:38px;min-height:38px;width:38px}
+.full #vsChips{margin:0 -10px;padding:0 10px}
+.full #vsChips button{min-height:34px;font-size:13px}
+.full #vsTalkForm :is(input,button){height:40px;min-height:40px}
+.full:not(.turned) #vsTalk.typing{
+ bottom:calc(var(--kb,0px) + 4px);height:auto!important;max-height:calc(var(--vs-visible,100dvh) - 8px);width:min(380px,60%);gap:4px;padding:5px;
+}
+.full:not(.turned) #vsTalk.typing #vsTalkLog{flex:1;height:min(64px,calc(var(--vs-visible,100dvh) - 60px));min-height:0;max-height:64px}
+.turned #vsTalk{max-height:calc(100% - 24px)}
+.vsComposing #vsTalk{visibility:hidden;pointer-events:none}
+.turned #vsTalkText{cursor:pointer}
+/* The separate editor is in the native top layer, never rotated with the CSS landscape game. */
+#vsCompose[open]{
+ position:fixed;inset:auto 12px max(8px,var(--compose-kb,0px)) 12px;margin:0;width:auto;max-width:none;
+ max-height:calc(var(--compose-h,100dvh) - 12px);padding:8px 12px 12px;border-radius:18px;
+ background:#1c2420;color:#f2f5f1;animation:none;overflow:auto;gap:5px;border:1px solid #ffffff20;
+}
+#vsCompose::backdrop{background:#0006}
+#vsCompose header{padding:0;justify-content:space-between}
+#vsCompose header h2{font-size:16px}
+#vsCompose header button{min-height:32px;padding:0 8px}
+#vsCompose p{padding:0;font-size:12px;color:#b4c6bd;line-height:1.35}
+#vsComposeForm{display:flex;gap:8px;align-items:center}
+#vsComposeText{flex:1;min-width:0;height:44px;padding:0 12px;border:1px solid #ffffff24;border-radius:12px;background:#0f1512;color:#fff;font-size:16px}
+#vsComposeForm button{height:44px;min-height:44px;padding:0 14px;border-radius:12px;background:#20d394;color:#06281a;font-weight:700}
+@media (max-height:260px){#vsCompose p{display:none}}
