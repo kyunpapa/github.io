@@ -1674,7 +1674,7 @@ function matchEngine(teams,slots,tactic,emit,random=globalThis.Math.random,patte
    if(!corner&&!side){
      const p=group[s][0]
      attack=s;turn=clock;goalKick={s,at:clock};all.forEach(q=>{q.next=0;q.run=null})
-     stop(wait,()=>{p.out=false;take(p,'restart');assist=null},label);scene={kind:'restart',touch:false,p:null,x:p.d*-18.6,z:0,at:clock}
+     stop(wait,()=>{p.out=false;take(p,'restart');assist=null},label);scene={kind:'restart',ballOut:true,touch:false,p:null,x:p.d*-18.6,z:0,at:clock}
      return
    }
    const at={x:corner?group[s][0].d*19.7:clamp(ball.x,-18.5,18.5),z:w*9.88}
@@ -1683,7 +1683,7 @@ function matchEngine(teams,slots,tactic,emit,random=globalThis.Math.random,patte
      if(w1){spot.p.call={at:clock,men:w1};w1.forEach(([q,x,z])=>{if(q)q.run={x,z,fx:x,fz:z,check:clock,until:clock+1.5}})}},label)
    attack=s;turn=clock
    const p=nearest(men(s),at)
-   const spot=scene={kind:'restart',touch:side,p,x:at.x+(corner?-p.d*.35:0),z:w*9.5,at:clock}
+   const spot=scene={kind:'restart',ballOut:true,touch:side,p,x:at.x+(corner?-p.d*.35:0),z:w*9.5,at:clock}
    Object.assign(ball,{...at,y:GROUND})
    all.forEach(p=>{p.next=0;p.run=null})
  }
@@ -1692,6 +1692,7 @@ function matchEngine(teams,slots,tactic,emit,random=globalThis.Math.random,patte
  // slot is unavailable for passes/tackles until the incoming player crosses in.
  const LANE=.42
  const activeSubs=()=>rolling||scene?.subs||null
+ const ballOut=()=>scene?.kind==='restart'&&scene.ballOut===true
  const changing=()=>!!activeSubs()?.some(v=>v.stage!=='done')
  function makeSubs(list,live=false){
    const count=[0,0],far=v=>{const p=group[v.s][v.i+1];return -p.x*p.d}
@@ -1703,18 +1704,11 @@ function matchEngine(teams,slots,tactic,emit,random=globalThis.Math.random,patte
  }
  function substitute(list){
    list=list.filter(v=>group[v.s][v.i+1]&&available(group[v.s][v.i+1]));if(!list.length)return false
-   if(scene?.kind!=='restart'||changing())return false
+   if(!ballOut()||changing())return false
    scene.subs=makeSubs(list)
    const off=q=>scene.subs.some(v=>v.p===q)
    if(scene.p&&off(scene.p))scene.p=nearest(sidePlayers(scene.p.s).filter(q=>!off(q)),scene)
    if(scene.foul)scene.since=clock;else scene.at=clock
-   return true
- }
- function rollingSubstitute(entry){
-   const p=group[entry.s]?.[entry.i+1]
-   if(!p||!available(p)||changing()||scene||delay>0||hold||free||shoot||play||swap||trick||restartMark||
-      men(entry.s).length<4||p.slide||p.fallT||p===owner||p===flight?.by||p===flight?.to||dist(p,ball)<4)return false
-   rolling=makeSubs([entry],true);marks[0]=marks[1]=null
    return true
  }
  function stride(o,x,z,cap){
@@ -2187,5 +2181,5 @@ function matchEngine(teams,slots,tactic,emit,random=globalThis.Math.random,patte
  }
  // Playing time, handed out by whoever keeps the match clock.
  const together=n=>{for(const s of [0,1]){const on=men(s).filter(p=>!p.off);on.forEach((p,i)=>{for(let j=i+1;j<on.length;j++)duo(p,on[j]).t+=n})}}
- return {step,pairs,acts,pass(p,q){if(owner!==p)return;const e=meetPoint(p,q);kick(p,e.x,e.z,passSpeed(dist(p,e)),'pass',q,.1);flight.want=e},together,get linked(){return linked},kickoff,secondHalf,spot,get shoot(){return shoot},get clock(){return clock},get keepers(){return [group[0][0],group[1][0]]},get ends(){return group[0][0].d},all,ball,stats,get flight(){return flight},get result(){return verdict},get play(){return play},get party(){return scene?.style?{p:scene.p,style:scene.style,t:scene.pose?clock-scene.pose:-1,since:clock-scene.at}:null},get hurry(){return scene?.hurry?{p:scene.p,got:!!scene.got,down:!!scene.down}:null},skip(){if(scene?.style||scene?.hurry)delay=Math.min(delay,.05);else if(scene?.subs)skipSubs();else if(scene?.foul)hurryFoul()},substitute,rollingSubstitute,finishRollingSubs,get subs(){return activeSubs()},get changing(){return changing()},get rollingSub(){return !!rolling},get subbing(){return !!scene?.subs?.some(v=>v.stage!=='done')},get touch(){return scene?.kind==='restart'&&!(scene.foul&&clock-scene.at<(scene.card?2.9:1.8))},get whistle(){return whistle()},get fouls(){return fouls},short(s){return outOf(s)},benched(s,i){const p=group[s][i+1];return p?.off||null},get mode(){return mode},get attack(){return attack},get restartingKeeper(){return !!goalKick&&!!owner?.hands},get owner(){return owner},get empty(){return !!flight?.empty},get elapsed(){return clock}}
+ return {step,pairs,acts,pass(p,q){if(owner!==p)return;const e=meetPoint(p,q);kick(p,e.x,e.z,passSpeed(dist(p,e)),'pass',q,.1);flight.want=e},together,get linked(){return linked},kickoff,secondHalf,spot,get shoot(){return shoot},get clock(){return clock},get keepers(){return [group[0][0],group[1][0]]},get ends(){return group[0][0].d},all,ball,stats,get flight(){return flight},get result(){return verdict},get play(){return play},get party(){return scene?.style?{p:scene.p,style:scene.style,t:scene.pose?clock-scene.pose:-1,since:clock-scene.at}:null},get hurry(){return scene?.hurry?{p:scene.p,got:!!scene.got,down:!!scene.down}:null},skip(){if(scene?.style||scene?.hurry)delay=Math.min(delay,.05);else if(scene?.subs)skipSubs();else if(scene?.foul)hurryFoul()},substitute,finishRollingSubs,get ballOut(){return ballOut()},get subs(){return activeSubs()},get changing(){return changing()},get rollingSub(){return !!rolling},get subbing(){return !!scene?.subs?.some(v=>v.stage!=='done')},get touch(){return scene?.kind==='restart'&&!(scene.foul&&clock-scene.at<(scene.card?2.9:1.8))},get whistle(){return whistle()},get fouls(){return fouls},short(s){return outOf(s)},benched(s,i){const p=group[s][i+1];return p?.off||null},get mode(){return mode},get attack(){return attack},get restartingKeeper(){return !!goalKick&&!!owner?.hands},get owner(){return owner},get empty(){return !!flight?.empty},get elapsed(){return clock}}
 }

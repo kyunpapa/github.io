@@ -273,9 +273,8 @@ function tick(){
   const paused=()=>!!sim.party||!!sim.hurry||sim.subbing||!!sim.whistle,stopped=paused()
   before=place();if(!stopped)k++;sim.step();steps++;if(vs)vsAfter();hearBall();if(murmurs.length)murmur()
   if(paused()!==stopped)scoreboard()
-  // The ball has crossed the touchline: anyone waiting may come on.
-  if(waiting.length&&sim.touch&&!sim.changing)bringOn()
-  else if(waiting.length&&!vs&&!sim.changing&&!sim.party&&!sim.hurry&&!sim.whistle)rollingSubs()
+  // In-play changes wait for a kick-in, corner or goal clearance. Never withdraw a player while the ball is live.
+  if(k!==clock2.over()&&waiting.length&&sim.ballOut&&!sim.changing)bringOn()
   // Never swap identities at a goal kickoff: leave queued players for an animated exchange.
   if(steps%2===0){
     const s=snapshot()
@@ -300,7 +299,7 @@ function tick(){
   }
 }
 function fullTime(){
-  hear('full');half=false;running=false;bannerUntil=0;picked=null;flushSubs();log('경기 종료 '+sim.stats.map(s=>s.goals).join(' : ')+(so?', 승부차기 '+so.score.join(' : '):''));if(tie)tieOver();if(so)soBoard();endOfHalf();render()
+  hear('full');half=false;running=false;bannerUntil=0;picked=null;waiting=[];log('경기 종료 '+sim.stats.map(s=>s.goals).join(' : ')+(so?', 승부차기 '+so.score.join(' : '):''));if(tie)tieOver();if(so)soBoard();endOfHalf();render()
 }
 // The referee's sums: the board goes up, he waits for an attack, and then he blows (added.js).
 function addTime(){
@@ -560,24 +559,10 @@ function trade(w){
 }
 // Three a side change at a time; the rest follow in the same stoppage.
 function bringOn(){
-  const n=[0,0],now=waiting.filter(w=>teams[w.s].indexOf(w.out)<5&&n[w.s]++<3)
+  const n=[0,0],now=waiting.filter(w=>{const i=teams[w.s].indexOf(w.out),j=teams[w.s].indexOf(w.inn);return i>=0&&i<5&&j>=5&&!sim.benched(w.s,i)&&w.inn.card!==2&&n[w.s]++<3})
   if(now.length&&sim.substitute(now.map(w=>({s:w.s,i:teams[w.s].indexOf(w.out),inn:w.inn,swap:()=>{trade(w);render()}})))){
     lose(clock2.lost,'sub');if(clock2.part&&k>TOTAL*.85&&now.some(w=>sim.stats[w.s].goals>sim.stats[1-w.s].goals))lose(clock2.lost,'stall')
     scoreboard()
-  }
-}
-// A futsal rolling change can happen in play. Keep the outgoing player away from the ball,
- // and let normal stoppages use the existing animated exchange. Multiplayer keeps its synced rules.
-function rollingSubs(){
-  const ball=sim.ball,f=sim.flight
-  if(!ball)return
-  for(const w of [...waiting]){
-    if(w.s&&aiCoral||sim.elapsed-(w.at??sim.elapsed)<2)continue
-    const i=teams[w.s].indexOf(w.out),j=teams[w.s].indexOf(w.inn)
-    if(i<0||i>4||j<5){waiting=waiting.filter(x=>x!==w);continue}
-    const p=sim.all.find(q=>q.s===w.s&&q.i===i)
-    if(!p||p.off||p===sim.owner||p===f?.by||p===f?.to||Math.hypot(p.x-ball.x,p.z-ball.z)<4)continue
-    if(sim.rollingSubstitute({s:w.s,i,inn:w.inn,swap:()=>{trade(w);render()}})){scoreboard();render();return}
   }
 }
 function flushSubs(){sim.finishRollingSubs();if(waiting.length){[...waiting].forEach(trade);render()}}
@@ -672,7 +657,7 @@ function renderPick(){
     const best=ATTRIBUTES.filter(([key])=>key in p.at).sort((x,y)=>p.at[y[0]]-p.at[x[0]]).slice(0,3).map(x=>x[1]).join(', ')
     box.innerHTML='<div><b>'+p.name+'</b> <small style="display:inline">'+(insider?'CA '+p.ca:stars(p.ca))+(k&&picked<5&&hasMark(p)?', 평점 '+matchMark(p).toFixed(1):'')+'</small><small class="state">'+arrow(p)+'컨디션 '+CONDITIONS[p.cond].name+(k&&picked<5?', 사기 '+moodName(p.mood):'')+keenTag(p)+'</small><small>'+best+'</small></div>'+(editable()?'<button data-card="'+p.name+'">지침</button>':'')+(editable()&&phone.matches?'':'<button class="quiet" data-profile="'+p.id+'">프로필</button>')+'<button data-cancel>취소</button>'
   }else if(waiting.some(w=>w.s===desk)){
-    box.innerHTML='<div><b>교체 대기</b><small>'+waiting.filter(w=>w.s===desk).map(w=>w.out.name+' → '+w.inn.name).join(', ')+'</small><small>'+ (vs?'공이 밖으로 나가면 교체합니다.':'공에서 떨어지거나 공이 밖으로 나가면 교체합니다.')+'</small></div>'+(desk&&aiCoral?'':'<button data-recall>취소</button>')
+    box.innerHTML='<div><b>교체 대기</b><small>'+waiting.filter(w=>w.s===desk).map(w=>w.out.name+' → '+w.inn.name).join(', ')+'</small><small>킥인·코너킥·골아웃 때 교체합니다.</small></div>'+(desk&&aiCoral?'':'<button data-recall>취소</button>')
   }else if(lastSwap&&lastSwap.side===desk)box.innerHTML='<p style="color:var(--ink)">'+lastSwap.text+'</p><button data-undo>되돌리기</button>'
   else box.innerHTML='<p'+(k<TOTAL&&replay===null&&!(desk&&aiCoral)?' class="tip"':'')+'>'+(k===TOTAL?'경기가 끝났습니다.':replay!==null?'다시보기가 끝나면 지휘할 수 있습니다.':desk&&aiCoral?'AI가 지휘하고 있습니다.':tired())+'</p>'
 }
