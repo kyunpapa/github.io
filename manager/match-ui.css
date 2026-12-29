@@ -321,3 +321,6 @@ html:not(.full) #match[data-tab=game] :is(#angleMenu,#turnKey){background:rgba(7
  display:flex;order:5;grid-column:1/-1;min-height:38px;padding:0 4px;background:transparent;color:#adc2b7;font-size:12px;font-weight:500;
 }
 .pocket #match #more .extra>*[hidden]{display:none!important}
+
+/* Hide the celebration selector in both match layouts; goal celebrations stay enabled. */
+#match .moreCard #cele{display:none!important}

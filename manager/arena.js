@@ -410,7 +410,7 @@ function arena(field){
  else if(cam===0){if(started){camera.position.set(x*.7,narrow?20:17,narrow?27:24);camera.lookAt(x*.8,0,follow.z*.16+(narrow?1.2:.8))}else{camera.position.set(0,narrow?40:25,narrow?46:29);camera.lookAt(0,0,1.2)}}
  else if(cam===1){camera.position.set(x*.9,8.6,follow.z*.5+13.5);camera.lookAt(x,.4,follow.z*.72)}
  else if(cam===2){camera.position.set(0,narrow?50:37,.1);camera.lookAt(0,0,0)}
- const line=live.subs&&(live.subs.some(v=>v.stage!=='done'))&&cam!==2?live.subs.filter(v=>v.s===live.subs[0].s):null
+ const line=live.subs&&(live.subs.some(v=>v.stage!=='done'&&(!live.rollingSub||v.stage==='clap'||v.stage==='on'&&live.elapsed-v.at<.38)))&&cam!==2?live.subs.filter(v=>v.s===live.subs[0].s):null
  if(line){
    // Cut to the substitution zone. When both sides change, stay close on the first one.
    const xs=line.map(v=>v.x),lo=Math.min(...xs),hi=Math.max(...xs),mid=(lo+hi)/2,room=(hi-lo)*(narrow?.7:.3)

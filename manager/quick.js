@@ -49,7 +49,7 @@ $('sidePanel').onclick=e=>{
   else if('qrecall' in d)recall()
   else if(d.qman){
     const i=+d.qman,was=picked;choose(i)
-    if(was!==null&&was!==i&&picked===null)quickSay(k&&!resting()&&(running||vs||sim.subbing)&&(was>4||i>4)?(vs?'공이 나가면 바로 교체합니다.':'안전한 순간에 교체합니다.'):was>4||i>4?'교체했습니다.':'자리를 바꿨습니다.')
+    if(was!==null&&was!==i&&picked===null)quickSay(k&&!resting()&&(was>4||i>4)?(vs?'공이 나가면 바로 교체합니다.':'안전한 순간에 교체합니다.'):was>4||i>4?'교체했습니다.':'자리를 바꿨습니다.')
   }
 }
 $('quickKeys').onclick=e=>{const b=e.target.closest('button');if(b)openQuick(b.dataset.quick==='subs'?'subs':quickOrders)}

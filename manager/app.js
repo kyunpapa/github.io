@@ -274,10 +274,9 @@ function tick(){
   before=place();if(!stopped)k++;sim.step();steps++;if(vs)vsAfter();hearBall();if(murmurs.length)murmur()
   if(paused()!==stopped)scoreboard()
   // The ball has crossed the touchline: anyone waiting may come on.
-  if(waiting.length&&sim.touch&&!sim.subbing)bringOn()
-  else if(waiting.length&&!vs&&!sim.subbing&&!sim.party&&!sim.hurry&&!sim.whistle)rollingSubs()
-  // After a goal everyone walks back for the kick-off, so changes happen on the way.
-  if(stopped&&!sim.party&&!sim.hurry&&sim.mode==='킥오프')flushSubs()
+  if(waiting.length&&sim.touch&&!sim.changing)bringOn()
+  else if(waiting.length&&!vs&&!sim.changing&&!sim.party&&!sim.hurry&&!sim.whistle)rollingSubs()
+  // Never swap identities at a goal kickoff: leave queued players for an animated exchange.
   if(steps%2===0){
     const s=snapshot()
     if(sim.result?.kind==='goal'&&sim.elapsed-sim.result.at<1.4)reel.push(s)
@@ -366,8 +365,8 @@ function scoreboard(){
   if(!show)$('flash').hidden=half||done||replay!==null||k>=bannerUntil||sim.party?.since>2.2
   const c=sim.play,phase=$('phase'),stopped=k&&!running&&!half&&!done&&replay===null
   phase.className=running?'t'+sim.attack:''
-  phase.textContent=replay!==null?'골 다시보기':sim.party||sim.hurry?(sim.party||sim.hurry).p.name+(sim.party?' 골':', 서두릅니다'):sim.subbing?'선수 교체':so&&!done?'승부차기':sim.whistle&&!done?WHISTLED[sim.whistle.foul]:done?(winnerNow()<0?'무승부':TEAM[winnerNow()]+' 승리'):half?legName()+' 종료':!k?'킥오프 전':stopped?vs?'작전 타임':'일시정지':TEAM[sim.attack]+' '+sim.mode
-  $('nowText').textContent=replay!==null?'느린 화면으로 보여줍니다.':vs?.rest?'두 감독이 모두 준비하면 '+(vs.rest==='kick'?'시작합니다.':'이어집니다.'):sim.party?'세레머니, '+sim.party.style.name:sim.hurry?'세레머니 없이 공부터 챙깁니다.':sim.subbing?sim.subs.map(v=>v.out.name+' 대신 '+v.inn.name).join(', ')+' 투입':so&&!done?so.now?SHORT[so.now.s]+' '+so.now.n+'번째 키커, '+so.now.p.name:'다음 키커가 걸어 나옵니다.':sim.whistle&&!done?sim.whistle.name+' 반칙, '+sim.whistle.p.name+' 준비':!k?'감독석에서 선발과 전술을 정하고 킥오프하세요.':half?'전술을 바꾸고 '+(clock2.part?'연장전을':'후반을')+' 시작하세요.':done?'슈팅 '+a.shots+' 대 '+b.shots+', 점유율 '+pct(share)+' 대 '+pct(1-share):stopped?'전술과 선수를 바꾼 뒤 계속하세요.':c?c.runner.name+' 침투, '+c.far.name+' 반대편 지원':latest===TEAM[sim.attack]+' · '+sim.mode||latest===SHORT[sim.attack]+' · '+sim.mode?'':latest
+  phase.textContent=replay!==null?'골 다시보기':sim.party||sim.hurry?(sim.party||sim.hurry).p.name+(sim.party?' 골':', 서두릅니다'):sim.changing?'선수 교체':so&&!done?'승부차기':sim.whistle&&!done?WHISTLED[sim.whistle.foul]:done?(winnerNow()<0?'무승부':TEAM[winnerNow()]+' 승리'):half?legName()+' 종료':!k?'킥오프 전':stopped?vs?'작전 타임':'일시정지':TEAM[sim.attack]+' '+sim.mode
+  $('nowText').textContent=replay!==null?'느린 화면으로 보여줍니다.':vs?.rest?'두 감독이 모두 준비하면 '+(vs.rest==='kick'?'시작합니다.':'이어집니다.'):sim.party?'세레머니, '+sim.party.style.name:sim.hurry?'세레머니 없이 공부터 챙깁니다.':sim.changing?sim.subs.map(v=>v.out.name+' 대신 '+v.inn.name).join(', ')+' 투입':so&&!done?so.now?SHORT[so.now.s]+' '+so.now.n+'번째 키커, '+so.now.p.name:'다음 키커가 걸어 나옵니다.':sim.whistle&&!done?sim.whistle.name+' 반칙, '+sim.whistle.p.name+' 준비':!k?'감독석에서 선발과 전술을 정하고 킥오프하세요.':half?'전술을 바꾸고 '+(clock2.part?'연장전을':'후반을')+' 시작하세요.':done?'슈팅 '+a.shots+' 대 '+b.shots+', 점유율 '+pct(share)+' 대 '+pct(1-share):stopped?'전술과 선수를 바꾼 뒤 계속하세요.':c?c.runner.name+' 침투, '+c.far.name+' 반대편 지원':latest===TEAM[sim.attack]+' · '+sim.mode||latest===SHORT[sim.attack]+' · '+sim.mode?'':latest
   $('skip').hidden=so?!!so.now||!running:show?.kind==='half'?show.over:!(sim.party||sim.hurry||sim.subbing||sim.whistle&&!sim.whistle.ready)||!running
   $('scorers').hidden=!goals.length
   $('scorers').querySelectorAll('ul').forEach((ul,s)=>ul.innerHTML=goals.filter(g=>g.side===s).map(g=>'<li>'+g.name+' <small>'+g.at+'</small></li>').join(''))
@@ -381,7 +380,7 @@ function renderNext(){
   const el=$('next'),live=k>0&&k<TOTAL
   el.hidden=!live;if(!live)return
   const w=waiting[0],low=[...teams[desk].slice(0,5)].sort((a,b)=>a.energy-b.energy)[0]
-  const html=sim.subbing?'<small>교체 중</small><b>'+sim.subs.map(v=>v.out.name+' → '+v.inn.name).join(', ')+'</b>':w?'<small>다음 교체'+(waiting.length>1?' '+waiting.length+'명':'')+'</small><b><i class="dot s'+w.s+'"></i>'+w.out.name+' → '+w.inn.name+'</b>':'<small>교체 대기 없음</small><b class="calm"><i class="dot s'+desk+'"></i>체력 최저 '+low.name+' '+Math.round(low.energy)+'%</b>'
+  const html=sim.changing?'<small>교체 중</small><b>'+sim.subs.map(v=>v.out.name+' → '+v.inn.name).join(', ')+'</b>':w?'<small>다음 교체'+(waiting.length>1?' '+waiting.length+'명':'')+'</small><b><i class="dot s'+w.s+'"></i>'+w.out.name+' → '+w.inn.name+'</b>':'<small>교체 대기 없음</small><b class="calm"><i class="dot s'+desk+'"></i>체력 최저 '+low.name+' '+Math.round(low.energy)+'%</b>'
   if(el.dataset.now!==html){el.dataset.now=html;el.innerHTML=html}
 }
 /* ---------- best change on offer ---------- */
@@ -407,7 +406,7 @@ function suggest(s){
 }
 function takeAdvice(s=desk){
   const b=suggest(s);if(!b)return
-  if(k>0&&!resting()&&(running||vs||sim.subbing))queueSub(s,b.out,b.inn)
+  if(k>0&&!resting())queueSub(s,b.out,b.inn)
   else{const was=desk;desk=s;waiting=waiting.filter(w=>w.out!==b.out&&w.inn!==b.inn);swap(teams[s].indexOf(b.out),teams[s].indexOf(b.inn));desk=was;picked=null;render()}
 }
 const arrowName=p=>arrow(p)+p.name
@@ -522,6 +521,7 @@ function foeBrief(){
   return '<div class="court2">'+orderArt({...planNow(1),orders:{}},'shape',null)+'</div><div class="order"><p><b>'+coachName+'가 본 상대</b><span>'+(seen.length?'최근 변화부터 보여줍니다.':k?'아직 눈에 띄는 변화가 없습니다.':'킥오프하면 상대 벤치의 변화를 여기에 적습니다.')+'</span></p>'+(seen.length?'<ul class="foeSeen">'+seen.map(m=>'<li><time>'+clock2.at(Math.round(m.at*2*clock2.base))+'</time><b>'+m.log+'</b></li>').join('')+'</ul>':'')+'</div>'
 }
 function swap(i,j,silent){
+  if(sim?.changing&&sim.subs.some(v=>v.s===desk&&v.stage!=='done'&&[v.out,v.inn].some(p=>p===teams[desk][i]||p===teams[desk][j])))return
   if(running&&vsAsk('x',desk,teams[desk][i].id,teams[desk][j].id))return
   const a=teams[desk];[a[i],a[j]]=[a[j],a[i]];giveCards();cancelPreview()
   if(!silent){lastSwap={side:desk,i,j,text:Math.max(i,j)<5?a[i].name+'와 '+a[j].name+'의 자리를 바꿨습니다.':a[Math.max(i,j)].name+' 대신 '+a[Math.min(i,j)].name+' 투입'};if(k)log(TEAM[desk]+(Math.max(i,j)<5?' 자리 변경, ':' 교체, ')+a[j].name+' → '+a[i].name)}
@@ -532,8 +532,9 @@ function choose(i){
   else if(picked===null||picked>4&&i>4){picked=i;lastSwap=null}
   else{
     const lo=Math.min(picked,i),hi=Math.max(picked,i),a=teams[desk]
+    if(sim.changing&&sim.subs.some(v=>v.s===desk&&v.stage!=='done'&&[v.out,v.inn].some(p=>p===a[lo]||p===a[hi]))){picked=null;render();return}
     // During play a substitute waits for the ball to go out. Two players on the pitch can trade places at once.
-    if(hi>4&&k>0&&!resting()&&(running||vs||sim.subbing))queueSub(desk,a[lo],a[hi]);else {if(hi>4)waiting=waiting.filter(w=>w.out!==a[lo]&&w.inn!==a[hi]);swap(lo,hi)}
+    if(hi>4&&k>0&&!resting())queueSub(desk,a[lo],a[hi]);else {if(hi>4)waiting=waiting.filter(w=>w.out!==a[lo]&&w.inn!==a[hi]);swap(lo,hi)}
     picked=null
   }
   render()
@@ -541,7 +542,7 @@ function choose(i){
 function queueSub(s,out,inn){
   if(!out||!inn||teams[s].indexOf(out)<0||teams[s].indexOf(out)>4||teams[s].indexOf(inn)<5||inn.card===2)return
   if(vsAsk('q',s,out.id,inn.id))return
-  if(sim.subbing&&sim.subs.some(v=>v.s===s&&(v.out===out||v.inn===inn)&&v.stage!=='done'))return
+  if(sim.changing&&sim.subs.some(v=>v.s===s&&(v.out===out||v.inn===inn||v.inn===out||v.out===inn)&&v.stage!=='done'))return
   // His place is empty while the side is a man short: whoever waits by the line can still be changed.
   if(sim.benched(s,teams[s].indexOf(out))){trade({s,out,inn});render();return}
   waiting=waiting.filter(w=>w.out!==out&&w.inn!==inn);waiting.push({s,out,inn,at:sim.elapsed});lastSwap=null
@@ -549,7 +550,7 @@ function queueSub(s,out,inn){
 }
 function recall(s=desk){
   if(vsAsk('r',s))return
-  const on=sim.subbing?sim.subs.map(v=>v.out):[];waiting=waiting.filter(w=>w.s!==s||on.includes(w.out));log(TEAM[s]+' 교체 취소');render()
+  const on=sim.changing?sim.subs.map(v=>v.out):[];waiting=waiting.filter(w=>w.s!==s||on.includes(w.out));log(TEAM[s]+' 교체 취소');render()
 }
 function trade(w){
   const a=teams[w.s],i=a.indexOf(w.out),j=a.indexOf(w.inn)
@@ -576,10 +577,10 @@ function rollingSubs(){
     if(i<0||i>4||j<5){waiting=waiting.filter(x=>x!==w);continue}
     const p=sim.all.find(q=>q.s===w.s&&q.i===i)
     if(!p||p.off||p===sim.owner||p===f?.by||p===f?.to||Math.hypot(p.x-ball.x,p.z-ball.z)<4)continue
-    trade(w);render()
+    if(sim.rollingSubstitute({s:w.s,i,inn:w.inn,swap:()=>{trade(w);render()}})){scoreboard();render();return}
   }
 }
-function flushSubs(){if(waiting.length){[...waiting].forEach(trade);render()}}
+function flushSubs(){sim.finishRollingSubs();if(waiting.length){[...waiting].forEach(trade);render()}}
 // Morale drifts back to normal, and time on the pitch counts towards the rating.
 function settleMoods(){
   sim.together(40);if(typeof bondAside==='function')bondAside()
@@ -700,7 +701,7 @@ function render(){
   $('timeout').hidden=!k||done;$('timeout').disabled=!running||!!vs&&!vsCanStop()
   $('replay').hidden=!reel.length;$('replay').textContent=replay!==null?'경기로 돌아가기':'골 다시보기'
   $('prep').hidden=k>0;$('resultCard').hidden=!done;document.querySelector('.transport .seg').hidden=done
-  $('cele').hidden=running||replay!==null;if($('cele').hidden)openParty(false)
+  $('cele').hidden=true;if(!$('party').hidden)openParty(false)
   $('reset').hidden=!k||done;renderLength()
   if(vs)vsLook();scoreboard();renderDesk();drawQuick()
 }
