@@ -23,6 +23,14 @@ function statKind(label){
  document.querySelectorAll('[data-cam]').forEach(b=>watch.observe(b,{attributes:true,attributeFilter:['aria-pressed']}))
  boot()
  sync()
+ // Reflect the current venue while retaining the original action and listener.
+ const venueButton=$('venueSwap')
+ const syncVenue=()=>{const current=venue==='in'?'실내 코트':'야외 잔디';venueButton.dataset.current=current;venueButton.setAttribute('aria-label','구장 설정, 현재 '+current+'. '+venueButton.textContent.trim()+' 변경')}
+ const venueWatch=new MutationObserver(syncVenue)
+ venueWatch.observe(venueButton,{childList:true,characterData:true,subtree:true})
+ syncVenue()
+ // The first restart tap is a confirmation prompt, not a reason to dismiss the menu.
+ $('reset').addEventListener('click',e=>{if(document.documentElement.classList.contains('pocket')&&$('reset').classList.contains('sure'))e.stopPropagation()})
 })()
 // Reuse the live controls, including their original listeners and disabled states.
 ;(()=>{

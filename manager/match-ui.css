@@ -230,3 +230,92 @@ html:not(.full) #match[data-tab=game] :is(#angleMenu,#turnKey){background:rgba(7
  html.vsOn:not(.full) #match>.top #vsBar{gap:5px;padding-left:8px}
  html.vsOn:not(.full) #match>.top #vsBar button{padding:0 7px;font-size:12px}
 }
+
+/* Match settings: the same compact controls in portrait and landscape.
+   Desktop keeps the original inline controls; every control retains its original ID. */
+.cameraLabel{display:none}
+.pocket #match #more{margin:0;background:#0a100c30}
+.pocket #match #more .moreCard{
+ display:flex;flex-direction:column;gap:5px;padding:10px 14px calc(12px + env(safe-area-inset-bottom));
+ max-height:calc(100% - 12px);overflow-y:auto;overscroll-behavior:contain;
+ background:#192722f7;color:#f4f7f5;border:1px solid #ffffff13;
+ border-radius:20px 20px 0 0;box-shadow:0 -8px 28px #0005;scrollbar-width:thin;
+}
+.full #match #more{background:#0a100c22}
+.full #match #more .moreCard{
+ inset:max(10px,var(--st)) max(12px,var(--sr)) auto auto;
+ width:min(292px,46%);max-height:calc(100% - max(10px,var(--st)) - max(10px,var(--sb)));
+ padding:8px 11px 10px;border-radius:16px;box-shadow:0 6px 25px #0006;gap:4px;
+}
+.pocket #match #more .moreCard>header{order:0;flex:none;display:flex;align-items:center;justify-content:space-between;margin:0;padding:0;min-height:36px}
+.pocket #match #more .moreCard h2{font-size:17px;font-weight:750;letter-spacing:-.035em;color:#8ce5bc}
+.pocket #match #moreClose{min-height:40px;padding:0 9px;border-radius:9px;background:transparent;color:#b8c9c0;font-size:13px}
+.pocket #match #more .moreCard .lens{display:contents}
+.pocket #match #more .cameraLabel{order:1;display:block;font-size:11px;font-weight:600;color:#aebfb6;line-height:1.4;margin:0 0 -2px 2px}
+.pocket #match #more .moreCard .lens .seg{
+ order:2;flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:3px;margin:0 0 4px;
+ background:#293b34;border:1px solid #ffffff0d;border-radius:11px;
+}
+.pocket #match #more .lens .seg button{
+ min-width:0;min-height:40px;padding:0 2px;font-size:13px;font-weight:600;border-radius:8px;color:#b5c6be;
+}
+.pocket #match #more .lens .seg button[aria-pressed=true]{background:#40584d!important;color:#93edc4!important;box-shadow:none}
+.full #match #more .lens .seg button{min-height:36px;font-size:12px}
+.pocket #match #more #renderOptions{
+ order:3;flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:1px 8px;
+ min-height:40px;margin:0!important;padding:3px 2px 5px;border-bottom:1px solid #ffffff12;color:#f1f5f0!important;
+}
+.pocket #match #more #renderOptions label{font-size:13px;font-weight:600}
+.pocket #match #more #renderLevel{
+ min-height:34px;max-width:100%;margin:0!important;padding:4px 7px!important;font-size:13px!important;
+ background:#2c4137!important;color:#93edc4!important;border-radius:8px!important;
+}
+.pocket #match #more #renderNote{grid-column:1/-1;margin:0!important;font-size:10px;color:#aebfb6;line-height:1.3}
+.pocket #match #more #renderNote:empty{display:none}
+.pocket #match #more #routes{
+ order:4;flex:none;display:flex;justify-content:space-between;align-items:center;
+ min-height:42px;padding:0 2px;background:transparent;border-radius:0;border-bottom:1px solid #ffffff12;
+ color:#f4f7f5;font-size:13px;font-weight:600;
+}
+.pocket #match #more #routes::after{
+ content:"";display:block;flex:none;width:36px;height:20px;border-radius:999px;
+ background:radial-gradient(circle at 10px 50%,#bacac2 0 6px,transparent 6.5px),#42564b;
+}
+.pocket #match #more #routes[aria-pressed=true]::after{
+ content:"";background:radial-gradient(circle at 26px 50%,#11412e 0 6px,transparent 6.5px),#7bdfb5;
+}
+.pocket #match #more .moreCard .keys{order:5;flex:none;display:flex;position:static;margin:1px 0 0;gap:5px}
+.pocket #match #more .moreCard .keys button{
+ display:flex;align-items:center;justify-content:center;min-height:40px;height:40px;flex:1;width:auto;gap:6px;
+ border-radius:9px;padding:0 4px;background:#263b31;color:#d6e5de;font-size:12px;border:1px solid #ffffff10;backdrop-filter:none;
+}
+.pocket #match #more .moreCard .keys svg{width:18px;height:18px;flex:none}
+.pocket #match #more .moreCard .extra{
+ order:6;flex:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 5px;margin:0;padding:0;overflow:visible;
+}
+.pocket #match #more .moreCard .extra>*{
+ display:flex;min-width:0;min-height:40px;align-items:center;justify-content:center;flex:none;
+ border-radius:9px;padding:0 7px;background:#293d34;color:#dceae4;font-weight:600;font-size:12px;text-decoration:none;
+}
+.pocket #match #more .moreCard .extra #venueSwap{
+ order:0;grid-column:1/-1;justify-content:space-between;min-height:43px;padding:0 2px;border-radius:0;
+ border-bottom:1px solid #ffffff12;background:transparent;font-size:0;
+}
+.pocket #match #more .moreCard .extra #venueSwap::before{content:"구장 설정";font-size:13px;color:#f4f7f5}
+.pocket #match #more .moreCard .extra #venueSwap::after{content:attr(data-current) "  ↔";font-size:12px;color:#b7d6c6}
+.pocket #match #more .moreCard .extra #replay{
+ order:1;grid-column:1/-1;justify-content:flex-start;min-height:42px;gap:8px;padding:0 10px;color:#e1f2e8;font-size:13px;
+}
+.pocket #match #more .extra #replay::before{content:"↻";font-size:21px;line-height:1;color:#8ce5bc}
+.pocket #match #more .extra #replay::after{content:"›";margin-left:auto;font-size:19px;color:#90bfa9}
+.pocket #match #more .extra #vsTime{order:2;grid-column:1/-1}
+.pocket #match #more .extra #cele{order:3}
+.pocket #match #more .extra #reset{order:4;background:#322e2b;color:#e3c9c2}
+.pocket #match #more .extra #reset.sure{grid-column:1/-1}
+.pocket #match #more .extra :is(#shoutKey,#help2,a[href="#squad"],a[data-out]){display:none}
+ /* In portrait live matches the main navigation is hidden. Keep a small exit link
+    rather than trapping a casual/career manager in a running match. */
+.pocket.live:not(.full):not(.vsOn) #match #more .extra a[data-out]{
+ display:flex;order:5;grid-column:1/-1;min-height:38px;padding:0 4px;background:transparent;color:#adc2b7;font-size:12px;font-weight:500;
+}
+.pocket #match #more .extra>*[hidden]{display:none!important}
