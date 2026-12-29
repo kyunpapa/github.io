@@ -313,6 +313,8 @@ html:not(.full) #match[data-tab=game] :is(#angleMenu,#turnKey){background:rgba(7
 .pocket #match #more .extra #reset{order:4;background:#322e2b;color:#e3c9c2}
 .pocket #match #more .extra #reset.sure{grid-column:1/-1}
 .pocket #match #more .extra :is(#shoutKey,#help2,a[href="#squad"],a[data-out]){display:none}
+/* The legacy full-screen rule forces this duplicate button on. Keep the HUD shout button only. */
+.full #match #more #shoutKey{display:none!important}
  /* In portrait live matches the main navigation is hidden. Keep a small exit link
     rather than trapping a casual/career manager in a running match. */
 .pocket.live:not(.full):not(.vsOn) #match #more .extra a[data-out]{
