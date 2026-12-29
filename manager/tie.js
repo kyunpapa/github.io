@@ -53,7 +53,7 @@ async function quickTie(c,show){
   // Nobody has spoken to them yet: the head coach does it, in his own words.
   huddleAuto(c,squad[0]);huddleWear(c,squad[0])
   const mustEnd=decider(c);let shots=null;handDuties(c.plan,squad[0]);handDuties(bench.plan,squad[1])
-  let e=null;e=matchEngine(squad,roles,s=>s?bench.plan.style:c.plan.style,(m,event,side)=>{if(event==='goal'){found.push({name:e.result.name,side,at:C.at(at+1)+(e.result.pen==='pen'?' PK':'')});C.goal()}else if(event==='foul')loseFoul(C.lost,e?.whistle);else if(event==='miss'&&far&&Math.random()<.5)lose(C.lost,'far')},Math.random,s=>s?bench.plan.pattern:c.plan.pattern,fatigue(),null,['할라피뇨',club.short],s=>s?bench.plan.defence:c.plan.defence,s=>{const d=e?e.stats[1-s].goals-e.stats[s].goals:0;return at>2*C.base*(s?bench.power:.86)&&d>0&&d<4},s=>s?bench.plan.orders:c.plan.orders,()=>wet);let was=bench.plan
+  let e=null;e=matchEngine(squad,roles,s=>s?bench.plan.style:c.plan.style,(m,event,side)=>{if(event==='goal'){found.push({name:e.result.name,side,at:C.at(at+1)+(e.result.pen==='pen'?' PK':'')});C.goal()}else if(event==='foul')loseFoul(C.lost,e?.whistle);else if(event==='miss'&&far&&Math.random()<.5)lose(C.lost,'far')},Math.random,s=>s?bench.plan.pattern:c.plan.pattern,fatigue(),null,['할라피뇨',club.short],s=>s?bench.plan.defence:c.plan.defence,s=>{const d=e?e.stats[1-s].goals-e.stats[s].goals:0;return at>2*C.base*(s?bench.power:.86)&&d>0&&d<4},s=>s?bench.plan.orders:c.plan.orders,()=>wet,undefined,handsOf(c,club.id));let was=bench.plan
   for(let i=0;i<C.end;i++){
     at=i;const share=Math.min(1,i/(2*C.base))
     if(i%40===0){squad.forEach(t=>t.slice(0,5).forEach(p=>p.minutes+=40));if(e)e.together(40);squad[0].forEach(p=>huddleFade(p,share))}

@@ -133,7 +133,9 @@ function snapshot(){
   return {all,ball:{...sim.ball},result:sim.result,elapsed:sim.elapsed,attack:sim.attack,flight:sim.flight?{kind:sim.flight.kind,wind:!!sim.flight.wind}:null,owner:all[sim.all.indexOf(sim.owner)],play:null}
 }
 const place=()=>({all:sim.all.map(p=>({x:p.x,z:p.z})),ball:{...sim.ball}})
-const newSim=()=>vs?vsSim():matchEngine(teams,slots,styleOf,comment,Math.random,patternOf,fatigue(),pickStyle,SHORT,defenceOf,s=>powers[s],ordersOn,()=>slick)
+// In a career every club has its own goalkeeper. Elsewhere the two are alike.
+const tieHands=()=>tie?handsOf(tie.c,tie.club.id):undefined
+const newSim=()=>vs?vsSim():matchEngine(teams,slots,styleOf,comment,Math.random,patternOf,fatigue(),pickStyle,SHORT,defenceOf,s=>powers[s],ordersOn,()=>slick,undefined,tieHands())
 function start(){
   // A new match means a new day. Reshuffling the squads before kick-off keeps today's condition.
   const newDay=k>0;if(!tie)P.forEach(p=>freshen(p,vs||newDay||p.cond===undefined?drawCondition(vs?.fate):p.cond));shoutAt=[-99999,-99999];said=[null,null];murmurs=[]
@@ -630,6 +632,8 @@ function renderDesk(){
     el.setAttribute('aria-label',f.roles[i]+' 자리, '+p.name+', 체력 '+Math.round(p.energy)+'%, 컨디션 '+CONDITIONS[p.cond].name);el.children[3].dataset.cond=p.cond
     el.children[0].textContent=p.no;el.children[1].textContent=p.name;{const v=sheetLevel(p.ca);if(el.dataset.ca!==v){el.dataset.ca=v;el.children[4].innerHTML=v}};{const v=keenTag(p);if(el.dataset.keen!==v){el.dataset.keen=v;el.children[5].innerHTML=v}};el.classList.toggle('leaving',waiting.some(w=>w.out===p));el.dataset.card=p.card||'';el.classList.toggle('vacant',!!(k&&sim.benched(desk,i)))
   })
+  // Our keeper has his days too.
+  {const g=board.querySelector('.token.gk'),v=tie&&!desk?arrow({cond:keeperDay(tie.c)}):'';if(g.dataset.day!==v){g.dataset.day=v;g.innerHTML='<i>GK</i>'+v}}
   const need=picked!==null&&picked<5?f.roles[picked]:null
   // With a starter chosen, the men who fit his place come first. Otherwise the bench reads front to back.
   const line=['공격','미드','수비'],good=p=>p.ca+9.5*(CONDITIONS[p.cond].lift+(p.keen||0))-Math.max(0,70-p.energy)*.65
@@ -736,7 +740,7 @@ async function predict(){
   const wins=[0,0,0],goals=[0,0],scores=[];box.hidden=false;$('predict').disabled=true
   for(let i=0;i<10;i++){
     box.textContent='예측하는 중 '+(i+1)+' / 10';await new Promise(r=>setTimeout(r,16));if(id!==previewId)return
-    const copies=lineup.map(t=>t.map(p=>({...p,energy:100}))),trial=matchEngine(copies,s=>setup[s].roles,s=>setup[s].style,()=>{},Math.random,s=>setup[s].pattern,fatigue(),null,SHORT,s=>setup[s].defence)
+    const copies=lineup.map(t=>t.map(p=>({...p,energy:100}))),trial=matchEngine(copies,s=>setup[s].roles,s=>setup[s].style,()=>{},Math.random,s=>setup[s].pattern,fatigue(),null,SHORT,s=>setup[s].defence,undefined,undefined,undefined,undefined,tieHands())
     for(let f=0;f<TOTAL;f++){if(f===HALF){trial.secondHalf();copies.flat().forEach(p=>p.energy=Math.min(100,p.energy+15))}trial.step();while(trial.whistle)trial.step()}
     const [g,c]=trial.stats.map(s=>s.goals);wins[g>c?0:g===c?1:2]++;goals[0]+=g;goals[1]+=c;scores.push(g+':'+c)
   }

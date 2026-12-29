@@ -35,9 +35,10 @@ function skillStyle(x){
 const BONDS={'공격공격':['two','run','post'],'미드공격':['two','run','feed','post'],'미드미드':['two','run','feed','build'],'수비공격':['feed','run'],'수비미드':['build','feed','cover'],'수비수비':['cover','gap','build']}
 const bondActs=(a,b)=>BONDS[['수비','미드','공격'].filter(x=>x===a||x===b).join('')]||BONDS[a+a]
 // Pitch coordinates in metres. One simulation step is 1/40 second.
-function matchEngine(teams,slots,tactic,emit,random=globalThis.Math.random,pattern=()=>'auto',fatigue=1,party=null,sideName=['그린','레드'],defence=()=>'man',power=()=>false,orders=()=>null,slick=()=>0,Math=globalThis.Math){
+function matchEngine(teams,slots,tactic,emit,random=globalThis.Math.random,pattern=()=>'auto',fatigue=1,party=null,sideName=['그린','레드'],defence=()=>'man',power=()=>false,orders=()=>null,slick=()=>0,Math=globalThis.Math,hands=()=>0){
  const dt=.025, clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
- const keepers=sideName.map(n=>({name:n+' GK',energy:100,f:4,p:10,ca:105})),group=[[],[]],all=[],ball={x:0,z:0,y:GROUND}
+ // grip: how good each goalkeeper is, about -1 to 1. 0 is the ordinary one: his reach, how soon he goes, how often he holds it.
+ const grip=[0,1].map(s=>hands(s)||0),keepers=sideName.map(n=>({name:n+' GK',energy:100,f:4,p:10,ca:105})),group=[[],[]],all=[],ball={x:0,z:0,y:GROUND}
  const stats=[0,1].map(()=>({swaps:0,swapTries:0,shots:0,goals:0,saves:0,catches:0,parries:0,claims:0,throws:0,footed:0,passes:0,hits:0,oneTwos:0,steals:0,pos:0,xg:0,moves:0,beaten:0,oneOnOnes:0,oneGoals:0,wood:0,misses:0,pivotTries:0,pivotThird:0,soles:0,pivotReceptions:0,pivotLinks:0,paraTries:0,paraReceptions:0,paraLinks:0,cuts:0,cutLinks:0,posts:0,taps:0,tapGoals:0,turns:0,farPost:0,crosses:0,duels:0,headers:0,headed:0,slides:0,tackles:0,fouls:0,yellows:0,reds:0,freeKicks:0,fkShots:0,fkGoals:0,pens:0,penGoals:0,tens:0,tenGoals:0}))
  // What each two men of a side did together: t ticks side by side, p passes, o one-twos, g goals made by one and scored by the other, c goals let in.
  const pairs=[{},{}],duo=(p,q)=>pairs[p.s][p.name<q.name?p.name+'|'+q.name:q.name+'|'+p.name]??={t:0,p:0,o:0,g:0,c:0}
@@ -1328,7 +1329,7 @@ function matchEngine(teams,slots,tactic,emit,random=globalThis.Math.random,patte
    if(20+forward(p)>5.6){drive(p,-18.9*d,clamp(bz*.06,-.8,.8),top(p),false);return}
    if(flight?.kind==='shot'&&!off&&!flight.wind){
      // Reaction time before any dive.
-     if(flight.age>0.13){
+     if(flight.age>.13-.03*grip[s]){
        const t=clamp((-d*20-ball.x)/(flight.vx||.01),0,1),z=clamp(ball.z+flight.vz*Math.max(0,t-.04),-1.9,1.9)
        if(Math.abs(z-p.z)>.5)p.dive=z>p.z?1:-1
        drive(p,p.x,z,5.6,false)
@@ -1674,7 +1675,7 @@ function matchEngine(teams,slots,tactic,emit,random=globalThis.Math.random,patte
  if(own&&f.kind==='pass'&&f.to&&f.to!==p&&f.vx*p.d>-3)continue
  // A keeper has less lateral reach on fast, close shots and while changing direction. Gone the right way for a penalty, he is at full stretch already.
  const reach=gk&&f.kind==='shot'
-   ?clamp(.47+(f.spot&&f.guess===(Math.sign(ball.z)||1)?.14:0)+.9*f.age-.2*Math.abs(ball.y-1.12)-.025*(Math.hypot(f.vx,f.vz)-17),.4,1.4)
+   ?clamp(.47+(f.spot&&f.guess===(Math.sign(ball.z)||1)?.14:0)+.9*f.age-.2*Math.abs(ball.y-1.12)-.025*(Math.hypot(f.vx,f.vz)-17)+(f.spot?.06:.18)*grip[p.s],.35,1.5)
    :own?.72:gk?1.05:p===f.to?1.02:f.kind==='shot'?.44:p.s!==s&&f.kind==='pass'&&f.age<.2?.27:.62
  if(l>reach||ball.y>(gk&&!own?2.14:1.13))continue
  if(f.kind==='shot'){
@@ -1684,7 +1685,7 @@ function matchEngine(teams,slots,tactic,emit,random=globalThis.Math.random,patte
  const record=stats[p.s]
  record.saves++;mark(f.by,.12)
  const speed=Math.hypot(f.vx,f.vz)
- const catchRate=clamp(.82-.38*Math.abs(ball.z-p.z)-.045*(speed-15)-.17*Math.abs(ball.y-1.1),.16,.85)
+ const catchRate=clamp(.82-.38*Math.abs(ball.z-p.z)-.045*(speed-15)-.17*Math.abs(ball.y-1.1)+.1*grip[p.s],.16,.88)
  if(random()<catchRate){
    record.catches++;take(p,'save')
  }else{

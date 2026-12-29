@@ -1051,3 +1051,5 @@ svg.bonds{position:absolute;inset:0;overflow:visible;pointer-events:none}
 @media(max-width:345px){.sub small .posTag{padding:0!important;background:none!important}}
 .qman .keen{gap:1px;font-size:12px;letter-spacing:-.03em}.qman .keen svg{flex:none;width:7px;height:10px}.qman:has(.keen) small{font-size:12px;letter-spacing:-.05em}.qman:has(.keen) .posTag{padding:0;margin:0;background:none!important}
 :is(.sub,.qman)[aria-pressed=true] .keen{color:inherit}
+.gkDay{display:flex;align-items:center;gap:6px;margin:10px 0 0}
+#match .token.gk .cond{left:calc(50% + 9px)}
