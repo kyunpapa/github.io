@@ -1016,3 +1016,11 @@ svg.bonds{position:absolute;inset:0;overflow:visible;pointer-events:none}
 #vsTalk.typing{height:auto!important;bottom:calc(var(--kb,0px) + 8px);padding-top:10px}#vsTalk.typing :is(header,#vsChips){display:none}#vsTalk.typing #vsTalkLog{flex:none;height:64px}
 #vsTalk #vsChips{flex-wrap:nowrap}#vsTalk:not(.low):not(.typing) #vsTalkLog{height:auto;min-height:88px;max-height:min(34vh,260px)}
 @media(orientation:landscape) and (max-height:500px){#vsTalk:not(.low):not(.typing) #vsTalkLog{min-height:0;height:min(32vh,130px)}}
+/* 소식 */
+.newDot .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.pillbar .newDot{position:absolute;top:6px;left:calc(50% + 9px);width:9px;height:9px;border-radius:50%;background:#20d394;box-shadow:0 0 0 2px #29312e}.pillbar.asking>[aria-current]:not(.newsTab){color:#b4c0b8;font-weight:550}.pillbar.asking>[aria-current]:not(.newsTab) svg{fill:none}.pillbar.asking>.newsTab{color:var(--actText);font-weight:700}
+#newsPop{position:fixed;z-index:24;display:grid;width:212px;padding:6px;border:1px solid #ffffff1f;border-radius:22px;background:#26302b;color:#f2f5f1;box-shadow:0 14px 44px #000b;transform-origin:var(--tip) 100%;animation:vsIn .16s ease-out}
+#newsPop::after{content:"";position:absolute;left:calc(var(--tip) - 8px);bottom:-7px;width:14px;height:14px;border:solid #ffffff1f;border-width:0 1px 1px 0;border-radius:0 0 3px;background:#26302b;transform:rotate(45deg)}
+#newsPop a{position:relative;z-index:1;display:flex;align-items:center;gap:12px;min-height:52px;padding:0 12px;border-radius:16px;color:inherit;font-size:16px;font-weight:600;text-decoration:none}#newsPop a+a::before{content:"";position:absolute;top:0;left:12px;right:12px;height:1px;background:#ffffff14}#newsPop a:active{background:#ffffff12}
+#newsPop .ico{flex:none;width:24px;height:24px;fill:none;stroke:#7fe3bd;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}#newsPop span{flex:1}#newsPop i{min-width:26px;height:24px;box-sizing:border-box;padding:0 8px;border-radius:12px;background:#7fe3bd;color:#06281a;font:700 13px/24px var(--num,var(--font));text-align:center}
+@media(prefers-reduced-motion:reduce){#newsPop{animation:none}}@media(max-width:350px){.ctabs.pillbar>*{font-size:12px}}

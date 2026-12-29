@@ -7,7 +7,6 @@ const badge99=n=>n>99?'99+':n
 let pingOn=true;try{pingOn=localStorage.getItem('jfc-ping')!=='off'}catch{}
 const setPing=on=>{pingOn=on;try{localStorage.setItem('jfc-ping',on?'on':'off')}catch{}}
 /* ---------- ways in ---------- */
-const roomLink=c=>{const n=roomUnread(c);return '<a class="post chatPost" href="#chat" aria-label="할라피뇨 단톡방'+(n?', 안 읽은 메시지 '+n+'개':'')+'">'+icon('chat')+(n?'<i>'+count9(n)+'</i>':'')+'</a>'}
 const lastWords=c=>[...roomOf(c).log].reverse().find(m=>m.k!=='s')
 /* ---------- one message ---------- */
 const quipsIn=m=>m.q?.length?'<div class="quips">'+m.q.map(([e,n])=>'<button class="quip'+(m.my===e?' mine':'')+'" data-thumb="'+m.i+'" data-e="'+e+'" aria-label="'+e+' '+n+'명"'+(m.k||m.me?' disabled':'')+'>'+e+' <b>'+n+'</b></button>').join('')+'</div>':''

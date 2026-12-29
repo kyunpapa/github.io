@@ -484,7 +484,7 @@ html[data-page=term],[data-page=term] body{--bg:#0a0f0e;--card:#151c1a;--raise:#
 @media(max-width:350px){.lateList.names{grid-template-columns:repeat(2,1fr)}#finale .wager{display:grid}}
 @media(prefers-reduced-motion:reduce){.postFrame .hit,.postRing.on circle{animation:none}}
 /* ---------- the group chat: ways in ---------- */
-.topline:has(.chatPost){gap:2px}.topline .chatPost+.post{margin-right:6px}.chatPost i{background:var(--badge);color:var(--onBadge)}
+
 .waiting{padding:2px 9px;border-radius:99px;background:color-mix(in srgb,var(--amber) 18%,transparent);color:var(--amber);font-size:13px;font-style:normal;font-weight:650;white-space:nowrap}
 .chev{flex:none;width:9px;height:15px;fill:none;stroke:var(--ink2);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .face.guest{display:grid;place-items:center;font-size:19px;background:#3a4a3a}
@@ -522,7 +522,7 @@ html[data-page=chat]:has(.roomBar){--bg:#0b0f0d;--sheet:#232d28;--slot:#313d37}h
 .case small{color:var(--ink2)}.case h2{margin:2px 0 6px!important}.case p{line-height:1.5}.case.going{background:color-mix(in srgb,var(--gold) 12%,var(--card))}.case.going small{color:var(--gold);font-weight:700}.quotes{list-style:none;margin:0;padding:0;display:grid;gap:14px}.quotes li{line-height:1.5}.quotes small{display:block;margin-top:2px;color:var(--ink2)}
 #ping{position:fixed;z-index:40;left:50%;top:calc(10px + var(--lift) + env(safe-area-inset-top));display:flex;align-items:center;gap:11px;width:min(calc(100% - 24px),420px);padding:10px 14px 10px 10px;border:1px solid var(--rule);border-radius:16px;background:#2c3531F2;color:#f4f6f3;text-decoration:none;box-shadow:0 14px 36px #000a;transform:translateX(-50%);animation:pingIn .32s cubic-bezier(.2,.9,.3,1.1)}#ping.out{opacity:0;transform:translate(-50%,-14px);transition:.3s}
 #ping .face{flex:none;width:38px;height:38px;border-radius:13px;background-size:cover}#ping div:not(.face){flex:1;min-width:0}#ping b,#ping span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ping span{font-size:14px;opacity:.85}#ping em{flex:none;font-style:normal;font-size:13px;color:#22d389}@keyframes pingIn{from{opacity:0;transform:translate(-50%,-20px)}}
-@media(max-width:350px){.topline .chatPost+.post{margin-right:0}.storyLine b{max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.picker button{width:38px}}
+@media(max-width:350px){.storyLine b{max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.picker button{width:38px}}
 @media(max-height:600px){.answer2{min-height:42px;padding:7px 13px;font-size:14px}.roomAsk{gap:5px}}
 @media(prefers-reduced-motion:reduce){#ping{animation:none}}
 /* ---------- 뒤풀이 ---------- */

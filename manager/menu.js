@@ -1,6 +1,8 @@
 /* The club menu: everything a manager looks after between matches. Each entry opens a page that does or shows something real. */
 const ICON={
   chat:'<path d="M4 5h16v11H11l-4.5 4V16H4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/>',
+  bell:'<path d="M6 17V11a6 6 0 0 1 12 0v6l1.500 2h-15zM10 21.500h4"/>',
+  cafe:'<path d="M4.500 6.500h12V15a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4zM16.500 9h1.500a2.500 2.500 0 0 1 0 5h-1.500"/>',
   mail:'<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7.5 8 6 8-6"/>',
   paper:'<path d="M4 5h12.500v14H6a2 2 0 0 1-2-2zM16.500 9H20v8a2 2 0 0 1-2 2h-1.500M7 8.500h6.500M7 12h6.500M7 15.500h4"/>',
   board:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 12h16M9.5 3v3h5V3M9.5 21v-3h5v3"/><circle cx="12" cy="12" r="2.2"/>',
@@ -41,10 +43,9 @@ const trustKind=v=>v>=62?'good':v>=42?'':v>=22?'warn':'bad'
 const nobody=text=>'<p class="under">'+text+'</p>'
 
 function menuPage(box){
-  const c=career,hurt=Object.keys(c.hurt).length,grown=MEMBERS.filter(p=>careerPlayer(c,p.name).ca>p.ca).length,r=recordOf(c),n=unread(c)
+  const c=career,hurt=Object.keys(c.hurt).length,grown=MEMBERS.filter(p=>careerPlayer(c,p.name).ca>p.ca).length,r=recordOf(c)
   box.innerHTML=pageTop('메뉴')+'<p class="under">할라피뇨 FC, '+dayText(dateOf(c))+'</p><a class="saveTop" href="#save">'+icon('save')+'<span><b>세이브 파일 내보내기</b>'+(c.unsaved?'자동 저장이 막혀 있습니다':'자동 저장 중')+', 마지막 백업 '+(c.filed?clockNow(c.filed):'없음')+'</span>'+chevron+'</a>'
     // Four short lists instead of one long one. A pill is a count of what he has not seen; everything else on the right is a state, in plain words.
-    +listCard('소식',[rowLink('chat','chat','할라피뇨 단톡방',roomUnread(c)?badge99(roomUnread(c)):'',roomUnread(c)?'badge':''),rowLink('inbox','mail','받은 편지함',n?badge99(n):'',n?'badge':''),rowLink('feed','paper','모두의 풋살',feedNew(c)?'NEW':'',feedNew(c)?'badge fresh':'')])
     +listCard('팀',[rowLink('tactics','board','전술',FORMATIONS[c.plan.shape].name+' '+STYLES[c.plan.style][0]),rowLink('report','report','팀 전력 보고서','전력 '+(1+powerRank(c).findIndex(x=>x.id===US))+'위'),rowLink('growth','cone','육성 허브',grown?grown+'명 성장':''),rowLink('room','door','라커룸',c.issues.length?'면담 '+c.issues.length+'건':moodOfRoom(c).t,c.issues.length?'warn':''),rowLink('medical','cross','메디컬 센터',hurt?'부상 '+hurt+'명':'이상 없음',hurt?'bad':''),rowLink('mercbook','card','용병 수첩',Object.values(c.mercs||{}).filter(x=>x.met).length+' / '+MERCS.length)])
     +listCard('대회',[rowLink('fixtures','cal','경기 일정',c.po?'플레이오프':onWorld(c)?'WFCC '+WORLD_STAGES[c.cupDay.stage].replace('조별리그 ',''):c.cupDay?.pre?'연습경기':c.cupDay?'컵 '+CUP_ROUNDS[c.cupDay.stage]:(Math.min(c.round+1,c.days.length))+' / '+c.days.length),rowLink('cup','cup',CUP,cupReach(c.cup),c.cup?.won?'good':''),...(c.world?.n?[rowLink('world','globe',WFCC,worldNow(c)?'진행 중':REACH[c.world.past[0]?.reach]||'',worldNow(c)?'fresh2':c.world.past[0]?.reach==='champion'?'good':'')]:[])])
     +listCard('운영',[rowLink('money','coin','재정',won(c.money),c.money<0?'bad':''),rowLink('sponsor','megaphone','스폰서',c.spon?.offers.length?'제안 '+c.spon.offers.length+'건':dealsOn(c).length?dealsOn(c).length+'곳':'',c.spon?.offers.length?'fresh2':''),rowLink('staff','staff','스태프',STAFF.length+'명'),rowLink('album','photo','추억 앨범',c.memories.length?c.memories.length+'장':'')])
@@ -55,7 +56,7 @@ function menuPage(box){
 }
 function inboxPage(box){
   const c=career,fresh=unread(c)
-  box.innerHTML=inner('받은 편지함')+(c.news.length?card('','<ul class="news letters">'+c.news.map((n,i)=>'<li class="'+n.kind+(i<fresh?' new':'')+'"><small>'+seasonName(n.s)+', '+roundText(n.r)+'</small>'+esc(n.text)+'</li>').join('')+'</ul>'):nobody('아직 받은 소식이 없습니다.'))+tabbar('menu')
+  box.innerHTML=inner('알림함')+(c.news.length?card('','<ul class="news letters">'+c.news.map((n,i)=>'<li class="'+n.kind+(i<fresh?' new':'')+'"><small>'+seasonName(n.s)+', '+roundText(n.r)+'</small>'+esc(n.text)+'</li>').join('')+'</ul>'):nobody('아직 받은 소식이 없습니다.'))+tabbar('news')
   if(fresh){c.read=c.sent;saveCareer(c)}
 }
 const pitchOf=(names,shape,note)=>'<div class="mini" role="img" aria-label="'+note+'">'+SPOTS[shape].map(([x,y],i)=>'<span style="left:'+x+'%;top:'+y+'%"><i></i>'+names[i]+'</span>').join('')+'<span style="left:50%;top:93%"><i class="gk"></i>골키퍼</span></div>'

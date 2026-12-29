@@ -22,12 +22,29 @@ const TAB_ICONS={
   office:'<path d="M5 4h14v17H5zM9 2.5h6V6H9zM8.5 11h7M8.5 15h5"/>',
   team:'<path d="M8.5 3 3 6l2 5 2-1v11h10V10l2 1 2-5-5.5-3a3.5 3.5 0 0 1-7 0Z"/>',
   training:'<path d="M9.5 4h5l5 16h-15zM7.8 10h8.4M6.3 15h11.4M2.5 20h19"/>',
+  news:'<path d="M10.500 4.500c4.200 0 7.500 2.700 7.500 6.200s-3.300 6.200-7.500 6.200c-.9 0-1.800-.1-2.600-.4L4.300 18.500l.9-3.200C3.800 14.200 3 12.500 3 10.700c0-3.500 3.300-6.200 7.500-6.200Z"/><path d="M7.300 10.800h.01M10.500 10.800h.01M13.700 10.800h.01M20 9.500c.7.900 1 2 1 3.200 0 1.500-.6 2.900-1.600 3.900l.5 2.700-2.700-1.200"/>',
   menu:'<rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/>',
   table:'<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 5.5H3.5C3.5 9 5 11 7.5 11M17 5.5h3.5C20.5 9 19 11 16.5 11M12 14v4M8 20.5h8"/>'}
-const TABS=[['office','감독실'],['team','선수단'],['training','훈련'],['table','리그'],['menu','메뉴']]
+const TABS=[['office','감독실'],['team','선수단'],['training','훈련'],['table','리그'],['news','소식'],['menu','메뉴']]
 let tabWas=0
-const tabbar=on=>{const i=TABS.findIndex(t=>t[0]===on),from=tabWas;tabWas=i;return '<nav class="ctabs pillbar'+(from===i?'':' slide')+'" aria-label="커리어" style="--n:'+TABS.length+';--i:'+i+';--from:'+from+'">'+TABS.map(([id,t])=>[id,id==='table'&&worldNow(career)?'대회':t]).map(([id,t])=>'<a href="#'+id+'"'+(id===on?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+TAB_ICONS[id]+'</svg>'+t+'</a>').join('')+'</nav>'}
-const pageTop=(title)=>'<div class="topline">'+roomLink(career)+'<a class="post" href="#inbox" aria-label="받은 편지함'+(unread(career)?', 새 소식 '+unread(career)+'개':'')+'">'+icon('mail')+(unread(career)?'<i>'+count9(unread(career))+'</i>':'')+'</a><a class="who" href="#boss" aria-label="감독 프로필">'+faceOf(career.look)+'</a></div><h1 class="large">'+title+'</h1>'
+const tabbar=on=>{const i=TABS.findIndex(t=>t[0]===on),from=tabWas;tabWas=i;return '<nav class="ctabs pillbar'+(from===i?'':' slide')+'" aria-label="커리어" style="--n:'+TABS.length+';--i:'+i+';--from:'+from+'">'+TABS.map(([id,t])=>[id,id==='table'&&worldNow(career)?'대회':t]).map(([id,t])=>id==='news'?'<button type="button" class="newsTab" aria-haspopup="true" aria-expanded="false"'+(id===on?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+TAB_ICONS[id]+'</svg>'+t+(newsCount(career)?'<i class="newDot"><span class="sr">새 소식 있음</span></i>':'')+'</button>':'<a href="#'+id+'"'+(id===on?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+TAB_ICONS[id]+'</svg>'+t+'</a>').join('')+'</nav>'}
+const pageTop=title=>'<div class="topline"><a class="who" href="#boss" aria-label="감독 프로필">'+faceOf(career.look)+'</a></div><h1 class="large">'+title+'</h1>'
+/* 소식: the group chat, the café and the letters, on a small card over the bar. */
+const NEWS=[['chat','chat','단톡방',c=>roomUnread(c)],['feed','cafe','카페',c=>feedNew(c)],['inbox','bell','알림함',c=>unread(c)]],newsCount=c=>c?NEWS.reduce((a,x)=>a+(x[3](c)||0),0):0
+let newsAt=0
+function newsPop(on,byKey){
+  const old=$('newsPop'),tab=$('career').querySelector('.newsTab'),bar=tab?.closest('.pillbar');if(old&&!on){old.remove();if(bar){bar.classList.remove('asking');tab.setAttribute('aria-expanded','false');const at=[...bar.children].findIndex(x=>x.matches('[aria-current]'));if(at>=0)bar.style.setProperty('--i',at)}return}
+  if(!on||old||!tab||!career)return;newsAt=Date.now()
+  const r=tab.getBoundingClientRect(),el=document.createElement('nav');el.id='newsPop';el.setAttribute('aria-label','소식')
+  el.innerHTML=NEWS.map(([id,i,t,n])=>{const k=n(career)||0;return '<a href="#'+id+'"'+(k?' aria-label="'+t+', 새 소식 '+k+'개"':'')+'>'+icon(i)+'<span>'+t+'</span>'+(k?'<i>'+count9(k)+'</i>':'')+'</a>'}).join('')
+  document.body.append(el);const w=el.offsetWidth,left=bound(r.left+r.width/2-w/2,12,innerWidth-w-12);el.style.left=left+'px';el.style.bottom=Math.round(innerHeight-bar.getBoundingClientRect().top+10)+'px';el.style.setProperty('--tip',Math.round(r.left+r.width/2-left)+'px')
+  bar.classList.remove('slide');bar.classList.add('asking');bar.style.setProperty('--i',[...bar.children].indexOf(tab));tab.setAttribute('aria-expanded','true');if(byKey)el.querySelector('a').focus()
+}
+document.addEventListener('click',e=>{const tab=e.target.closest?.('.newsTab');if(tab)return newsPop(!$('newsPop'),e.detail===0);if($('newsPop')){const a=e.target.closest?.('#newsPop a');if(a&&a.getAttribute('href')!==location.hash)return;
+  // The click that ends a slide along the bar lands on the bar itself.
+  if(Date.now()-newsAt<350&&e.target.closest?.('.pillbar'))return;newsPop(false)}})
+document.addEventListener('keydown',e=>{const el=$('newsPop');if(!el)return;if(e.key==='Escape'){newsPop(false);$('career').querySelector('.newsTab')?.focus()}else if(/^Arrow(Up|Down)$/.test(e.key)){e.preventDefault();const l=[...el.children],i=l.indexOf(document.activeElement);l[(i+(e.key==='ArrowDown'?1:l.length-1)+(i<0&&e.key==='ArrowUp'?1:0))%l.length].focus()}})
+addEventListener('hashchange',()=>newsPop(false));addEventListener('resize',()=>newsPop(false))
 // Nobody needs to know it is thirty.
 const count9=n=>n>9?'9+':n
 const card=(title,body,cls='',link='')=>'<section class="cardbox '+cls+'">'+(title?'<header><h2>'+title+'</h2>'+link+'</header>':'')+body+'</section>'

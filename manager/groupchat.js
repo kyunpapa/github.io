@@ -161,22 +161,25 @@ function putTalk(c,talk,t0,most,r,hold){
 /* ---------- choosing a subject ---------- */
 const KINDS={daily:50,match:25,squad:15,call:10}
 function rested(c,e){const u=c.gc.used[e.id];if(!u)return true;if(e.once&&u[2]===c.season)return false;return c.gc.ev-u[0]>=(e.rest?e.rest*7:e.k==='call'?18:46)}
+// Said on the day of the match, so nothing about tomorrow's match, yesterday's or the office.
+const NOT_TODAY=/내일|모레|어제|그제|점심|퇴근|출근|회사|오늘 밤|주무|일찍 자|잘 자|월요일/
+const fitsToday=(f,talk)=>!f.today||!talk||!NOT_TODAY.test(talk.line)&&!(Array.isArray(talk.picks)&&NOT_TODAY.test(JSON.stringify(talk.picks)))
 function tryTalk(c,e,f,r){
   if(!rested(c,e)||c.cupDay?.pre&&PRE_HUSH.test(JSON.stringify([e.say,e.pick])))return null;let got=true;if(e.if){got=e.if(c,f);if(!got)return null}
   const given={},vars={};if(e.cast){const x=e.cast(c,f);if(!x)return null;Object.assign(given,x)}if(got&&typeof got==='object')for(const k in got)(/^[zyx]$/.test(k)?given:vars)[k]=got[k]
   // Who the story is about must not be called up twice, and never the coach, who speaks for himself.
   if(Object.values(given).includes(COACH))return null
-  const talk=castTalk(c,e,f,r,given,vars);if(talk)talk.f=f;return talk
+  const talk=castTalk(c,e,f,r,given,vars);if(!fitsToday(f,talk))return null;if(talk)talk.f=f;return talk
 }
-function pickTalk(c,slot,t,r,{call=false,only}={}){
-  const f=roomFacts(c,slot,t,r),here=e=>!e.at||e.at.split(' ').includes(slot)||call&&slot==='eve'&&/after|mid|three/.test(e.at)
+function pickTalk(c,slot,t,r,{call=false,only,today}={}){
+  const f=Object.assign(roomFacts(c,slot,t,r),{today}),here=e=>!e.at||e.at.split(' ').includes(slot)||call&&slot==='eve'&&/after|mid|three/.test(e.at)
   if(only)return (e=>e&&tryTalk(c,e,f,r))(BOOK.find(e=>e.id===only))
   if(call){for(const e of mix(BOOK.filter(e=>e.k==='call'&&here(e)),r).sort((a,b)=>/feud|gripe/.test(b.id)-/feud|gripe/.test(a.id)&&r()<.7?1:0)){const x=tryTalk(c,e,f,r);if(x)return x}return null}
   // What was promised or what has just come true goes first; then, now and then, something somebody remembers.
   if(/after|mid|three|eve/.test(slot)){const mem=RECALLS.filter(e=>e.at?here(e):slot!=='eve');for(const e of mem.filter(e=>e.must)){const x=tryTalk(c,e,f,r);if(x)return x}
     if(r()<.4)for(const e of mix(BOOK.filter(e=>e.hot&&here(e)),r)){const x=tryTalk(c,e,f,r);if(x)return x}
     if(r()<.2)for(const e of mix(mem,r)){const x=tryTalk(c,{...e,rest:3},f,r);if(x)return x}}
-  if(typeof flowTalk==='function'&&r()<.68){const x=flowTalk(c,slot,f,r);if(x)return x}
+  if(typeof flowTalk==='function'&&r()<.68){const x=flowTalk(c,slot,f,r);if(x&&fitsToday(f,x)&&!(today&&x.e.hour))return x}
   const kinds=Object.keys(KINDS).filter(k=>k!=='call');for(let i=0;i<6;i++){
     let at=r()*kinds.reduce((a,k)=>a+KINDS[k],0);const k=kinds.find(k=>(at-=KINDS[k])<0)||'daily'
     for(const e of mix(BOOK.filter(e=>e.k===k&&here(e)),r).slice(0,40)){const x=tryTalk(c,e,f,r);if(x)return x}
@@ -191,19 +194,27 @@ const HOURS={after:[8*60,21*60],mid:[8*60+30,22*60+30],three:[10*60,22*60],eve:[
 function moveOnTo(c,t){const g=c.gc,due=g.held.filter(m=>m.t<=t);let at=g.now;if(due.length){g.held=g.held.filter(m=>m.t>t);for(const m of due)at=m.t=Math.max(m.t,at);addTalk(c,due)}g.now=Math.max(at,t)}
 const inHours=(day,k,r)=>{const [a,b]=HOURS[k];return day*DAY+a+Math.floor(r()*(b-a))}
 const roomLuck=(c,what)=>seeded(c.id+'room'+roomKey(c,what)+c.gc.ev)
-// From the last match to the evening before the next one. Most days are quiet.
+/* The room is for match days. In between it stays quiet unless something has happened: a rout, a red card, a run of wins or defeats, a derby or a match that decides
+   something, too few men, a quarrel. One subject after a match, one before the next, and one question to the manager at the very most. ['flow', ...] are subjects of voices.js. */
+const turning=n=>Math.abs(n)>2&&Math.abs(n)%2===1
+const ISSUES={
+  after:(c,f)=>[f.gap>3&&['flow','W'],f.gap<-3&&['flow','L'],f.gap<-3&&'ceiling',f.red&&'sorryred',c.last?.foes?.post&&'mPosted',c.last?.foes?.k==='rough'&&'mShin',turning(f.run)&&f.run>0&&['flow','up'],turning(f.run)&&f.run>0&&'kleague',turning(f.run)&&f.run<0&&['flow','down'],turning(f.run)&&f.run<0&&'suspects'],
+  eve:(c,f)=>[f.big&&'bigone',f.nv&&isDerby(c,rivalOf(c))&&'mDerby',f.close&&'groups',f.cn<=10&&['flow','few'],f.cn<=10&&'toofew'],
+  ask:(c,f)=>[f.feud&&'feud',f.gripe&&'gripe',turning(f.run)&&f.run<0&&'crisis',turning(f.run)&&f.run>0&&'treat',c.trust<40&&'backtalk'],
+}
+function issueTalk(c,when,t,r){
+  const f=roomFacts(c,when==='after'?'after':'eve',t,r)
+  for(const x of ISSUES[when](c,f).filter(Boolean)){
+    const talk=Array.isArray(x)?typeof flowTalk==='function'&&flowTalk(c,when,f,r,x[1]):(e=>e&&tryTalk(c,e,f,r))(BOOK.find(e=>e.id===x));if(talk)return talk}
+  return null
+}
+// From the last match to the evening before the next one.
 function roomDay(c){
-  const g=roomOf(c),r=roomLuck(c,'day'),md=matchDayAt(c),eve=md-1;let now=Math.max(g.now+5,eve*DAY+18*60);g.key=roomKey(c,'');closeOpen(c,r);trimRoom(c);if(g.held.length)moveOnTo(c,Math.min(now-60,Math.max(...g.held.map(m=>m.t))))
-  const from=Math.max(dayAt(g.now)+(g.now%DAY>300?1:0),md-60),played=c.last&&g.mem.on?dayAt(g.mem.on):null,plan=[],add=(slot,day,p)=>{if(day>=from&&day<=eve&&r()<p*(slot==='mid'?liveliness(c):1))plan.push([slot,day])}
-  if(played!==null){if(c.last?.supper!==undefined&&r()<.6)plan.push(['after',played+1,'split']);else add('after',played+1,.3)}
-  const a=(played??from-1)+2,b=eve-3,span=b-a+1;if(span>0){const days=mix([...Array(Math.min(span,21))].map((_,i)=>b-i),r).slice(0,Math.min(3,1+Math.floor(span/8)));days.forEach(d=>add('mid',d,.7))}
-  if(eve-2>=a)add('three',eve-2,.8);add('eve',eve,.8)
-  plan.sort((x,y)=>x[1]-y[1])
-  const said=[];for(const [slot,day,only] of plan){const t=inHours(day,slot,r),talk=pickTalk(c,slot,t,r,{only})||pickTalk(c,slot,t,r);if(!talk)continue;let at=talk.e.hour==='dawn'?inHours(day,'dawn',r):t;if(at<=g.now&&talk.e.hour&&day<eve)at+=DAY;g.now=Math.max(g.now,Math.min(at,now)-1);said.push(putTalk(c,talk,at,Math.min(day*DAY+23*60+50,now),r))}
-  laterTalk(c,eve,now,r)
+  const g=roomOf(c),r=roomLuck(c,'day'),eve=matchDayAt(c)-1;let now=Math.max(g.now+5,eve*DAY+18*60);g.key=roomKey(c,'');closeOpen(c,r);trimRoom(c);if(g.held.length)moveOnTo(c,Math.min(now-60,Math.max(...g.held.map(m=>m.t))))
   // The invitation goes up before the last thing of the day, so that a question to the manager is always the newest thing there.
+  const t=Math.min(inHours(eve,'eve',r),now-90),talk=issueTalk(c,'eve',t,r);if(talk)putTalk(c,talk,t,now-40,r)
   callUp(c,Math.min(eve*DAY+17*60,now-30),r);now=Math.max(now,g.now+15)
-  const story=nextPart(c,r);if(story)putPart(c,story,now-14,now,r);if(!g.open&&r()<(story?.3:.5)){const t=now-12,talk=pickTalk(c,'eve',t,r,{call:true});if(talk)ask2(c,putTalk(c,talk,t,now,r))}
+  if(!g.open){const ask=issueTalk(c,'ask',now-12,r);if(ask)ask2(c,putTalk(c,ask,now-12,now,r))}
   g.now=Math.max(g.now,now);trimRoom(c)
 }
 // 이동현's notice of the match, kept at the top until it is played.
@@ -211,27 +222,31 @@ function callUp(c,t,r){
   const g=c.gc,w=weatherOf(c),x=dayText(dateOf(c))+' '+hourText(hourOf(c))+', '+groundOf(c).name+'. '+clubOf(rivalOf(c)).name+'전. 현재 '+c.day.come.length+'명 참석'
   const m={i:0,n:'이동현',x,t:Math.max(g.now+1,t),l:20,e:'pin-'+(++g.ev),k:'n'};if(r()<.5)m.q=[['👍',3+Math.floor(r()*12)]];addTalk(c,[m]);g.now=m.t;g.pin={i:m.i,x,n:'이동현'}
 }
-// After the manager has answered in his office: what they make of it, and the last words before training.
-function roomEvent(c,act){
-  const g=roomOf(c),r=roomLuck(c,'event'),eve=matchDayAt(c)-1,now=Math.max(g.now+4,eve*DAY+19*60+30);g.key=roomKey(c,'')
-  const e=ACTED[act]&&r()<.62?{id:'act-'+act,say:ACTED[act]}:null
-  if(e){const f=roomFacts(c,'train0',g.now+3,r),given={};if(c.event.a&&c.event.a!==COACH)given.z=c.event.a;if(c.event.b&&c.event.b!==COACH)given.y=c.event.b;if(c.event.x)given.x=c.event.x
-    const need=rolesIn(e.say);if(['z','y','x'].every(k=>!need.includes(k)||given[k])&&!(given.z&&given.y&&feudingWith(c,given.z,given.y))){for(const k of ['z','y','x'])if(!need.includes(k))delete given[k];const talk=castTalk(c,e,f,r,given);if(talk){talk.f=f;putTalk(c,talk,g.now+3,now,r)}}}
-  if(r()<.45){const call=!g.open&&r()<.3,t=Math.min(now-8,Math.max(g.log.at(-1).t+5,eve*DAY+18*60+40)),talk=pickTalk(c,'train0',t,r,{call});g.now=Math.max(g.now,Math.min(t,now)-1);const p=putTalk(c,talk,t,now,r);if(p&&call)ask2(c,p)}
-  g.now=Math.max(g.now,now)
+// What the manager has answered in his office is talked over on the way to the match.
+function roomEvent(c,act){const g=roomOf(c);g.acted=[act,roomKey(c,'')];g.now=Math.max(g.now+4,(matchDayAt(c)-1)*DAY+19*60+30)}
+function actedTalk(c,t,r){
+  const g=c.gc,[act,key]=g.acted||[];g.acted=undefined;if(key!==roomKey(c,'')||!ACTED[act])return null
+  const e={id:'act-'+act,say:ACTED[act]},f=roomFacts(c,'day',t,r),given={},{a,b,x}=c.event||{},need=rolesIn(e.say)
+  if(a&&a!==COACH)given.z=a;if(b&&b!==COACH)given.y=b;if(x)given.x=x
+  if(['z','y','x'].some(k=>need.includes(k)&&!given[k])||given.z&&given.y&&feudingWith(c,given.z,given.y))return null
+  for(const k of ['z','y','x'])if(!need.includes(k))delete given[k];const talk=castTalk(c,e,f,r,given);if(talk)talk.f=f;return talk
 }
-// Training is over, the night passes, and people set out for the ground.
+// The day of the match, up to the minute people stand on the pitch. Whoever took them out the evening before hears about that first.
 function roomReady(c){
-  const g=roomOf(c),r=roomLuck(c,'ready'),md=matchDayAt(c),now=Math.max(g.now+4,md*DAY+hourOf(c)*60-35);g.key=roomKey(c,'');if(g.drill)g.drill.on=g.key
+  const g=roomOf(c),r=roomLuck(c,'ready'),md=matchDayAt(c),kick=md*DAY+hourOf(c)*60,now=Math.max(g.now+4,kick-35);g.key=roomKey(c,'');if(g.drill)g.drill.on=g.key
   // Matches two days apart: what was kept for the evening comes out before the night is over.
   if(g.held.length)moveOnTo(c,Math.min(now-150,Math.max(...g.held.map(m=>m.t))))
+  const put=(talk,t,most)=>{if(!talk)return null;g.now=Math.max(g.now,Math.min(t,now)-1);return putTalk(c,talk,t,most,r)},night=(md-1)*DAY+20*60+20+Math.floor(r()*40)
   if(c.day.outing==='scrim'&&c.scrim?.last){
     // The coffee first, then whoever went home with the bibs.
-    const l=c.scrim.last,ids=[l.gold&&r()<.6?'oGold':'oScrim',l.wash===THEBOSS?l.late.length?'bibsBoss':'bibsNone':l.wash==='이도원'?'bibsSelf':l.hit&&r()<.7?'bibsSeer':l.netted&&r()<.5?'bibsNet':'bibsWash'];let t=(md-1)*DAY+20*60+20+Math.floor(r()*40)
-    for(const id of ids){const talk=pickTalk(c,'train1',t,r,{only:id})||pickTalk(c,'train1',t,r,{only:id[0]==='o'?'oScrim':'bibsWash'});if(!talk)continue;g.now=Math.max(g.now,Math.min(t,now)-1);putTalk(c,talk,t,Math.min((md-1)*DAY+23*60+50,now),r);t=g.now+18+Math.floor(r()*40)}
-  }else if(r()<.75){const t=(md-1)*DAY+21*60+Math.floor(r()*80),talk=pickTalk(c,'train1',t,r);g.now=Math.max(g.now,Math.min(t,now)-1);putTalk(c,talk,t,Math.min((md-1)*DAY+23*60+50,now),r)}
-  const t=md*DAY+hourOf(c)*60-130+Math.floor(r()*50),call=!g.open&&r()<.3;if(r()<.85){const talk=pickTalk(c,'day',t,r,{call})||pickTalk(c,'day',t,r);g.now=Math.max(g.now,Math.min(t,now)-1);const p=putTalk(c,talk,t,now,r);if(p&&talk.picks)ask2(c,p)}
-  g.now=Math.max(g.now,now)
+    const l=c.scrim.last,ids=[l.gold&&r()<.6?'oGold':'oScrim',l.wash===THEBOSS?l.late.length?'bibsBoss':'bibsNone':l.wash==='이도원'?'bibsSelf':l.hit&&r()<.7?'bibsSeer':l.netted&&r()<.5?'bibsNet':'bibsWash'];let t=night
+    for(const id of ids){if(put(pickTalk(c,'train1',t,r,{only:id})||pickTalk(c,'train1',t,r,{only:id[0]==='o'?'oScrim':'bibsWash'}),t,Math.min((md-1)*DAY+23*60+50,now)))t=g.now+18+Math.floor(r()*40)}
+  }else if(c.day.outing){const e=BOOK.find(e=>e.at==='train1'&&e.id==='o'+c.day.outing[0].toUpperCase()+c.day.outing.slice(1));if(e)put(pickTalk(c,'train1',night,r,{only:e.id}),night,Math.min((md-1)*DAY+23*60+50,now))}
+  laterTalk(c,md,now-30,r)
+  // One subject for the way there: the running story, what the manager decided, or something of the day.
+  const story=nextPart(c,r);if(story)return putPart(c,story,now-14,now,r),g.now=Math.max(g.now,now),trimRoom(c)
+  if(r()<.9){const t=Math.max(md*DAY+6*60,kick-130+Math.floor(r()*50)),call=!g.open&&r()<.3,slot=pickOne(['day','day','day','day','day','mid','mid','mid','mid','three','eve','train1'],r),talk=r()<.35&&actedTalk(c,t,r)||call&&pickTalk(c,'day',t,r,{call})||pickTalk(c,slot,t,r,{today:slot!=='day'})||pickTalk(c,'day',t,r),p=put(talk,t,now);if(p&&talk.picks)ask2(c,p)}
+  g.now=Math.max(g.now,now);trimRoom(c)
 }
 // The final whistle. What was said is the same as on the result page; here it is only put with the rest, once.
 function roomMatch(c,squad){
@@ -239,8 +254,8 @@ function roomMatch(c,squad){
   const base=matchDayAt(c)*DAY,list=chatOf(c);if(squad)noteMatch(c,squad)
   addTalk(c,list.map(m=>({i:0,n:m.name,x:m.text,t:base+(m.m??hourOf(c)*60+110),l:m.left,e:key,...(m.quip?{q:[m.quip]}:{})})))
   g.now=Math.max(g.now,base+(list.at(-1)?.m??0)+3);g.mem.on=base;g.pin=null
-  // Tomorrow is already being typed.
-  const t=base+DAY+8*60+Math.floor(r()*11*60),talk=pickTalk(c,'after',t,r)||pickTalk(c,'mid',t,r);if(talk&&r()<.94)putTalk(c,talk,talk.e.hour==='dawn'?inHours(dayAt(t),'dawn',r):t,dayAt(t)*DAY+DAY-10,r,true)
+  // If it was more than just another match, they are still at it the next day.
+  const t=base+DAY+8*60+Math.floor(r()*11*60),talk=issueTalk(c,'after',t,r);if(talk)putTalk(c,talk,t,dayAt(t)*DAY+DAY-10,r,true)
   trimRoom(c)
 }
 function roomSupper(c){
@@ -338,7 +353,7 @@ const feudPicks=c=>waysAsPicks(c,c.issues.find(i=>i.who.length>1&&!i.vow&&!heard
 /* ---------- stories in parts ---------- */
 function nextPart(c,r){
   const g=c.gc;let a=g.arc
-  if(!a){if(g.rest>0){g.rest--;return null}if(g.mem.k<1||r()>.72)return null
+  if(!a){if(g.rest>0){g.rest--;return null}if(g.mem.k<1||r()>.5)return null
     let list=STORIES.filter(s=>!g.arcs.includes(s.id)&&(!s.only||s.only(c)));if(!list.length){g.arcs=[];list=STORIES.filter(s=>s.id!=='cat'&&(!s.only||s.only(c)))}
     const s=pickOne(list,r);a=g.arc={id:s.id,part:0,cast:{},flag:-1}}
   const s=STORIES.find(x=>x.id===a.id);if(!s){g.arc=null;return null}
