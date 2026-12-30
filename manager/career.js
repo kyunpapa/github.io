@@ -56,6 +56,7 @@ function careerPage(hash){
   // Another page may have stood here in the meantime, so it is drawn afresh.
   if(page==='versus'){vsDrawn='';return versusPage(box)}
   if(page==='load')return loadPage(box)
+  if(page==='cloud')return JFCCloud.page()
   if(PAGES[page]||/^world/.test(page)){
     career=career||saves().find(x=>!x.over)||saves()[0]||null
     if(!career){swapTo('career');return}
@@ -133,7 +134,7 @@ function loadPage(box){
   box.innerHTML='<div class="topline">'+back('career','뒤로')+'</div><h1 class="large">불러오기</h1><p class="lead">이 기기에 저장된 커리어입니다. '+SLOTS+'개까지 저장됩니다.</p><ul class="saves">'
     +list.map(c=>'<li>'+(swapIn?.id===c.id?swapAsk(c):eraseId===c.id?'<div class="sure"><p><b>'+esc(c.name)+'</b> 감독의 커리어를 지울까요? 되돌릴 수 없습니다.</p><div><button class="second" data-keep>그대로 두기</button><button class="wipe" data-wipe="'+c.id+'">지우기</button></div></div>'
       :'<button class="save" data-open="'+c.id+'">'+faceOf(c.look)+'<span><b>'+esc(c.name)+' 감독</b><small>'+LEAGUES[c.league]+' '+seasonName(c.season)+''+(whereNow(c)?', '+whereNow(c):'')+(worldChampion(c)?', 세계 챔피언':'')+'</small><small>'+when(c.at)+'</small></span></button><div class="saveTools"><button data-send="'+c.id+'" aria-label="'+esc(c.name)+' 감독 커리어를 파일로 내보내기">내보내기</button><button data-erase="'+c.id+'" aria-label="'+esc(c.name)+' 감독 커리어 지우기">지우기</button></div>')+'</li>').join('')
-    +'</ul>'+(list.length?'':'<p class="none">저장된 커리어가 없습니다.</p>')+(loadNote?'<p class="fileNote" role="status" tabindex="-1">'+esc(loadNote)+'</p>':'')+fileCard()+(list.filter(x=>!x.over).length<SLOTS?'<div class="foot"><button class="second" id="newCareer">새 커리어 시작</button></div>':'')
+    +'</ul>'+(list.length?'':'<p class="none">저장된 커리어가 없습니다.</p>')+(loadNote?'<p class="fileNote" role="status" tabindex="-1">'+esc(loadNote)+'</p>':'')+fileCard()+card('클라우드 저장','<p class="hint">동일한 계정으로 다른 기기에 저장한 커리어를 불러올 수 있습니다.</p><a class="second full" href="#cloud">클라우드 저장 연동</a>')+(list.filter(x=>!x.over).length<SLOTS?'<div class="foot"><button class="second" id="newCareer">새 커리어 시작</button></div>':'')
   loadNote='';wireFiles(box)
   if($('newCareer'))$('newCareer').onclick=()=>{draftBoss=null;location.hash='manager'}
   box.querySelector('.saves').onclick=e=>{
@@ -141,11 +142,11 @@ function loadPage(box){
     if(d.open){if(career?.id!==d.open){leaveTie();career=saves().find(c=>c.id===d.open)};location.hash='office'}
     else if(d.erase){swapIn=null;eraseId=d.erase;loadPage(box);box.querySelector('[data-keep]').focus()}
     else if('keep' in d){eraseId=null;loadPage(box)}
-    else if(d.wipe){keep(saves().filter(c=>c.id!==d.wipe));if(career?.id===d.wipe){leaveTie();career=null};eraseId=null;loadPage(box)}
+    else if(d.wipe){const ok=keep(saves().filter(c=>c.id!==d.wipe));if(ok&&typeof JFCCloud!=='undefined')JFCCloud.detach(d.wipe);if(career?.id===d.wipe){leaveTie();career=null};eraseId=null;loadPage(box)}
   }
 }
 // A trial run of the manager's own is never written down.
-function saveCareer(c){if(c.lab)return;c.at=Date.now();c.unsaved=!keep([c,...saves().filter(x=>x.id!==c.id)]);savedMark(!c.unsaved)}
+function saveCareer(c){if(c.lab)return;c.at=Date.now();c.unsaved=!keep([c,...saves().filter(x=>x.id!==c.id)]);savedMark(!c.unsaved);if(!c.unsaved&&typeof JFCCloud!=='undefined')JFCCloud.changed(c)}
 const face=c=>'<div class="strip">'+faceOf(c.look)+'<div><b>'+esc(c.name)+' 감독</b><small>'+LEAGUES[c.league]+' '+seasonName(c.season)+'</small></div></div>'
 const sidesOf=(c,l=c.last)=>l.home?[US,l.vs]:[l.vs,US]
 const badge=(id,note)=>'<div>'+crest(id)+'<b>'+clubName(id)+'</b>'+(note?'<small>'+note+'</small>':'')+'</div>'

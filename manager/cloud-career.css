@@ -1,0 +1,20 @@
+/* Match the existing career menus; cloud controls never affect the pitch. */
+.cloud-card .cloud-form{display:grid;gap:12px;margin:14px 0 0}
+.cloud-form label{display:grid;gap:6px;font-size:13px;font-weight:650;color:var(--ink2)}
+.cloud-form input{display:block;box-sizing:border-box;width:100%;min-height:46px;padding:10px 13px;border:1px solid var(--rule);border-radius:10px;background:var(--raise);color:var(--ink);font:inherit;font-size:16px}
+.cloud-account{display:flex;align-items:center;gap:12px;justify-content:space-between;min-width:0}
+.cloud-account>div,.cloud-entry-top>div{min-width:0;flex:1}
+.cloud-account b,.cloud-entry-top b{display:block;overflow-wrap:anywhere;font-weight:700}
+.cloud-account span,.cloud-entry-top span{display:block;font-size:13px;color:var(--ink2);margin-top:4px}
+.cloud-notice:empty{display:none}
+.cloud-notice{margin:12px 0;color:var(--actText)}
+.cloud-entry{border-top:1px solid var(--rule);padding:14px 0}
+.cloud-entry:first-of-type{border-top:0;padding-top:2px}
+.cloud-entry:last-child{padding-bottom:0}
+.cloud-entry-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.cloud-entry-top small{font-size:12px;color:var(--ink2);text-align:right;max-width:45%}
+.cloud-entry-top .cloud-good{color:var(--good)}
+.cloud-entry .hint{margin:6px 0 10px}
+.cloud-actions{display:flex;flex-wrap:wrap;gap:8px}
+.cloud-actions button{flex:1 1 140px;min-height:42px;font-size:14px}
+.cloud-account button{flex:none;min-height:40px}

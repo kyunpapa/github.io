@@ -42,7 +42,7 @@ function readSave(text){
   c.look=cleanLook(c.look);try{ready(c);table(c)}catch{return null}
   delete c.unsaved;return c
 }
-function placeSave(c){leaveTie();if(career?.id===c.id)career=null;c.at=Date.now();const ok=keep([c,...saves().filter(x=>x.id!==c.id)]);swapIn=null;loadNote=ok?c.name+' 감독의 커리어를 불러왔습니다.':'이 브라우저에서는 저장이 막혀 있어 불러올 수 없습니다.'}
+function placeSave(c){leaveTie();if(career?.id===c.id)career=null;c.at=Date.now();const ok=keep([c,...saves().filter(x=>x.id!==c.id)]);if(ok&&typeof JFCCloud!=='undefined')JFCCloud.detach(c.id);swapIn=null;loadNote=ok?c.name+' 감독의 커리어를 불러왔습니다.':'이 브라우저에서는 저장이 막혀 있어 불러올 수 없습니다.'}
 async function takeSave(file){
   loadNote='';swapIn=null;const c=file.size>FILE_MAX?null:readSave(await file.text().catch(()=>''))
   if(!c){loadNote='할라피뇨 FC 매니저의 세이브 파일이 아니거나 내용이 깨졌습니다. 내보낸 .txt 파일을 그대로 골라 주세요.';return}
