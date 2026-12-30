@@ -1,5 +1,5 @@
 /* Recorded-style match FX. Samples loaded once, then reused by the existing simulation events. */
-function fieldAudio(ctx,base){
+function fieldAudio(ctx){
   const samples={},requests={},sources=new Set(),now=()=>ctx.currentTime;
   const bus=ctx.createGain(),amb=ctx.createGain(),lim=ctx.createDynamicsCompressor(),send=ctx.createConvolver(),wet=ctx.createGain();
   lim.threshold.value=-10;lim.ratio.value=5;bus.gain.value=.85;amb.gain.value=0;wet.gain.value=0;
@@ -19,38 +19,38 @@ function fieldAudio(ctx,base){
     s.connect(g);if(st){st.pan.value=pan??Math.max(-.8,Math.min(.8,(x-ear.x)/22));g.connect(st);st.connect(bus);if(room&&p.inside)st.connect(send)}else{g.connect(bus);if(room&&p.inside)g.connect(send)}
     sources.add(s);s.onended=()=>{sources.delete(s);s.disconnect();g.disconnect();st?.disconnect()};s.start(t,o,Math.min(len,b.duration-o));return true;
   }
-  function crowdVolume(){return duck?(p.world?.024:.09):p.world?(now()<hold?.23:.24+.28*attack):.85}
+  function crowdVolume(){return duck?(arena()?.024:.09):p.inside&&p.people>20?(now()<hold?.23:.24+.28*attack):.85}
   function bed(){
-    let i=p.world?5:p.people<=20?1:-1;
-    if(!live||i<0||!samples[i]){if(loop){try{loop.stop()}catch{}loop=null;loopId=-1}return}
-    if(loopId!==i){if(loop)try{loop.stop()}catch{}loop=ctx.createBufferSource();loop.buffer=samples[i];loop.loop=true;loop.connect(amb);loop.start();loopId=i}
+    let i=p.inside&&p.people>20?5:1;
+    if(!live||!samples[i]){if(loop){try{loop.stop()}catch{}loop=null;loopId=-1}return}
+    if(loopId!==i){if(loop)try{loop.stop()}catch{}loop=ctx.createBufferSource();loop.buffer=samples[i];loop.loop=true;loop.connect(amb);let source=loop;source.onended=()=>source.disconnect();loop.start();loopId=i}
     ramp(amb.gain,crowdVolume(),duck?.3:.45)
   }
-  const old={...base};
-  Object.assign(base,{
+  const arena=()=>p.inside&&p.people>20;
+  const api={
     preload,
-    place(place){p=place;old.place({...place,people:p.world&&samples[5]?0:place.people});wet.gain.value=p.inside?.41:0;bed()},
-    listen(x,z){ear={x,z};old.listen(x,z)},
-    open(on){if(live&&!on){for(let s of sources)try{s.stop()}catch{}duck=false;attack=0;hold=0}live=on;bed();old.open(on?(duck?.10:loopId>=0?.30:1):0)},
-    whistle(kind='start'){let a=kind==='full'?[0,.34,.68]:kind==='half'?[0,.34]:[0];if(!samples[4])return old.whistle(kind);a.forEach((at,k)=>play(4,{o:.08,len:k===a.length-1?.85:.31,v:.24,at,x:ear.x-5}))},
-    kick(kind='pass',x=0,z=0,v=1){let shot=kind==='shot',offset=shot?4.35:[.17,2.97,5.35][passIndex++%3];if(!play(0,{o:offset,len:shot?.8:.55,v:v*(shot?1:kind==='tap'?.39:kind==='drive'?.68:.54),x,z,sp:.95+Math.random()*.10}))old.kick(kind,x,z,v)},
-    net(x=0){if(!play(2,{o:.07,len:1.25,v:.54,x}))old.net(x)},
-    glove(x=0,held=true){if(!play(13,{o:.09,len:1.1,v:.69,x}))old.glove(x,held)},
-    cheer(people,joy=1){let i=p.world?6:people<=20?3:-1;if(i<0||!play(i,{o:i===3?.36:0,len:i===3?4:5.5,v:(i===3?.46:.88)*joy,at:.18,pan:i===3?-.26:0,room:false}))old.cheer(people,joy);hold=now()+4;bed()},
-    ooh(people,x=0){if(!p.world||!play(14,{v:.56,pan:0,room:false}))old.ooh(people,x)},
-    lean(v){attack=v;if(!p.world||!samples[5])old.lean(v);bed()},
-    greet(people){if(!p.world||!samples[5])old.greet(people)},
+    place(place){p=place;wet.gain.value=p.inside?.41:0;bed()},
+    listen(x,z){ear={x,z}},
+    open(on){if(live&&!on){for(let s of sources)try{s.stop()}catch{}duck=false;attack=0;hold=0}live=on;bed()},
+    whistle(kind='start'){let a=kind==='full'?[0,.34,.68]:kind==='half'?[0,.34]:[0];a.forEach((at,k)=>play(4,{o:.08,len:k===a.length-1?.85:.31,v:.24,at,x:ear.x-5}))},
+    kick(kind='pass',x=0,z=0,v=1){let shot=kind==='shot',offset=shot?4.35:[.17,2.97,5.35][passIndex++%3];play(0,{o:offset,len:shot?.8:.55,v:v*(shot?1:kind==='tap'?.39:kind==='drive'?.68:.54),x,z,sp:.95+Math.random()*.10})},
+    net(x=0){play(2,{o:.07,len:1.25,v:.54,x})},
+    glove(x=0,held=true){play(13,{o:.09,len:1.1,v:.69,x})},
+    cheer(people,joy=1){let i=arena()?6:people<=20?3:9;play(i,{o:i===3?.36:i===9?.2:0,len:i===3?4:5.5,v:(i===3?.46:i===9?.65:.88)*joy,at:.18,pan:i===3?-.26:0,room:false});hold=now()+4;bed()},
+    ooh(people,x=0){if(people>20)play(14,{v:arena()?.56:.24,pan:0,room:false})},
+    lean(v){attack=v;bed()},
     shoe(x,z){if(!p.inside||now()-lastShoe<.75)return;lastShoe=now();play(7,{o:[0,.55,1.32][Math.floor(Math.random()*3)],len:.43,v:.29,x,z})},
-    penaltyPrepare(){duck=true;attack=0;old.open(.10);bed()},
-    penaltyResult(k,x,side){duck=false;hold=now()+2.6;old.open(loopId>=0?.3:1);bed();if(k==='goal'){base.net(x);base.cheer(p.people,side===0?1:.55)}else{if(k==='save'||k==='block')base.glove(x);else if(k==='post'||k==='bar')old.post(x);if(!play(14,{v:p.world?.84:p.people>20?.34:.12,room:false,pan:0,at:.15}))old.ooh(p.people,x)}},
+    penaltyPrepare(){duck=true;attack=0;bed()},
+    penaltyResult(k,x,side){duck=false;hold=now()+2.6;bed();if(k==='goal'){api.net(x);api.cheer(p.people,side===0?1:.55)}else{if(k==='save'||k==='block')api.glove(x);play(14,{v:arena()?.84:p.people>20?.34:.12,room:false,pan:0,at:.15})}},
     podiumFeint(kind){if(kind==='kettle')play(8,{o:.56,len:.56,v:1.2,room:false});else play(12,{o:.1,len:.68,v:.46,pan:-.45,room:false})},
-    podiumLift(kind){let i={kettle:3,league1:9,league2:10,cup:10,world:6}[kind];if(!play(i,{o:i===3?.36:i===9?.2:i===10?.55:0,v:kind==='world'?.88:.79,room:false,pan:0}))old.cheer(Math.max(60,p.people),1);
+    podiumLift(kind){let i={kettle:3,league1:9,league2:10,cup:10,world:6}[kind];play(i,{o:i===3?.36:i===9?.2:i===10?.55:0,v:kind==='world'?.88:.79,room:false,pan:0});
       if(kind==='league2'||kind==='world')play(11,{o:.78,len:3,v:.44,pan:-.5,room:false});
       if(kind==='world'){play(11,{o:.78,len:3,v:.36,pan:.6,at:.2,room:false});play(10,{o:.6,v:.49,at:1.1,room:false})}
       if(kind==='cup')play(9,{o:.26,v:.52,pan:.36,at:.25,room:false});
       if(kind!=='kettle')play(12,{o:.1,len:.8,v:.64,pan:-.4,at:1.2,room:false});
       if(kind==='kettle')play(3,{o:.36,v:.49,pan:-.35,at:2.5,room:false});
-    }
-  });
-  preload();return base
+    },
+    thunder(){} // Weather FX were legacy-only; preserve the renderer callback silently.
+  };
+  preload();return api
 }
