@@ -1,0 +1,163 @@
+/* Desktop match workspace. Everything outside #match and small/touch screens
+   retains the original production layout. Fullscreen and special scenes opt out. */
+@media (min-width: 1000px) and (pointer: fine) {
+  html[data-view=match]:not(.full,.ceremony,.finale,.turned,.pkMode) {
+    --match-side: clamp(320px, 29vw, 415px);
+    --match-gap: 14px;
+    --match-card: #1b2420;
+    --match-edge: #ffffff12;
+  }
+  html[data-view=match]:not(.full,.ceremony,.finale,.turned,.pkMode) body > .bar {
+    width: 100%; max-width: 1920px; height: 58px; padding: 8px 24px;
+    border-bottom: 1px solid var(--match-edge);
+  }
+  html[data-view=match]:not(.full,.ceremony,.finale,.turned,.pkMode) #match:not([hidden]) {
+    display:grid; grid-template-columns:minmax(0, 1fr) var(--match-side);
+    grid-template-rows:auto auto minmax(0, 1fr); gap:var(--match-gap);
+    max-width:1920px; height:calc(100dvh - 58px); margin:auto;
+    padding:14px 24px 18px; align-items:stretch;
+  }
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match > .top {
+    grid-column:1/-1; grid-row:1; position:relative; top:auto; margin:0;
+    display:grid; grid-template-columns:minmax(310px, 1fr) auto;
+    grid-template-rows:auto; align-items:center; gap:10px 22px;
+    background:var(--match-card); border:1px solid var(--match-edge);
+    border-radius:12px; padding:12px 18px; z-index:20;
+  }
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match > .top::after { display:none; }
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .score {
+    grid-row:1; grid-column:1; grid-template-columns:minmax(0,1fr) minmax(116px,auto) minmax(0,1fr);
+    gap:12px; justify-content:center; align-items:center;
+  }
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .score .side {
+    justify-content:flex-end; gap:10px; font-size:18px; text-align:right;
+  }
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .score .side.right {justify-content:flex-start;text-align:left;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .score .side b {overflow-wrap:anywhere;line-height:1.2;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .score .side img {width:44px;height:44px;flex:none;order:0;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .score .side:not(.right) img {order:1;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match #score {font-size:38px;line-height:1.05;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match #time {font-size:13px;color:var(--actText);}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .transport {grid-row:1;grid-column:2;gap:6px;flex-wrap:wrap;justify-content:flex-end;margin:0;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .transport button {min-height:40px;padding:0 12px;font-size:14px;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .transport .primary {min-width:94px;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .transport .seg {display:flex;gap:2px;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .transport .seg[hidden] {display:none!important;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .transport .seg button {min-height:36px;padding:0 9px;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .next:not([hidden]) {grid-column:1/-1;display:flex;align-items:center;gap:8px;border-top:1px solid var(--match-edge);padding-top:9px;font-size:14px;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match #vsBar {grid-column:1/-1;grid-row:auto;}
+  /* Existing native match tabs change only the right panel. */
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .floor {display:contents;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .play {
+    grid-column:1;grid-row:2/4;min-height:0;overflow:auto;overscroll-behavior:contain;
+    background:var(--match-card);border:1px solid var(--match-edge);border-radius:12px;
+    padding:12px;scrollbar-width:thin;
+  }
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .stage {
+    position:relative;top:auto;margin:0;padding:0;background:none;box-shadow:none;
+  }
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match #field {
+    height:clamp(300px,calc(100dvh - 266px),780px);
+    aspect-ratio:auto;max-width:100%;margin:0;border-radius:9px;
+  }
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .now {padding:5px 2px 8px;min-height:32px;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .share {height:5px;margin:10px 0 3px;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .tag {font-size:11px;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .below {border-top:1px solid var(--match-edge);margin-top:4px;padding-top:4px;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .below .lens {flex-wrap:wrap;gap:5px;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .below .extra {flex-wrap:wrap;gap:4px;margin:4px 0;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .prep {padding:14px;border-radius:10px;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match #tabs {
+    position:static;grid-column:2;grid-row:2;width:100%;transform:none;
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;
+    border-radius:12px;background:var(--match-card);padding:4px;border:1px solid var(--match-edge);
+    box-shadow:none;backdrop-filter:none;z-index:22;touch-action:auto;
+  }
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match #tabs::before {display:none;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match #tabs button {
+    min-height:44px;display:flex;gap:5px;justify-content:center;align-items:center;
+    font-size:14px;white-space:nowrap;border-radius:8px; padding:0 3px;
+  }
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match #tabs .ic {width:18px;height:18px;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match #tabs button[aria-pressed=true] {background:#2b493b!important;color:#8ce5bd;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match :is(.desk,.info) {
+    grid-column:2;grid-row:3;min-height:0;overflow:auto;overscroll-behavior:contain;
+    background:var(--match-card);border:1px solid var(--match-edge);border-radius:12px;
+    padding:14px;scrollbar-width:thin;
+  }
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match[data-tab=game] .desk,
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match[data-tab=stats] .desk,
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match[data-tab=plan] .info,
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match[data-tab=subs] .info {display:none;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .info {
+    display:flex;flex-direction:column;gap:16px;align-items:stretch;
+  }
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match[data-tab=game] .info .feed {order:0;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match[data-tab=game] .info .numbers {order:1;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match[data-tab=stats] .info .feed {display:none;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .info h2 {font-size:17px;margin-bottom:12px;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .feed #log {max-height:34vh;overflow:auto;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .feed #log li {padding:9px 0;font-size:14px;grid-template-columns:42px 1fr;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .numbers {border-top:1px solid var(--match-edge);padding-top:14px;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match[data-tab=stats] .numbers {border-top:0;padding-top:0;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match #categories {gap:3px;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match #categories button {padding-inline:3px;font-size:13px;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .teams {position:sticky;top:-14px;z-index:5;margin-bottom:10px;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match #panel {display:flex;flex-direction:column;gap:12px;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match #panel .ground {grid-row:auto;padding:12px;border-radius:10px;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match #board {max-width:100%;width:100%;margin-top:10px;aspect-ratio:1/.86;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .dock {display:contents;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match[data-tab=plan] :is(#benchTitle,#bench,.pick,#advice,.legend) {display:none!important;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match[data-tab=subs] :is(#brief,#effect,#shoutHome,#aiRow) {display:none!important;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match #bench {grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:0;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .pick {min-height:0;padding:4px 0;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .legend {order:3;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .shout {margin:0;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .switch {margin-top:0;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .planLink {display:none;}
+}
+@media (min-width:1000px) and (max-width:1190px) and (pointer:fine) {
+  html[data-view=match]:not(.full,.ceremony,.finale,.turned,.pkMode) #match:not([hidden]) {padding-inline:14px;--match-gap:10px;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match > .top {grid-template-columns:minmax(0,1fr);gap:8px;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .transport {grid-row:2;grid-column:1;justify-content:center;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match #vsBar {grid-row:auto;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match #field {height:clamp(250px,calc(100dvh - 300px),600px);}
+}
+
+/* Fit live pitch and broadcast controls into the available height.
+   Pre-match settings may use the left pane's own scroll. */
+@media (min-width:1000px) and (pointer:fine) {
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .score .side.right img {order:-1;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .play {
+    display:flex;flex-direction:column;
+  }
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .scorers:not([hidden]) {flex:none;margin-bottom:7px;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .stage {display:flex;flex-direction:column;flex:1 0 290px;min-height:290px;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match #field {
+    flex:1 1 0;min-height:250px;height:auto;aspect-ratio:auto;
+  }
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .stage > :not(#field) {flex:none;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .below {flex:none;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .below .lens {margin-top:4px;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .below .extra > * {min-height:36px;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .play:has(#prep:not([hidden])) .stage {flex-basis:clamp(350px,57vh,580px);}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match[data-tab=subs] #board {
+    height:clamp(230px,28vh,270px);aspect-ratio:auto;margin-top:0;
+  }
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match[data-tab=subs] #board .token i {width:35px;height:35px;font-size:15px;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match[data-tab=subs] #board .token b {font-size:13px;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match[data-tab=subs] #board .token .cond {width:17px;height:17px;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match[data-tab=subs] #panel {gap:8px;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match[data-tab=subs] #panel .ground {padding:8px;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match[data-tab=subs] #advice {margin:0;min-height:44px;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match[data-tab=subs] #benchTitle {margin:0;}
+}
+@media (min-width:1000px) and (pointer:fine) {
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .below {
+    display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;
+  }
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .below .lens {margin:0;flex:1 1 auto;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .below #renderOptions {margin:0!important;flex:0 1 auto;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .below .extra {margin:0;flex:0 1 auto;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .below :is(.prep,#preview,#party) {flex:1 0 100%;}
+}
