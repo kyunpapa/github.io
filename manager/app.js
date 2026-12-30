@@ -338,7 +338,8 @@ function loop(now){
 // In full screen the score and the buttons share one line. When a button joins late in the match, both give way in steps so that they never meet.
 let hudKey=''
 function fitHud(){
-  const root=document.documentElement;if(!root.classList.contains('full')){hudKey='';return}
+  if(typeof fitSpotBoard==='function')fitSpotBoard()
+  const root=document.documentElement;if(!root.classList.contains('full')||root.classList.contains('pkMode')){hudKey='';return}
   const hud=document.querySelector('.hud'),bar=document.querySelector('.hudBar')
   // Out of sight nothing has a width. What is measured then would squeeze the buttons for the rest of the match.
   if(!hud.offsetWidth||!bar.offsetWidth){hudKey='';return}
@@ -618,7 +619,7 @@ function renderShout(){
   const back=live&&left>0&&last?.loud?'<p>'+(last.to?last.to+', ':'')+last.text+'</p>'+last.loud.map(r=>'<li class="'+r.tone+'"><b>'+r.name+'</b><span>'+r.word+'</span></li>').join(''):'';if($('shoutBack').dataset.now!==back){$('shoutBack').dataset.now=back;$('shoutBack').innerHTML=back}
   $('shoutNote').textContent=!live?(k?'경기가 끝났습니다.':'킥오프하면 외칠 수 있습니다.'):desk&&aiCoral?'AI 감독이 알아서 외칩니다.':ready?momentText(audience(),momentFor(desk)):''
   box.classList.toggle('cooling',live&&left>0)
-  const h=$('hudShout'),wait=k?shoutWait(vs?.side??0):0;h.hidden=!live||half||replay!==null;h.disabled=wait>0;{const t=wait>0?'외침 '+clockOf(wait):'외침';if(h.textContent!==t)h.innerHTML=t.replace(/\d+:\d+/,'<i>$&</i>')}h.setAttribute('aria-expanded',!$('yell').hidden);fitHud();$('shoutKey').disabled=h.disabled||h.hidden;$('shoutKey').textContent=h.textContent
+  const h=$('hudShout'),wait=k?shoutWait(vs?.side??0):0;h.hidden=!live||half||!!so||replay!==null;h.disabled=wait>0;{const t=wait>0?'외침 '+clockOf(wait):'외침';if(h.textContent!==t)h.innerHTML=t.replace(/\d+:\d+/,'<i>$&</i>')}h.setAttribute('aria-expanded',!$('yell').hidden);fitHud();$('shoutKey').disabled=h.disabled||h.hidden;$('shoutKey').textContent=h.textContent
   if(!live&&!$('yell').hidden)setTimeout(closeYell)
 }
 function undo(){if(!lastSwap)return;const {i,j}=lastSwap;swap(i,j,true);if(k)log(TEAM[desk]+' 교체 취소');lastSwap=null;render()}
@@ -681,7 +682,7 @@ function render(){
   const done=k===TOTAL
   document.documentElement.classList.toggle('live',k>0&&!done);document.documentElement.classList.toggle('over',done)
   $('play').textContent=vs?vsWord():done?(tie?'결과 보기':'다시 경기하기'):running?'일시정지':half?nextLeg():so&&!so.list.length?'승부차기 시작':k?'계속하기':'킥오프'
-  {const h=$('hudPower'),s=vs?.side??0;h.hidden=!(powers[s]||lateFor(s));h.innerHTML=powers[s]?'키퍼 복귀':'파워<wbr>플레이';h.setAttribute('aria-pressed',powers[s])}
+  {const h=$('hudPower'),s=vs?.side??0;h.hidden=!!so||!(powers[s]||lateFor(s));h.innerHTML=powers[s]?'키퍼 복귀':'파워<wbr>플레이';h.setAttribute('aria-pressed',powers[s])}
   $('hudPlay').textContent=$('play').textContent;fitHud()
   $('timeout').hidden=!k||done;$('timeout').disabled=!running||!!vs&&!vsCanStop()
   $('replay').hidden=!reel.length;$('replay').textContent=replay!==null?'경기로 돌아가기':'골 다시보기'

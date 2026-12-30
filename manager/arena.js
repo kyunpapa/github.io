@@ -418,9 +418,15 @@ function arena(field){
  }
  // Carrying the ball back after a late goal: stay low and run with him.
  if(live.hurry&&cam===0&&!live.show){camera.position.set(x*.94,narrow?5.4:4.4,follow.z*.6+(narrow?13:10.5));camera.lookAt(x,.9,follow.z*.8)}
+ // Penalty framing: keep the approach and follow-through in view even in a wide mobile crop.
+ const spotFrame=(p,mark,z)=>{
+   const d=p.d,px=T.MathUtils.clamp(p.x*d,mark-4.6,mark-.25),progress=px-(mark-4.6)
+   camera.position.set(d*(px-(narrow?7.2:6.8)),narrow?3.15:2.95,z+(narrow?1.2:2.7))
+   camera.lookAt(d*(16.1+progress*.20),.64,z*.12)
+ }
  // A foul worth a card is seen from close by, and a kick from the spot from behind the taker.
  const wh=live.whistle;if(wh&&cam===0&&!live.show&&!line){
-   const s=live.elapsed-wh.at,d=wh.p.d;if(wh.foul!=='fk'&&s>(wh.card?2.8:1.5)){camera.position.set(wh.spot.x-d*(narrow?8.4:6.6),narrow?3.4:2.5,wh.spot.z+(narrow?.9:1.7));camera.lookAt(d*20,.7,0)}
+   const s=live.elapsed-wh.at,d=wh.p.d;if(wh.foul!=='fk'&&s>(wh.card?2.8:1.5)){spotFrame(wh.p,wh.spot.x*d,wh.spot.z)}
    else if((wh.card||wh.foul!=='fk')&&s<2.7){const fx=T.MathUtils.clamp(wh.from.x,-18.5,18.5),fz=T.MathUtils.clamp(wh.from.z,-8.5,8.5);camera.position.set(fx*.93+(fx>0?-1.6:1.6),narrow?3.2:2.6,fz+(narrow?9.2:7));camera.lookAt(fx,1.05,fz)}
  }
  if(!line&&cam===3){
@@ -453,7 +459,7 @@ function arena(field){
    camera.lookAt(outcome.d*20,.7,0)
  }
  // Penalties: one place to watch from, behind the man on the spot, from his walk to the keeper getting up. A step closer when it is over.
- if(live.shoot&&!live.show&&cam===0){const d=live.shoot.p.d,s=live.shoot.end?Math.min(1,(live.elapsed-live.shoot.at)/1.6):0,e=s*s*(3-2*s);camera.position.set(d*(14-(narrow?8.4:6.6)+e*2.6),(narrow?3.4:2.5)-e*.5,(narrow?.9:1.7)*(1-e*.4));camera.lookAt(d*20,.7+e*.2,0)}
+ if(live.shoot&&!live.show&&cam===0)spotFrame(live.shoot.p,14,0)
  // After the whistle the scene brings its own camera, and moves the picture aside for the result.
  const cut=live.show?.cam
  if(cut){

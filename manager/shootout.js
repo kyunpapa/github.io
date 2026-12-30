@@ -50,7 +50,7 @@ function goExtra(){
 function goShoot(){
   // The clock stands one tick short of the end until somebody has won.
   clock2.end++;readClock();flushSubs();waiting=[];powers=[false,false];hear('half');log((clock2.xt?'연장전도 ':'전후반 끝에 ')+sim.stats.map(s=>s.goals).join(' : ')+'. 승부차기로 갑니다. 다섯 명씩 찹니다.','ruled');log(coachName+': "'+pickOne(SPOT_COACH)+'"','aside')
-  so=newShootout(sim,teams);so.beat=0;soWait=0;picked=null;soCall();flash('승부차기',150);$('flash').className='plus';running=false;log('먼저 차는 쪽은 '+TEAM[so.first]+'입니다.','aside');render()
+  so=newShootout(sim,teams);so.beat=0;soWait=0;picked=null;closeQuick();closeYell();openMore(false);hideTip();setTab('game');soCall();flash('승부차기',150);$('flash').className='plus';running=false;log('먼저 차는 쪽은 '+TEAM[so.first]+'입니다.','aside');render()
 }
 function soTick(){
   before=place();sim.step();steps++;hearBall();soPulse()
@@ -64,12 +64,27 @@ function soTick(){
   if(so.over){k=TOTAL;fullTime();return}
   soCall()
 }
-// Ten dots and two names. It sits over the picture for as long as the kicks last.
+// One board, independent of the normal match HUD. Landscape places it at the
+// edge of the pitch; portrait places it above the pitch, inside the masthead.
+function fitSpotBoard(){
+  const el=$('spotBoard');if(!el)return
+  const root=document.documentElement,active=!!so&&k<TOTAL
+  root.classList.toggle('pkMode',active);el.hidden=!active
+  const host=root.classList.contains('full')?$('field'):$('match').querySelector('.top')
+  if(active&&el.parentNode!==host)host.prepend(el)
+}
 function soBoard(){
-  let el=$('spotBoard');if(!el){el=document.createElement('div');el.id='spotBoard';el.setAttribute('role','status');$('field').append(el)}
-  el.hidden=!so;if(!so)return
+  let el=$('spotBoard');if(!el){el=document.createElement('section');el.id='spotBoard';el.setAttribute('role','status');el.setAttribute('aria-live','polite');$('field').append(el)}
+  fitSpotBoard();if(el.hidden)return
   const cols=Math.max(KICKS,so.taken(0),so.taken(1),so.now?so.now.n:0),from=Math.max(0,cols-KICKS)
-  el.innerHTML=[0,1].map(s=>{const l=so.list.filter(k=>k.s===s);return '<div class="'+(so.now?.s===s?'on':'')+'"><img src="'+(s?tie.src:crestSrc('jalapeno'))+'" alt=""><b>'+SHORT[s]+'</b><p>'+Array.from({length:KICKS},(_,i)=>{const k=l[from+i];return '<i class="'+(k?k.k==='goal'?'in':'out':'')+'"></i>'}).join('')+'</p><strong>'+so.score[s]+'</strong></div>'}).join('')+'<small class="'+(so.now&&so.why||'')+'">'+(so.now?so.now.n+'번째 키커, '+so.now.p.name+(so.why?'. '+STAKE_WORD[so.why][so.now.s]:''):so.over?TEAM[so.won]+' 승리':'')+'</small>'
+  const last=so.list.at(-1),result=last?.k,now=so.now,crests=[...document.querySelectorAll('.score .side img')]
+  const left=now?now.n+'번째 · '+now.p.name:so.over?TEAM[so.won]+' 승리':last?so.taken(last.s)+'번째 · '+last.n:'다음 키커 준비'
+  const word=now?so.why?STAKE_WORD[so.why][now.s]:'준비 중':result==='goal'?'성공':result==='save'||result==='block'?'선방':result?'실축':'대기'
+  const tone=now?so.why?'stake':'pending':result==='goal'?'success':result?'failure':'pending'
+  const html='<header class="pkHead"><b>승부차기'+(from?' · 서든데스':'')+'</b><span>정규 '+sim.stats.map(s=>s.goals).join(' : ')+'</span></header>'+
+    [0,1].map(s=>{const l=so.list.filter(k=>k.s===s);return '<div class="pkRow'+(now?.s===s?' on':'')+'"><img src="'+esc(crests[s]?.getAttribute('src')|| (s?'red.svg':'green.svg'))+'" alt=""><b>'+esc(SHORT[s])+'</b><p aria-label="킥 결과">'+Array.from({length:KICKS},(_,i)=>{const shot=l[from+i],active=now?.s===s&&now.n===from+i+1,cls=shot?shot.k==='goal'?'in':'out':active?'current':'';return '<i class="'+cls+'" role="img" aria-label="'+(from+i+1)+'번째 '+(shot?shot.k==='goal'?'성공':'실패':active?'현재 키커':'대기')+'"></i>'}).join('')+'</p><strong>'+so.score[s]+'</strong></div>'}).join('')+
+    '<footer class="pkFoot"><span>'+esc(left)+'</span><b class="pkStatus '+tone+'">'+esc(word)+'</b></footer>'
+  if(el.dataset.now!==html){el.dataset.now=html;el.innerHTML=html}
 }
 // The kicks are watched at walking pace, whatever the speed of the match was.
 const paceNow=()=>so?1:speed
