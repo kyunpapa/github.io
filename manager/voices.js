@@ -144,7 +144,7 @@ function subjectsAt(c,slot,f){
   return T
 }
 // Nobody praises a plan for being balanced.
-const planName=c=>typeof STYLES!=='undefined'&&c.plan?.style?STYLES[c.plan.style][0]:undefined
+const planName=(c,style=c.plan?.style)=>typeof STYLES!=='undefined'&&style?STYLES[style][0]:undefined
 const flowVars=(c,f)=>{const s=planName(c),o={cn:f.cn,v:f.lv,nv:f.nv,g:f.lg?.replace(/ /g,''),st:s,m:f.mom,q:f.hero?.name};for(const k in o)if(o[k]===undefined)delete o[k];return o}
 const FLOW_REST={misc:3,dawn:4,call:3}
 // A talk in the shape groupchat.js works with, or nothing if the room has nothing new to say.
@@ -162,7 +162,7 @@ function flowTalk(c,slot,f,r,only){
 }
 // The first hour after the whistle. [who, words] again; chat.js puts what is going on in the dressing room behind it.
 function flowMatch(c,facts,r){
-  const l=c.last,come=c.day.come,m=l.mom?.side===0&&member(l.mom.name)?l.mom.name:undefined,gap=l.score[0]-l.score[1],q=(l.mercs||[]).find(x=>x.g),big=gap>=4?'W':gap<=-4?'L':'',vars={v:clubOf(l.vs).short,g:l.score.join(':'),...(m?{m}:{}),...(q&&mercOf(q.id)?{q:mercOf(q.id).name}:{}),...(planName(c)?{st:planName(c)}:{})}
+  const l=c.last,come=c.day.come,m=l.mom?.side===0&&member(l.mom.name)?l.mom.name:undefined,gap=l.score[0]-l.score[1],q=(l.mercs||[]).find(x=>x.g),big=gap>=4?'W':gap<=-4?'L':'',vars={v:clubOf(l.vs).short,g:l.score.join(':'),...(m?{m}:{}),...(q&&mercOf(q.id)?{q:mercOf(q.id).name}:{}),...(planName(c,l.style??c.plan?.style)?{st:planName(c,l.style??c.plan?.style)}:{})}
   const out=[],put=(t,pool,n)=>{const x=chain(c,t,pool,vars,r,n);out.push(...x);return x.length},scorers=[...new Set(l.goals.filter(g=>g.side===0&&member(g.name)).map(g=>g.name))].filter(n=>n!==m&&VOICES[n]&&come.includes(n)),self=(t,n)=>{const x=VOICES[n]&&flowLine(c,t,n,vars,r);if(x){flowSaid(c,x.tag);x.t.forEach(s=>out.push([n,fillFor(n,s,vars)]))}}
   const praise=(t,n)=>{const at=out.length;put(t,come,n);if(typeof bondPraise==='function')for(const [who] of out.slice(at))bondPraise(c,who,m)}
   if(l.result!=='l'||r()<.7)put('greet',come,2+Math.floor(r()*2.4))

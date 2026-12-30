@@ -290,7 +290,7 @@ const clockIn=at=>{const p=String(at).match(/^(\d+)\+(\d+)/),m=String(at).match(
 const firstHalfGoal=(g,brk)=>{const t=clockIn(g.at);return !!t&&(t.s<brk||!!t.plus&&t.s===brk)},lateGoal=(l,g)=>{const t=clockIn(g.at);return !!t&&!!l.brk&&(t.plus?t.s>l.brk:t.s>l.brk*1.74)}
 const halfOf=(goals,length)=>goals.reduce((t,g)=>{if(firstHalfGoal(g,length/16))t[g.side]++;return t},[0,0])
 // goals: [{name,side,at}] with side 0 for us. squad: our players as they finished, with energy and marks.
-function closeTie(c,{score,goals,squad,mom,style=c.plan.style,length=9600,saves,bench,extra,shots,cards,late,pairs},r=Math.random){
+function closeTie(c,{score,goals,squad,mom,style=c.plan.style,shape=c.plan.shape,length=9600,saves,bench,extra,shots,cards,late,pairs},r=Math.random){
   const night=roundKey(c)
   if(c.bibs)settleBibs(c)
   const abroad=onWorld(c),pre=!!c.cupDay?.pre,books=abroad?lockBooks(c):''
@@ -319,7 +319,7 @@ function closeTie(c,{score,goals,squad,mom,style=c.plan.style,length=9600,saves,
   if(!pre)goals.filter(g=>g.side===0&&member(g.name)).forEach(g=>statOf(c,g.name).g++)
   c.day.out.forEach(o=>c.fit[o.name]=Math.min(100,fitOf(c,o.name)+30))
   if(!pre)goals.filter(g=>g.side===0&&member(g.name)).forEach(g=>c.goals[g.name]=(c.goals[g.name]||0)+1)
-  c.last={vs,home,score,pens,goals,mom,learnt,po:!!c.po,...(pre?{pre:c.cupDay.n+1}:{}),before,after:before,others:[],cards:bookIn(c,squad),half:halfOf(goals,length),brk:length/16,...(saves?{saves}:{}),...(bench?.length?{bench}:{}),...(extra?.some(Boolean)?{extra:[...extra]}:{}),...(shots?{shots:shots.list}:{}),...(late?{late:true}:{}),wasFoe:c.foes?.[vs]?.v||0,sat:c.day.come.filter(n=>!((squad.find(p=>p.name===n)?.minutes||0)>0))}
+  c.last={vs,home,score,pens,goals,mom,learnt,style,shape,po:!!c.po,...(pre?{pre:c.cupDay.n+1}:{}),before,after:before,others:[],cards:bookIn(c,squad),half:halfOf(goals,length),brk:length/16,...(saves?{saves}:{}),...(bench?.length?{bench}:{}),...(extra?.some(Boolean)?{extra:[...extra]}:{}),...(shots?{shots:shots.list}:{}),...(late?{late:true}:{}),wasFoe:c.foes?.[vs]?.v||0,sat:c.day.come.filter(n=>!((squad.find(p=>p.name===n)?.minutes||0)>0))}
   if(goals.some(g=>g.side===0&&tipsyNames(c).includes(g.name)))c.boozed=(c.boozed||0)+1
   if(pre);else if(c.cupDay){const n=abroad?closeWorld(c,score,pens,cards,late):closeCup(c,score,pens,r);c.last.cup=n.cup;c.last.others=abroad?n.day.filter(m=>m.h!==US&&m.a!==US).map(m=>[m.h,m.a,m.x,m.y,m.pens||null]):n.day.filter(m=>!m.includes(US))}
   else if(c.po){c.po.won=pens?pens[0]>pens[1]:score[0]>score[1]}
