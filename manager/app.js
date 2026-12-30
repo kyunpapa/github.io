@@ -211,9 +211,12 @@ function drawRest(){
   const html='<p><b>'+(clock2.part?'연장 휴식':'하프타임')+'</b><span>전원 체력 +'+breath.n+'</span></p><ul>'+teams[desk].slice(0,5).map(p=>{const was=Math.round(breath.from.get(p)??p.energy);return '<li><b>'+p.name+'</b><i></i><small>'+(was<Math.round(p.energy)?was+'<em class="ic up"></em>':'')+Math.round(p.energy)+'</small></li>'}).join('')+'</ul>'
   if(el.dataset.now!==html){el.dataset.now=html;el.innerHTML=html}
 }
+// A queued player is a display-only projection of the next five, never a mutation of the live roster.
+const queuedAt=(s,i)=>waiting.find(w=>w.s===s&&w.out===teams[s][i])
+const boardPlayer=(s,i)=>queuedAt(s,i)?.inn||teams[s][i]
 function drawLegs(){
   const a=teams[desk],put=(el,p,color)=>{const e=legs(p);if(el.closest('#board,#bench')){const n=Math.round(e)+'%';if(el.dataset.fit!==n)el.dataset.fit=n}el.style.setProperty('--e',e+'%');el.style.setProperty('--c',color(e))}
-  $('board').querySelectorAll('button i').forEach((el,i)=>put(el,a[i],tokenColor))
+  $('board').querySelectorAll('button i').forEach((el,i)=>put(el,boardPlayer(desk,i),tokenColor))
   $('bench').querySelectorAll('u').forEach(el=>{const p=a[+el.parentElement.dataset.i];if(p)put(el,p,energyColor)})
   if(half)$('restCard').querySelectorAll('li i').forEach((el,i)=>put(el,a[i],energyColor))
   if(quickTab==='subs')for(const p of a){const el=$('sidePanel').querySelector('[data-leg="'+p.id+'"]');if(el)put(el,p,energyColor)}
@@ -646,11 +649,11 @@ function renderDesk(){
   const board=$('board'),spots=SPOTS[f.name]
   if(board.querySelectorAll('.token').length!==6)board.innerHTML=Array.from({length:5},(_,i)=>'<button class="token" data-i="'+i+'"><i></i><b></b><small></small><span class="cond">'+ARROW+'</span><em></em><q></q></button>').join('')+'<div class="token gk" style="left:50%;top:92%"><i>GK</i></div>'
   board.querySelectorAll('button').forEach((el,i)=>{
-    const p=a[i],off=p.pos!==f.roles[i]
+    const queued=queuedAt(desk,i),p=boardPlayer(desk,i),off=p.pos!==f.roles[i]
     el.style.left=spots[i][0]+'%';el.style.top=subsY(spots[i][1])+'%';el.disabled=!can;el.style.opacity=1
     el.classList.toggle('off',off);el.setAttribute('aria-pressed',picked===i)
     el.setAttribute('aria-label',f.roles[i]+' 자리, '+p.name+', 체력 '+Math.round(p.energy)+'%, 컨디션 '+CONDITIONS[p.cond].name);el.children[3].dataset.cond=p.cond
-    el.children[0].textContent=p.no;el.children[1].textContent=p.name;{const v=sheetLevel(p.ca);if(el.dataset.ca!==v){el.dataset.ca=v;el.children[4].innerHTML=v}};{const v=keenTag(p);if(el.dataset.keen!==v){el.dataset.keen=v;el.children[5].innerHTML=v}};el.classList.toggle('leaving',waiting.some(w=>w.out===p));el.dataset.card=p.card||'';el.classList.toggle('vacant',!!(k&&sim.benched(desk,i)))
+    el.children[0].textContent=p.no;el.children[1].textContent=p.name;{const v=sheetLevel(p.ca);if(el.dataset.ca!==v){el.dataset.ca=v;el.children[4].innerHTML=v}};{const v=queued?'':keenTag(p);if(el.dataset.keen!==v){el.dataset.keen=v;el.children[5].innerHTML=v}};el.classList.toggle('leaving',!!queued);el.dataset.card=p.card||'';el.classList.toggle('vacant',!!(k&&sim.benched(desk,i)))
   })
   // Our keeper has his days too.
   {const g=board.querySelector('.token.gk'),v=tie&&!desk?arrow({cond:keeperDay(tie.c)}):'';if(g.dataset.day!==v){g.dataset.day=v;g.innerHTML='<i>GK</i>'+v}}
@@ -663,10 +666,10 @@ function renderDesk(){
   renderPick();renderShout();energy();bondBoard();fitSubs()
 }
 function renderPick(){
-  const box=$('pick'),p=picked===null?null:teams[desk][picked]
+  const box=$('pick'),queued=picked!==null&&picked<5?queuedAt(desk,picked):null,p=picked===null?null:picked<5?boardPlayer(desk,picked):teams[desk][picked]
   if(p){
     const best=ATTRIBUTES.filter(([key])=>key in p.at).sort((x,y)=>p.at[y[0]]-p.at[x[0]]).slice(0,3).map(x=>x[1]).join(', ')
-    box.innerHTML='<div><b>'+p.name+'</b> <small style="display:inline">'+(insider?'CA '+p.ca:stars(p.ca))+(k&&picked<5&&hasMark(p)?', 평점 '+matchMark(p).toFixed(1):'')+'</small><small class="state">'+arrow(p)+'컨디션 '+CONDITIONS[p.cond].name+(k&&picked<5?', 사기 '+moodName(p.mood):'')+keenTag(p)+'</small><small>'+best+'</small></div>'+(editable()?'<button data-card="'+p.name+'">지침</button>':'')+(editable()&&phone.matches?'':'<button class="quiet" data-profile="'+p.id+'">프로필</button>')+'<button data-cancel>취소</button>'
+    box.innerHTML='<div><b>'+p.name+'</b> <small style="display:inline">'+(insider?'CA '+p.ca:stars(p.ca))+(k&&picked<5&&!queued&&hasMark(p)?', 평점 '+matchMark(p).toFixed(1):'')+'</small><small class="state">'+arrow(p)+'컨디션 '+CONDITIONS[p.cond].name+(queued?', '+queued.out.name+' 대신 투입 대기':k&&picked<5?', 사기 '+moodName(p.mood):'')+keenTag(p)+'</small><small>'+best+'</small></div>'+(editable()?'<button data-card="'+p.name+'">지침</button>':'')+(editable()&&phone.matches?'':'<button class="quiet" data-profile="'+p.id+'">프로필</button>')+'<button data-cancel>취소</button>'
   }else if(waiting.some(w=>w.s===desk)){
     box.innerHTML='<div><b>교체 대기</b><small>'+waiting.filter(w=>w.s===desk).map(w=>w.out.name+' → '+w.inn.name).join(', ')+'</small><small>킥인·코너킥·골아웃 때 교체합니다.</small></div>'+(desk&&aiCoral?'':'<button data-recall>취소</button>')
   }else if(lastSwap&&lastSwap.side===desk)box.innerHTML='<p style="color:var(--ink)">'+lastSwap.text+'</p><button data-undo>되돌리기</button>'
@@ -680,9 +683,9 @@ function tired(){
 function energy(){
   const a=teams[desk],roles=slots(desk)
   $('board').querySelectorAll('button').forEach((el,i)=>{
-    const p=a[i],r=p.react&&steps<p.react.until?p.react:null
-    const gone=k?sim.benched(desk,i):null;const under=gone?gone.left<Infinity?mmss(Math.max(0,gone.left))+' 뒤 투입':'퇴장':r?r.word:waiting.some(w=>w.out===p)?'교체 대기':p.pos!==roles[i]?'원래 '+posTag(p.pos):posTag(roles[i]);if(el.children[2].dataset.now!==under){el.children[2].dataset.now=under;el.children[2].innerHTML=under}
-    el.setAttribute('aria-label',roles[i]+' 자리, '+p.name+', 능력 '+(insider||draftPage?p.ca:'별 '+rating(p.ca)+'개')+', 체력 '+Math.round(p.energy)+'%, 컨디션 '+CONDITIONS[p.cond].name+keenSay(p))
+    const queued=queuedAt(desk,i),p=boardPlayer(desk,i),r=!queued&&p.react&&steps<p.react.until?p.react:null
+    const gone=k?sim.benched(desk,i):null;const under=gone?gone.left<Infinity?mmss(Math.max(0,gone.left))+' 뒤 투입':'퇴장':queued?'투입 대기':r?r.word:p.pos!==roles[i]?'원래 '+posTag(p.pos):posTag(roles[i]);if(el.children[2].dataset.now!==under){el.children[2].dataset.now=under;el.children[2].innerHTML=under}
+    el.setAttribute('aria-label',roles[i]+' 자리, '+p.name+(queued?', '+queued.out.name+' 대신 투입 대기':'')+', 능력 '+(insider||draftPage?p.ca:'별 '+rating(p.ca)+'개')+', 체력 '+Math.round(p.energy)+'%, 컨디션 '+CONDITIONS[p.cond].name+keenSay(p))
     el.classList.toggle('glad',!!r?.good);el.classList.toggle('hurt',!!r&&!r.good)
   })
   renderShout();renderEffect();renderNext();renderAdvice();renderThumb();drawCoach();drawQuick();drawRest();drawLegs()
@@ -835,11 +838,12 @@ function drawFlat({live,before:b,alpha,started}){
   cast.forEach((p,j)=>{
     if(p.gone)return
     const q=at(p,b?.all[j]),x=X(q.x),y=Z(q.z),side=j>11?live.subs[j-12].s:+(j>5),gk=j<12&&j%6===0
-    g.fillStyle=gk?(side?'#24282c':'#e5b44c'):SHIRT[side]
+    const shirtColor=gk?(side?'#24282c':'#e5b44c'):SHIRT[side]
+    g.fillStyle=shirtColor
     // The wedge shows which way the player is facing.
     g.beginPath();g.moveTo(x+Math.sin(p.heading)*R*1.6,y+Math.cos(p.heading)*R*1.6);g.arc(x,y,R,Math.PI/2-p.heading-.7,Math.PI/2-p.heading+.7);g.fill()
     g.beginPath();g.arc(x,y,R,0,7);g.fill();g.lineWidth=live.owner===p?3:1.5;g.strokeStyle='#fff';g.stroke()
-    g.fillStyle='#fff';g.font='700 '+Math.round(R)+'px system-ui,sans-serif';g.fillText(gk?'1':p.no??p.info.no,x,y+.5)
+    g.fillStyle=typeof lightHex==='function'&&lightHex(shirtColor)>.68?'#15201a':'#fff';g.font='700 '+Math.round(R)+'px system-ui,sans-serif';g.fillText(gk?'1':p.no??p.info.no,x,y+.5)
     {const card=p.card??p.info?.card;if(card&&!gk){g.fillStyle=card===2?'#d8262c':'#ffd21f';g.fillRect(x-R*1.35,y-R*1.35,R*.55,R*.78)}}
     g.fillStyle=abroad?'#fff':'#15201a';g.font='600 '+(W<500?10:12)+'px system-ui,sans-serif';if(!gk&&tagsOn){
       const ty=y+R+(W<500?7:9),c=p.cond??p.info?.cond;g.fillText(p.name,x,ty)

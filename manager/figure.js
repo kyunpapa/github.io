@@ -5,6 +5,8 @@ const lightHex=h=>{const v=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));return (.
 const HOME_KIT={shirt:'#1c4a40',second:'#74263a',trim:'#ffffff',shorts:'#17191b',socks:'#f1f2ee',pattern:'club',ink:'#ffffff',word:'',crest:'red.svg',gk:'#e8b33a'}
 // Among ourselves both sides wear it, and one side pulls a training bib over the top.
 const AWAY_KIT={...HOME_KIT,bib:'#e2334f',gk:'#6cb7d8'}
+// The real away strip is separate from the red training bib. All colours are painted on the same 512px match texture.
+const CAREER_AWAY_KIT={...HOME_KIT,shirt:'#f5f5f0',second:'#1c4a40',accent:'#74263a',trim:'#1c4a40',shorts:'#1c4a40',socks:'#f5f5f0',pattern:'awayClub',ink:'#1c4a40'}
 // pattern, second colour, shorts, socks, and a lighter change shirt for clubs too close to our dark green
 const CLUB_KITS={
   sporting:['hoops','#f3f5f0','#f3f5f0','#0f7a45'],parmasan:['band','#c8d62b','#2f1147','#4b1f6f'],barcelonamul:['stripes','#8e1b3a','#141f45','#1c2f63'],bapjoeva:['sash','#1c1a19','#1c1a19','#e2661a'],magnum:['pin','#1d1a14','#1d1a14','#e8b81f'],internet:['half','#16232d','#16232d','#5bb4e5'],nagoya:['stripes','#1b1718','#1b1718','#c21f2b'],
@@ -12,7 +14,7 @@ const CLUB_KITS={
   jeonju:['sash','#f1c33c','#24382a','#b8411c'],gumi:['pin','#24406e','#16243f','#5d95d6','#5d95d6'],daegu:['stripes','#f0a63a','#2a1712','#c4431d'],gunsan:['band','#e8e2d6','#1b2a44','#a5181c'],namdong:['half','#123a58','#f2f2ee','#1c5f8f'],
   cheongju:['hoops','#f1cfd0','#6d2836','#c0566a'],jecheon:['sash','#9fc37a','#e9e4ee','#6b4a86'],eunpyeong:['hoops','#e8eef2','#1d3f5e','#2a6fa8'],
   gyeonggi:['band','#ffffff','#ffffff','#a31621'],nowon:['pin','#27356b','#27356b','#f3f1e6','#f3f1e6'],goyang:['band','#3a3340','#3a3340','#e6b7a0','#e6b7a0'],gangwon:['sash','#e9d3a4','#3a2410','#8b5a1e'],hwaseong:['half','#2a1c34','#2a1c34','#c2561d'],yongin:['stripes','#e0a21f','#2c123a','#6a2c86']}
-const clubKit=club=>{const [pattern,second,shorts,socks,change]=CLUB_KITS[club.id]||['plain',club.kit,'#1b1d20',club.kit],shirt=change||club.kit,light=lightHex(shirt)>.55;return {shirt,second,trim:second===shirt?'#f4d99f':second,shorts,socks,pattern,ink:light?'#1b1d20':'#ffffff',word:club.short,crest:'crests/'+club.id+'.svg',gk:lightHex(shirt)>.4?'#3c4a55':'#9fd06b'}}
+const clubKit=(club,useChange=true)=>{const [pattern,second,shorts,socks,change]=CLUB_KITS[club.id]||['plain',club.kit,'#1b1d20',club.kit],shirt=(useChange&&change)||club.kit,light=lightHex(shirt)>.55;return {shirt,second,trim:second===shirt?'#f4d99f':second,shorts,socks,pattern,ink:light?'#1b1d20':'#ffffff',word:club.short,crest:'crests/'+club.id+'.svg',gk:lightHex(shirt)>.4?'#3c4a55':'#9fd06b'}}
 
 function figures(T,ready,detail=false,modern=false){
   // Paint once per kit change. Keep the centre clear for numbers and crests.
@@ -151,6 +153,8 @@ function figures(T,ready,detail=false,modern=false){
       const p=gk?'plain':kit.pattern
       if(p==='stripes')for(let i=-4;i<5;i++){if(i%2)c.fillRect(x+w/2+(i-.5)*w/9,y,w/9,h)}
       if(p==='club')for(let i=-3;i<=3;i++){const m=x+w/2+i*25;c.fillStyle=kit.edge||'#e9e6e0';c.fillRect(m-4.9,y,9.8,h);c.fillStyle=second;c.fillRect(m-3.9,y,7.8,h)}
+      // Two heritage stripes, front only: green, a white gap, then burgundy; the back stays white for shirt numbers.
+      if(p==='awayClub'&&r==='shirtF'){const m=x+w*.22;c.fillStyle=second;c.fillRect(m,y,w*.09,h);c.fillStyle=kit.accent;c.fillRect(m+w*.105,y,w*.075,h)}
       if(p==='pin')for(let i=-6;i<7;i++)c.fillRect(x+w/2+i*w/12-1,y,2,h)
       if(p==='hoops')for(let i=0;i<4;i++)c.fillRect(x,y+h*(.2+i*.22),w,h*.11)
       if(p==='band')c.fillRect(x,y+h*.36,w,h*.17)
@@ -162,9 +166,10 @@ function figures(T,ready,detail=false,modern=false){
     if(!gk&&kit.pattern==='club')for(const r of ['sleeveF','sleeveB']){const [x,y,w,h]=R[r];for(let i=0;i<4;i++){const m=x+11+i*22;c.fillStyle=kit.edge||'#e9e6e0';c.fillRect(m-4.3,y,8.6,h);c.fillStyle=second;c.fillRect(m-3.3,y,6.6,h)}}
     // A bib leaves the sleeves and the hem of the shirt showing.
     const bib=!gk&&kit.bib;if(bib)for(const r of ['shirtF','shirtB']){const [x,y,w,h]=R[r];c.fillStyle=bib;c.beginPath();c.moveTo(x+w*.27,y);c.lineTo(x+w*.73,y);c.quadraticCurveTo(x+w*.74,y+h*.2,x+w*.86,y+h*.3);c.lineTo(x+w,y+h*.34);c.lineTo(x+w,y+h*.79);c.lineTo(x,y+h*.79);c.lineTo(x,y+h*.34);c.lineTo(x+w*.14,y+h*.3);c.quadraticCurveTo(x+w*.26,y+h*.2,x+w*.27,y);c.fill();c.fillStyle='rgba(0,0,0,.16)';c.fillRect(x,y+h*.775,w,2.5)}
-    for(const r of ['sleeveF','sleeveB']){const [x,y,w,h]=R[r];c.fillStyle=trim;c.fillRect(x,y+h-9,w,9)}
+    const road=!gk&&kit.pattern==='awayClub'
+    for(const r of ['sleeveF','sleeveB']){const [x,y,w,h]=R[r];c.fillStyle=trim;c.fillRect(x,y+h-9,w,9);if(road){c.fillStyle=kit.accent;c.fillRect(x,y+h-3,w,3)}}
     if(detail)for(const r of ['shirtF','shirtB','sleeveF','sleeveB'])fabric(c,r)
-    c.strokeStyle=trim;c.lineWidth=kit.pattern==='club'&&!gk?9:6;c.beginPath();c.moveTo(48,0);c.quadraticCurveTo(84,25,120,0);c.moveTo(218,4);c.lineTo(286,4);c.stroke()
+    c.strokeStyle=trim;c.lineWidth=(kit.pattern==='club'&&!gk)||road?9:6;c.beginPath();c.moveTo(48,0);c.quadraticCurveTo(84,25,120,0);c.moveTo(218,4);c.lineTo(286,4);c.stroke();if(road){c.strokeStyle=kit.accent;c.lineWidth=2;c.stroke()}
     c.fillStyle=ink;c.textAlign='center';c.textBaseline='alphabetic'
     const outline=!gk&&!bib&&['hoops','band','sash','half','club','pin'].includes(kit.pattern),write=(t,x,y)=>{if(outline){c.lineWidth=7;c.lineJoin='round';c.strokeStyle=kit.shirt;c.strokeText(t,x,y)}c.fillText(t,x,y)}
     c.font='800 84px "Pretendard Title",system-ui,sans-serif';write(number,252,122);c.font='800 17px "Pretendard Title",system-ui,sans-serif';write(name,252,48)
@@ -173,10 +178,10 @@ function figures(T,ready,detail=false,modern=false){
     const crest=crestOf(kit.crest);if(crest&&!bib)try{c.drawImage(crest,kit.word?102:96,kit.word?42:38,kit.word?22:28,kit.word?22:28)}catch{}
     if(kit.star&&!bib){c.fillStyle='#f0c95a';for(let n=0;n<kit.star;n++){const x=(kit.word?113:110)+(n-(kit.star-1)/2)*10,y=kit.word?36:31;c.beginPath();for(let i=0;i<10;i++){const r=i%2?2.200:5.200,a=i*Math.PI/5;c.lineTo(x+r*Math.sin(a),y-r*Math.cos(a))}c.closePath();c.fill()}}
     fill('shortsF',shorts);fill('shortsB',shorts)
-    if(!gk){c.fillStyle=lightHex(shorts)>.6?shirt:trim;for(const r of ['shortsF','shortsB']){const [x,y,w,h]=R[r];c.fillRect(x,y,4,h);c.fillRect(x+w-4,y,4,h)}}
+    if(!gk){c.fillStyle=road?kit.accent:lightHex(shorts)>.6?shirt:trim;const edge=road?5:4;for(const r of ['shortsF','shortsB']){const [x,y,w,h]=R[r];c.fillRect(x,y,edge,h);c.fillRect(x+w-edge,y,edge,h)}}
     if(detail)for(const r of ['shortsF','shortsB'])fabric(c,r)
-    if(crest&&kit.pattern==='club'&&!gk)try{c.drawImage(crest,356,284,17,17)}catch{}
-    fill('sockF',socks);fill('sockB',socks);for(const r of ['sockF','sockB']){const [x,y,w]=R[r];if(socks===trim||kit.pattern==='club'&&!gk){c.fillStyle='#d9dbd6';c.fillRect(x,y+9,w,2)}else{c.fillStyle=trim;c.fillRect(x,y+7,w,5);c.fillRect(x,y+15,w,3)}}
+    if(crest&&(kit.pattern==='club'||road)&&!gk)try{c.drawImage(crest,356,284,17,17)}catch{}
+    fill('sockF',socks);fill('sockB',socks);for(const r of ['sockF','sockB']){const [x,y,w]=R[r];if(socks===trim||kit.pattern==='club'&&!gk){c.fillStyle='#d9dbd6';c.fillRect(x,y+9,w,2)}else{c.fillStyle=trim;c.fillRect(x,y+7,w,5);if(road)c.fillStyle=kit.accent;c.fillRect(x,y+15,w,3)}}
     const boot=BOOTS[seed%5];for(const r of ['shoeO','shoeI']){const [x,y,w,h]=R[r];fill(r,boot);c.fillStyle=boot==='#23262a'?'#d9d9d6':'#26282b';c.fillRect(x,y+h-10,w,10);c.save();c.translate(x+w*.42,y+h*.55);c.rotate(-.5);c.fillStyle=lightHex(boot)>.6?'#23262a':'#f4f4f2';c.fillRect(-3,-16,5,30);c.fillRect(6,-16,5,30);c.restore()}
     const abroad=typeof WORLD_LOOKS!=='undefined'?WORLD_LOOKS[name]:null,skin=abroad?.skin||SKIN[(seed>>3)%4];for(const r of ['head','legF','legB','armF','armB'])fill(r,skin);if(o.flush)fill('head',mixHex(skin,'#ff7f74',.5));if(SHAVED.includes(name))c.drawImage(stubble(),R.head[0],R.head[1])
     if(modern)portrait(c,seed)

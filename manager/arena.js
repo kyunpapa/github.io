@@ -503,7 +503,7 @@ function arena(field){
  }
  resize()
  return {draw,set cam(v){cam=v;previous=0},get cam(){return cam},set routes(v){routes=v},set raise(v){raise=v},set aside(v){aside=v},
-  set kits(v){kits[0]=v[0];kits[1]=v[1];venue.colours(kits[0].shirt,kits[1].bib||kits[1].shirt)},
+  set kits(v){kits[0]=v[0];kits[1]=v[1];players.forEach(p=>p.worn=null);venue.colours(kits[0].shirt,kits[1].bib||kits[1].shirt)},
   set ads(v){venue.hang(v)},set gate(v){venue.gate(...v)},get gate(){return venue.size},set thunder(fn){venue.thunder=fn},set place(v){venue.go(v)},get place(){return venue.place},get info(){return renderer.info.render},get memory(){return {...renderer.info.memory}},get parts(){return {camera,renderer,scene,players}},
   set enabled(v){if(modern)document.getElementById('renderOptions').hidden=!v;enabled=v;renderer.domElement.hidden=!v;players.forEach(p=>p.label.hidden=true);if(v)resize()}}
 }

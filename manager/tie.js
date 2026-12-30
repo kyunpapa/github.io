@@ -3,9 +3,34 @@ let tie=null,casual=null
 // What we wear. World champions get a star, and a second shirt of navy and gold if the manager picks it and nobody else wears those colours tonight.
 const CHAMP_KIT={shirt:'#101b30',second:'#d6b46c',trim:'#f0d69c',shorts:'#0b111c',socks:'#101b30',pattern:'club',edge:'#101b30',ink:'#f6e6bd',word:'',crest:'red.svg',gk:'#b9c4d6'}
 const farApart=(a,b)=>{const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),x=p(a),y=p(b);return Math.hypot(...x.map((v,i)=>v-y[i]))}
-function ourKit(c,away){const stars=worldStars(c),gold=stars&&c.world.kit&&(!away||farApart(CHAMP_KIT.shirt,away.shirt)>95);return {...(gold?CHAMP_KIT:HOME_KIT),word:chestName(c),back:backName(c),star:Math.min(3,stars),seal:crestSrc(US)}}
-function dress(names,shorts,src,kit,away){
-  [TEAM[0],TEAM[1]]=names;[SHORT[0],SHORT[1]]=shorts;SHIRT[1]=kit||'#910012'
+const kitClash=(a,b)=>farApart(a.shirt,b.shirt)<95||lightHex(a.shirt)>.72&&lightHex(b.shirt)>.72
+function ourKit(c,foe,base=HOME_KIT){const stars=worldStars(c),gold=base===HOME_KIT&&stars&&c.world.kit&&(!foe||farApart(CHAMP_KIT.shirt,foe.shirt)>95);return {...(gold?CHAMP_KIT:base),word:chestName(c),back:backName(c),star:Math.min(3,stars),seal:crestSrc(US)}}
+// Fixture order includes league, cup, preseason and playoffs. World matches keep their existing home/neutral treatment.
+// The host normally keeps its colours. If a clash remains, change the visitors before changing the host.
+function careerKits(c,club){
+  const road=ourTie(c)?.[0]!==US
+  let foe=clubKit(club,!road),own=ourKit(c,foe,road?CAREER_AWAY_KIT:HOME_KIT)
+  if(kitClash(own,foe)){
+    const other=clubKit(club,road),alternate=ourKit(c,foe,road?HOME_KIT:CAREER_AWAY_KIT)
+    if(!road){
+      if(!kitClash(own,other))foe=other
+      else{
+        // If a visitor has no listed change strip, use its secondary colour on a light alternative.
+        const shirt=!kitClash(own,{shirt:foe.second})?foe.second:'#f5f5f0'
+        const change={...foe,shirt,second:club.kit,trim:club.kit,ink:lightHex(shirt)>.55?'#1b1d20':'#ffffff'}
+        if(!kitClash(own,change))foe=change
+        else if(!kitClash(alternate,foe))own=alternate
+      }
+    }
+    else if(!kitClash(alternate,foe))own=alternate
+    else if(!kitClash(own,other))foe=other
+    else if(!kitClash(alternate,other)){own=alternate;foe=other}
+  }
+  return [own,foe]
+}
+function dress(names,shorts,src,kit,pair){
+  const strips=pair||(stage?[HOME_KIT,AWAY_KIT]:null);
+  [TEAM[0],TEAM[1]]=names;[SHORT[0],SHORT[1]]=shorts;SHIRT[0]=pair?strips[0].shirt:'#26462c';SHIRT[1]=pair?strips[1].shirt:kit||'#910012'
   document.querySelectorAll('.score .side b').forEach((b,s)=>b.textContent=names[s])
   $('tab1').querySelector('b').textContent=names[1];$('tab0').querySelector('b').textContent=names[0]
   document.querySelectorAll('#sheetTeam button').forEach((b,s)=>b.textContent=names[s])
@@ -14,7 +39,7 @@ function dress(names,shorts,src,kit,away){
   const root=document.documentElement;root.classList.toggle('tie',!!tie)
   for(const [k,v] of [['--away',kit],['--team1',kit],['--awayInk',kit&&'color-mix(in oklab,'+kit+',#fff 28%)']])v?root.style.setProperty(k,v):root.style.removeProperty(k)
   document.querySelectorAll('[data-out]').forEach(a=>{a.textContent=tie?'감독실':a.dataset.out;a.href=tie?'#office':'#home'})
-  if(stage)stage.kits=away?[tie?ourKit(tie.c,away):HOME_KIT,away]:[HOME_KIT,AWAY_KIT]
+  if(stage)stage.kits=strips
 }
 // The career plan is the saved default; every match gets its own independent working copy.
 function matchPlan(c){
@@ -26,7 +51,7 @@ function beginTie(c){
   if(!casual)casual={teams,plans:plans.map(p=>({...p})),aiCoral}
   tie={c,club,play:club.play,src:crestSrc(club.id)};running=false;k=0;desk=0
   Object.assign(plans[0],matchPlan(c));Object.assign(plans[1],{posts:{},shape:shapeOf(club.id),style:club.play,pattern:attackOf(club.id),defence:defenceFor(club.id),orders:ordersOf(club.id),men:foeDuties(club)});aiCoral=true
-  dress(['할라피뇨 FC',club.name],['할라피뇨',club.short],tie.src,club.kit,clubKit(club))
+  dress(['할라피뇨 FC',club.name],['할라피뇨',club.short],tie.src,club.kit,careerKits(c,club))
   if(!gradeNow(c))setVenue(groundOf(c).inside?'in':'out',false)
   if(stage)stage.gate=[gradeNow(c),crowdOf(c),moodOf(c),onWorld(c)?{at:c.cupDay.stage,flags:['kr',club.flag],sponsors:boardAds(c)}:null]
   renderSky()
