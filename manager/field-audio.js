@@ -1,16 +1,16 @@
 /* Recorded-style match FX. Samples loaded once, then reused by the existing simulation events. */
 function fieldAudio(ctx){
   const samples={},requests={},sources=new Set(),now=()=>ctx.currentTime;
-  const bus=ctx.createGain(),amb=ctx.createGain(),lim=ctx.createDynamicsCompressor(),send=ctx.createConvolver(),wet=ctx.createGain();
-  lim.threshold.value=-10;lim.ratio.value=5;bus.gain.value=.85;amb.gain.value=0;wet.gain.value=0;
-  amb.connect(bus);send.connect(wet);wet.connect(bus);bus.connect(lim).connect(ctx.destination);
+  const bus=ctx.createGain(),amb=ctx.createGain(),env=ctx.createGain(),lim=ctx.createDynamicsCompressor(),send=ctx.createConvolver(),wet=ctx.createGain();
+  lim.threshold.value=-10;lim.ratio.value=5;bus.gain.value=.85;amb.gain.value=0;env.gain.value=0;wet.gain.value=0;
+  amb.connect(bus);env.connect(bus);send.connect(wet);wet.connect(bus);bus.connect(lim).connect(ctx.destination);
   // Keep the indoor impulse short and use a single shared convolution for positional effects.
   const ir=ctx.createBuffer(2,Math.floor(ctx.sampleRate*2.2),ctx.sampleRate);
   for(let c=0;c<2;c++){let d=ir.getChannelData(c);for(let i=0;i<d.length;i++){let t=i/ctx.sampleRate;if(t>.037)d[i]=(Math.random()*2-1)*Math.exp(-3.25*t)}}
   send.buffer=ir;
   function load(i){return requests[i]??=fetch('field-audio/'+i+'.wav').then(r=>{if(!r.ok)throw Error('audio');return r.arrayBuffer()}).then(b=>ctx.decodeAudioData(b)).then(b=>samples[i]=b).catch(()=>null)}
-  const preload=async()=>{for(const group of [[0,2,4,15,18,19,20],[16,17,1,3,5,6,7,13,14],[8,9,10,11,12]])await Promise.all(group.map(load))};
-  let p={people:0,league:0},ear={x:0,z:24},loop=null,loopId=-1,live=false,duck=false,attack=0,hold=0,lastShoe=0,passIndex=0;
+  const preload=async()=>{for(const group of [[0,2,4,15,18,19,20,21,17],[1,3,5,6,7,13,14],[8,9,10,11,12]])await Promise.all(group.map(load))};
+  let p={people:0,league:0},ear={x:0,z:24},crowdLoop={source:null,id:-1},envLoop={source:null,id:-1},live=false,duck=false,attack=0,hold=0,lastShoe=0,passIndex=0;
   function ramp(param,v,tc=.12){param.cancelScheduledValues(now());param.setTargetAtTime(v,now(),tc)}
   function play(i,{o=0,len=10,v=1,x=0,z=0,at=0,pan=null,room=true,sp=1}={}){
     let b=samples[i];if(!b||o>=b.duration||!hasCrowd()&&crowdClips.has(i))return false;
@@ -21,12 +21,26 @@ function fieldAudio(ctx){
   }
   // Local league has no spectator stands, in either venue.
   const crowdClips=new Set([1,3,5,6,9,10,14]),hasCrowd=()=>!!p.world||p.league>0;
-  function crowdVolume(){if(!hasCrowd())return p.inside?.14:.18;return duck?(arena()?.024:.09):p.inside&&p.people>20?(now()<hold?.23:.24+.28*attack):.85}
+  function crowdVolume(){return duck?(arena()?.024:.09):p.inside&&p.people>20?(now()<hold?.23:.24+.28*attack):.85}
+  function updateLoop(slot,id,gain,volume){
+    if(!live||id<0||!samples[id]){
+      if(slot.source){try{slot.source.stop()}catch{}slot.source=null;slot.id=-1}
+      return;
+    }
+    if(slot.id!==id){
+      if(slot.source)try{slot.source.stop()}catch{}
+      const source=ctx.createBufferSource();source.buffer=samples[id];source.loop=true;source.connect(gain);
+      source.onended=()=>source.disconnect();source.start();slot.source=source;slot.id=id;
+    }
+    ramp(gain.gain,volume,duck?.3:.45);
+  }
   function bed(){
-    let i=!hasCrowd()?(p.inside?17:16):p.inside&&p.people>20?5:1;
-    if(!live||!samples[i]){if(loop){try{loop.stop()}catch{}loop=null;loopId=-1}return}
-    if(loopId!==i){if(loop)try{loop.stop()}catch{}loop=ctx.createBufferSource();loop.buffer=samples[i];loop.loop=true;loop.connect(amb);let source=loop;source.onended=()=>source.disconnect();loop.start();loopId=i}
-    ramp(amb.gain,crowdVolume(),duck?.3:.45)
+    // Environment is selected only from the physical surface. Crowd is an independent layer.
+    const roomId=p.inside?(hasCrowd()?-1:17):21;
+    const roomGain=p.inside?.14:hasCrowd()?.36:.72;
+    updateLoop(envLoop,roomId,env,roomGain);
+    const crowdId=hasCrowd()?(p.inside&&p.people>20?5:1):-1;
+    updateLoop(crowdLoop,crowdId,amb,crowdVolume());
   }
   const arena=()=>p.inside&&p.people>20;
   const api={

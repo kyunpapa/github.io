@@ -1,6 +1,6 @@
 let soundOn=true,court=null,soundCtx=null,noteTimer=0
 try{soundOn=localStorage.getItem('jfc-sound')!=='off'}catch{}
-const soundPlace=()=>{const m=tie?moodOf(tie.c):casualMood();return {world:!!tie&&onWorld(tie.c),inside:!!tie&&onWorld(tie.c)||venue==='in'||(tie?gradeNow(tie.c):0)>1,league:Math.min(2,tie?gradeNow(tie.c):0),wet:m.wet||'',night:!!m.night,part:m.part,look:m.look,cold:tie?isCold(tie.c):/snow|blizzard/.test(m.look)||[10,11,0,1,2].includes(new Date().getMonth()),people:tie?crowdOf(tie.c):3}}
+const soundPlace=()=>{const m=tie?moodOf(tie.c):casualMood();return {world:!!tie&&onWorld(tie.c),inside:!!tie&&onWorld(tie.c)||venue==='in',league:Math.min(2,tie?gradeNow(tie.c):0),wet:m.wet||'',night:!!m.night,part:m.part,look:m.look,cold:tie?isCold(tie.c):/snow|blizzard/.test(m.look)||[10,11,0,1,2].includes(new Date().getMonth()),people:tie?crowdOf(tie.c):3}}
 // Phones only allow sound from a tap, so the first tap anywhere wakes it up.
 function wakeSound(){
   if(!soundOn)return
