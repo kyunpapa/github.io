@@ -9,7 +9,7 @@ function fieldAudio(ctx){
   for(let c=0;c<2;c++){let d=ir.getChannelData(c);for(let i=0;i<d.length;i++){let t=i/ctx.sampleRate;if(t>.037)d[i]=(Math.random()*2-1)*Math.exp(-3.25*t)}}
   send.buffer=ir;
   function load(i){return requests[i]??=fetch('field-audio/'+i+'.wav').then(r=>{if(!r.ok)throw Error('audio');return r.arrayBuffer()}).then(b=>ctx.decodeAudioData(b)).then(b=>samples[i]=b).catch(()=>null)}
-  const preload=async()=>{for(const group of [[0,2,4,22,18,19,20,21,17],[1,3,5,6,7,13,14],[8,9,10,11,12]])await Promise.all(group.map(load))};
+  const preload=async()=>{for(const group of [[0,2,4,22,18,19,23,21,17],[1,3,5,6,7,13,14],[8,9,10,11,12]])await Promise.all(group.map(load))};
   let p={people:0,league:0},ear={x:0,z:24},crowdLoop={source:null,id:-1},envLoop={source:null,id:-1},live=false,duck=false,attack=0,hold=0,lastShoe=0,passIndex=0;
   function ramp(param,v,tc=.12){param.cancelScheduledValues(now());param.setTargetAtTime(v,now(),tc)}
   function play(i,{o=0,len=10,v=1,x=0,z=0,at=0,pan=null,room=true,sp=1}={}){
@@ -17,7 +17,7 @@ function fieldAudio(ctx){
     let s=ctx.createBufferSource(),g=ctx.createGain(),st=ctx.createStereoPanner?.(),t=now()+.005+at,dt=Math.min(len,b.duration-o)/sp;
     s.buffer=b;s.playbackRate.value=sp;g.gain.setValueAtTime(v,t);g.gain.setValueAtTime(v,t+Math.max(0,dt-.035));g.gain.linearRampToValueAtTime(0,t+dt);
     s.connect(g);if(st){st.pan.value=pan??Math.max(-.8,Math.min(.8,(x-ear.x)/22));g.connect(st);st.connect(bus);if(room&&p.inside)st.connect(send)}else{g.connect(bus);if(room&&p.inside)g.connect(send)}
-    s.spectator=crowdClips.has(i);s.teamReaction=i===20;sources.add(s);s.onended=()=>{sources.delete(s);s.disconnect();g.disconnect();st?.disconnect()};s.start(t,o,Math.min(len,b.duration-o));return true;
+    s.spectator=crowdClips.has(i);s.teamReaction=i===23;sources.add(s);s.onended=()=>{sources.delete(s);s.disconnect();g.disconnect();st?.disconnect()};s.start(t,o,Math.min(len,b.duration-o));return true;
   }
   // Local league has no spectator stands, in either venue.
   const crowdClips=new Set([1,3,5,6,9,10,14]),hasCrowd=()=>!!p.world||p.league>0;
@@ -53,7 +53,7 @@ function fieldAudio(ctx){
     post(x=0,z=0){play(22,{len:1.57,v:.87,x,z,sp:.985+Math.random()*.03})},
     net(x=0,z=0){play(2,{o:.07,len:.27,v:.41,x,z});play(19,{len:1.4,v:.73,x,z,at:.10})},
     delivery(kind,x=0,z=0){play(18,{len:1.05,v:kind==='roll'?.53:.83,x,z,sp:kind==='roll'?.91:1})},
-    teamCheer(x=0,z=0,joy=1){play(20,{len:1.15,v:.76*joy,x,z})},
+    teamCheer(x=0,z=0,joy=1){play(23,{len:2.43,v:1.0*joy,x,z})},
     stopTeamCheer(){for(const s of sources)if(s.teamReaction)try{s.stop()}catch{}},
     glove(x=0,held=true){play(13,{o:.09,len:1.1,v:.69,x})},
     cheer(people,joy=1){let i=arena()?6:people<=20?3:9;play(i,{o:i===3?.36:i===9?.2:0,len:i===3?4:5.5,v:(i===3?.46:i===9?.65:.88)*joy,at:.18,pan:i===3?-.26:0,room:false});hold=now()+4;bed()},
