@@ -3,7 +3,7 @@
 const CUP='코리아 풋살컵',CUP_ROUNDS=['예선','16강','8강','4강','결승'],CUP_AT=[.1,.3,.5,.7,.9],CUP_PRIZE=[5,10,20,40,100]
 // The rounds are named by what is left in the hat, so 16강 is also where the higher leagues come in.
 const cupRound=(c,s)=>Math.max(1,Math.round(c.days.length*CUP_AT[s]))
-const leagueOf=(c,id)=>id===US?c.league:CLUBS.findIndex(l=>l.some(x=>x.id===id))
+const leagueOf=(c,id)=>domesticReady(c).findIndex(l=>l.includes(id))
 /* ---------- which day is it? ---------- */
 /* The world championship borrows the machinery of a cup night: c.cupDay={stage,id,home,grade:3,world:true}. These few questions are asked all over the place,
    so they are answered here; everything else about it is in world.js. nowRound() on such a day is WORLD_AT plus the stage. */

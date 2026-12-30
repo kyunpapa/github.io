@@ -42,27 +42,112 @@ function fixtures(ids,legs,r=Math.random){
   const out=[];for(let l=0;l<legs;l++)half.forEach(day=>out.push(day.map(([a,b])=>l%2?[b,a]:[a,b])))
   return out
 }
-function table(c,upto=c.results.length){
-  const rows=Object.fromEntries([US,...c.roster].map(id=>[id,{id,n:0,w:0,d:0,l:0,gf:0,ga:0,pts:0}]))
-  c.results.slice(0,upto).flat().forEach(([h,a,x,y])=>{
+function tableOf(ids,results){
+  const rows=Object.fromEntries(ids.map(id=>[id,{id,n:0,w:0,d:0,l:0,gf:0,ga:0,pts:0}]))
+  results.flat().forEach(([h,a,x,y])=>{
     for(const [id,f,g] of [[h,x,y],[a,y,x]]){const r=rows[id];r.n++;r.gf+=f;r.ga+=g;if(f>g){r.w++;r.pts+=3}else if(f===g){r.d++;r.pts++}else r.l++}
   })
   return Object.values(rows).sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf||clubName(a.id).localeCompare(clubName(b.id)))
 }
+function table(c,upto=c.results.length){return tableOf([US,...c.roster],c.results.slice(0,upto))}
 const placeOf=(c,upto)=>1+table(c,upto).findIndex(r=>r.id===US)
 const poisson=(m,r=Math.random)=>{let k=0,p=r();const e=Math.exp(-m);while(p>e&&k<9){k++;p*=r()}return k}
 const levelOf=id=>clubOf(id).level
 // How much stronger than us a club is reckoned to be. Beating one of those is worth more, and losing to one is no disgrace.
 const gapOf=(c,id)=>levelOf(id)-(12.6+c.league)
-function otherScore(h,a,r=Math.random,lift=0){const d=levelOf(h)-levelOf(a)+.25+lift;const m=.14*(typeof halfMinutes==='number'?halfMinutes:15);return [poisson(m*Math.exp(.2*d),r),poisson(m*Math.exp(-.2*d),r)]}
+function otherScore(h,a,r=Math.random,lift=0,minutes=typeof halfMinutes==='number'?halfMinutes:15){const d=levelOf(h)-levelOf(a)+.25+lift;const m=.14*minutes;return [poisson(m*Math.exp(.2*d),r),poisson(m*Math.exp(-.2*d),r)]}
 const ourTie=c=>c.po?[US,c.po.id]:c.cupDay?c.cupDay.home?[US,c.cupDay.id]:[c.cupDay.id,US]:c.days[c.round].find(m=>m.includes(US))
 const rivalOf=c=>ourTie(c).find(id=>id!==US)
+
+/* ---------- a living domestic pyramid ---------- */
+// Club definitions are immutable; each save keeps its own league membership, including our team.
+// Old saves only knew their own roster. Keep their existing fixtures and fill the other tiers with every unused club.
+const domesticCatalog=()=>CLUBS.flat().map(x=>x.id)
+function validDivisions(d){
+  if(!Array.isArray(d)||d.length!==TIERS.length||!d.every((v,i)=>Array.isArray(v)&&v.length===TIERS[i].size))return false
+  const all=d.flat(),known=new Set([US,...domesticCatalog()])
+  return all.length===known.size&&new Set(all).size===known.size&&all.every(id=>known.has(id))
+}
+function initialDivisions(league,roster){
+  const all=domesticCatalog(),size=TIERS[league].size,own=Array.isArray(roster)&&roster.length===size-1&&new Set(roster).size===size-1&&roster.every(id=>all.includes(id))?[...roster]:CLUBS[league].slice(0,size-1).map(x=>x.id)
+  const used=new Set([US,...own])
+  const d=CLUBS.map((l,i)=>i===league?[US,...own]:l.map(x=>x.id).filter(id=>!used.has(id)).slice(0,TIERS[i].size))
+  const rest=all.filter(id=>!d.flat().includes(id))
+  // For an already-promoted first-division legacy save, fill the vacant local slot via the middle tier.
+  if(league===2&&rest.length===1&&d[0].length===TIERS[0].size-1&&d[1].length===TIERS[1].size&&CLUBS[2].some(x=>x.id===rest[0])){
+    const down=d[1].pop();d[1].push(rest.shift());rest.push(down)
+  }
+  for(let i=0;i<d.length;i++)while(d[i].length<TIERS[i].size)d[i].push(rest.shift())
+  return d
+}
+function domesticReady(c){
+  const matches=validDivisions(c.divisions)&&c.divisions[c.league].includes(US)&&(!Array.isArray(c.roster)||c.roster.length===TIERS[c.league].size-1&&c.roster.every(id=>c.divisions[c.league].includes(id)))
+  if(!matches)c.divisions=initialDivisions(c.league,c.roster)
+  return c.divisions
+}
+const domesticIds=(c,i)=>c?domesticReady(c)[i]:initialDivisions(0)[i]
+const domesticClubs=(c,i)=>domesticIds(c,i).filter(id=>id!==US).map(clubOf)
+// Other divisions play in parallel at the same fraction of the season. Their scores are reproducible on reload,
+// independent of the user's match length, fast-result mode, cup games and random UI events.
+function aiDivision(c,i,full=false,variant=0){
+  const t=TIERS[i],r=seeded(c.id+'-pyramid-'+c.season+'-'+i+'-'+variant),ids=domesticIds(c,i),days=fixtures(ids,t.legs,r)
+  const n=full?days.length:Math.floor(days.length*Math.min(1,(c.results?.length||0)/(c.days?.length||1)))
+  return tableOf(ids,days.slice(0,n).map(day=>day.map(([h,a])=>[h,a,...otherScore(h,a,r,0,15)])))
+}
+function divisionTable(c,i,full=false){
+  if(i===c.league)return table(c)
+  if(c.domesticOutcome?.season===c.season&&Array.isArray(c.domesticOutcome.tables?.[i]))return c.domesticOutcome.tables[i]
+  // A legacy save may already have a promotion playoff scheduled against a fixed rival.
+  // Preserve that actual fixture and seed a supporting AI table with that opponent second-last.
+  const p=c.po||c.verdict?.po
+  if(p&&!p.direction&&i===c.league+1&&domesticIds(c,i).includes(p.id)&&(full||c.results.length===c.days.length)){
+    let rows
+    for(let v=0;v<512;v++){rows=aiDivision(c,i,true,v);if(rows.at(-2).id===p.id)return rows}
+    // Legacy AI results were never saved. If necessary assign the last simulated rank to the scheduled club.
+    const other=rows.at(-2).id;return rows.map(x=>({...x,id:x.id===other?p.id:x.id===p.id?other:x.id}))
+  }
+  return aiDivision(c,i,full)
+}
+function domesticTables(c){return TIERS.map((_,i)=>divisionTable(c,i,true))}
+function playoffFor(c){
+  const at=placeOf(c),i=c.league
+  if(i<2&&at===2)return {id:divisionTable(c,i+1,true).at(-2).id,direction:'up'}
+  if(i>0&&at===TIERS[i].size-1)return {id:divisionTable(c,i-1,true)[1].id,direction:'down'}
+  return null
+}
+function playoffResult(c,low,high,boundary){
+  if(low===US||high===US){
+    const p=c.po||c.verdict?.po
+    // Legacy finished saves did not contest defensive playoffs. Honor already-recorded verdicts.
+    const lowWins=low===US?c.verdict?.kind==='up':c.verdict?.kind==='down'
+    return {low,high,winner:lowWins?low:high,played:!!p,score:p&&c.last?.po?low===US?c.last.score:[...c.last.score].reverse():null,pens:p&&c.last?.po&&c.last.pens?low===US?c.last.pens:[...c.last.pens].reverse():null}
+  }
+  const r=seeded(c.id+'-playoff-'+c.season+'-'+boundary),score=otherScore(low,high,r,0,15),pens=score[0]===score[1]?shootOut(r):null
+  return {low,high,winner:(pens||score)[0]>(pens||score)[1]?low:high,played:true,score,pens}
+}
+function recordDomestic(c){
+  if(c.domesticOutcome?.season===c.season&&validDivisions(c.domesticOutcome.next)&&Array.isArray(c.domesticOutcome.moves)&&Array.isArray(c.domesticOutcome.playoffs)&&c.domesticOutcome.tables?.length===3)return c.domesticOutcome
+  const now=domesticReady(c),tables=domesticTables(c),next=now.map(l=>[...l]),moves=[],playoffs=[]
+  const trade=(low,high,i,how)=>{const a=next[i].indexOf(low),b=next[i+1].indexOf(high);if(a<0||b<0)return;next[i][a]=high;next[i+1][b]=low;moves.push({id:low,from:i,to:i+1,how},{id:high,from:i+1,to:i,how})}
+  for(let i=0;i<2;i++){
+    const lower=tables[i],upper=tables[i+1]
+    const champion=lower[0].id,bottom=upper.at(-1).id,second=lower[1].id,penultimate=upper.at(-2).id
+    trade(champion,bottom,i,'direct')
+    const po=playoffResult(c,second,penultimate,i);playoffs.push({...po,boundary:i})
+    if(po.winner===second)trade(second,penultimate,i,'playoff')
+  }
+  const target=c.league+(c.verdict?.kind==='up'?1:c.verdict?.kind==='down'?-1:0),actual=next.findIndex(l=>l.includes(US))
+  // Imported completed careers can predate the pyramid. Never change their recorded promotion or relegation.
+  if(actual!==target&&target>=0&&target<3){const swap=next[target].find(id=>now[target].includes(id)&&id!==US)||next[target].find(id=>id!==US);next[actual][next[actual].indexOf(US)]=swap;next[target][next[target].indexOf(swap)]=US;moves.length=0;for(let i=0;i<3;i++)for(const id of now[i]){const to=next.findIndex(l=>l.includes(id));if(to!==i)moves.push({id,from:i,to,how:'direct'})}}
+  return c.domesticOutcome={season:c.season,tables,next,moves,playoffs}
+}
 
 /* ---------- a new career, a new season ---------- */
 // Older saves gain whatever the career has learnt to keep since. sharp: match sharpness, know: how well the squad knows each tactic.
 function ready(c){
   const d={fit:{},grow:{},titles:[],plan:{shape:0,style:0,pattern:'auto',defence:'man'},sharp:{},spirit:{},hurt:{},focus:{},stats:{},know:[55,30,30,30],news:[],talked:{},promise:{},load:1,away:{},path:{},ban:{},cautions:{}}
   for(const k in d)if(c[k]===undefined)c[k]=d[k]
+  domesticReady(c)
   if(!c.sky)c.sky=c.days?[c.season,(c.round||0)+1]:[1,0]
   c.plan.defence??='man';c.plan.orders??={};c.plan.men??={};c.plan.posts??={};c.v=3
   // A season was once half a year with a name of its own.
@@ -83,8 +168,8 @@ function ready(c){
   return c
 }
 function openSeason(c,r=Math.random){
-  ready(c);const t=TIERS[c.league]
-  c.roster=CLUBS[c.league].slice(0,t.size-1).map(x=>x.id)
+  if(!validDivisions(c.divisions)||!c.divisions[c.league].includes(US))c.divisions=initialDivisions(c.league)
+  const t=TIERS[c.league];c.roster=c.divisions[c.league].filter(id=>id!==US);ready(c)
   c.days=fixtures([US,...c.roster],t.legs,r);c.results=[];c.round=0;c.po=null;c.last=null;c.verdict=null;c.goals={};c.fit={};c.hurt={};c.ban={};c.cautions={};c.term=null;c.fed=0;c.stats={};c.sharp={};freshSeason(c);halfYear(c);markYear(c);openCup(c,r);if(typeof openPre==='function')openPre(c,r)
   openDay(c,r);if(typeof outlookNote==='function'&&typeof careerPlayer==='function')outlookNote(c);return c
 }
@@ -338,22 +423,20 @@ function closeTie(c,{score,goals,squad,mom,style=c.plan.style,shape=c.plan.shape
 function moveOn(c,r=Math.random){
   if(onWorld(c))return worldOn(c,r)
   if(typeof partySettle==='function')partySettle(c,r)
-  if(c.po)return endSeason(c,c.po.won?'up':'stay')
+  if(c.po)return endSeason(c,c.po.direction==='down'?(c.po.won?'stay':'down'):(c.po.won?'up':'stay'))
   if(c.cupDay?.pre)return preOn(c,r)
   if(c.cupDay)c.cupDay=null;else c.round++
   if(c.round<c.days.length){if(c.paid!==2&&dateOf(c).getMonth()>5)halfYear(c);cupNight(c,r);return openDay(c,r)}
   const at=placeOf(c),size=TIERS[c.league].size
   if(at===1)return endSeason(c,c.league===2?'champion':'up')
-  if(at===2&&c.league<2){
-    // One match for the last place upstairs, against the club that nearly went down.
-    const up=CLUBS[c.league+1];c.po={id:up[TIERS[c.league+1].size-2].id};openDay(c,r);return
-  }
+  const po=playoffFor(c);if(po){c.po=po;openDay(c,r);return}
   endSeason(c,at===size&&c.league>0?'down':'stay')
 }
 function endSeason(c,verdict){
   const top=Object.entries(c.goals).sort((a,b)=>b[1]-a[1])[0]
-  c.verdict={kind:verdict,league:c.league,place:placeOf(c),row:table(c).find(r=>r.id===US),po:c.po?{id:c.po.id,won:c.po.won}:null,top:top?{name:top[0],n:top[1]}:null}
+  c.verdict={kind:verdict,league:c.league,place:placeOf(c),row:table(c).find(r=>r.id===US),po:c.po?{id:c.po.id,won:c.po.won,direction:c.po.direction||'up'}:null,top:top?{name:top[0],n:top[1]}:null}
   c.phase='end'
+  recordDomestic(c)
   if(c.verdict.place===1)c.titles.push({league:c.league,season:c.season})
   closeYear(c)
   if(typeof leapAt==='function')leapAt(c,verdict)
@@ -362,8 +445,11 @@ function endSeason(c,verdict){
   stepped(c,'end')
 }
 function nextSeason(c,r=Math.random){
-  const k=c.verdict.kind;if(k==='up')c.league++;if(k==='down')c.league--
-  c.season++;openSeason(c,r)
+  const outcome=recordDomestic(c);c.lastMovement={season:outcome.season,moves:outcome.moves,playoffs:outcome.playoffs}
+  c.divisions=outcome.next.map(l=>[...l]);c.league=c.divisions.findIndex(l=>l.includes(US))
+  c.season++;c.domesticOutcome=null;openSeason(c,r)
+  const arrivals=c.lastMovement.moves.filter(m=>m.to===c.league&&m.id!==US)
+  if(arrivals.length)tell(c,LEAGUES[c.league]+' 새 시즌 참가팀: '+arrivals.map(m=>clubName(m.id)+' ('+(m.to>m.from?'승격':'강등')+')').join(', ')+'.')
 }
 // The strongest five for a shape, given today's condition and legs.
 // A man who was paid to come does not watch from the bench: he starts, in his own position if there is one.

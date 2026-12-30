@@ -51,11 +51,11 @@ function resultPage(box,c){
   const l=c.last,[h,a]=sidesOf(c),s=l.home?l.score:[l.score[1],l.score[0]],p=l.pens&&(l.home?l.pens:[l.pens[1],l.pens[0]]),won=l.pens?l.pens[0]>l.pens[1]:l.score[0]>l.score[1],draw=!l.pens&&l.score[0]===l.score[1]
   const abroad=!!l.cup?.world,lastDay=!c.po&&!c.cupDay&&c.round+1===c.days.length,prize=trophyOf(c),q=c.cup,cupNext=!c.po&&!c.cupDay&&!lastDay&&q&&q.at<5&&c.round+1>=cupRound(c,q.at)&&q.draw.some(m=>m.includes(US)),here=c.id+'-'+c.season+'-'+c.round+'-'+(l.cup?.stage??'')+(l.pre||'')
   if(openFor!==here){openFor=here;opened.clear()}
-  box.innerHTML='<h1 class="large outcome '+(won?'good':draw?'':'bad')+'">'+(abroad?worldTitle(c):prize?(l.cup?'우승!':'리그 우승!'):l.po?(won?'승격 확정!':'승격 실패'):l.cup?(won?CUP_ROUNDS[l.cup.stage+1]+' 진출!':l.cup.stage===4?'준우승':'컵 탈락'):draw?'무승부':won?'승리!':'패배')+'</h1>'
+  box.innerHTML='<h1 class="large outcome '+(won?'good':draw?'':'bad')+'">'+(abroad?worldTitle(c):prize?(l.cup?'우승!':'리그 우승!'):l.po?(c.po?.direction==='down'?(won?'잔류 확정!':'강등 확정'):(won?'승격 확정!':'승격 실패')):l.cup?(won?CUP_ROUNDS[l.cup.stage+1]+' 진출!':l.cup.stage===4?'준우승':'컵 탈락'):draw?'무승부':won?'승리!':'패배')+'</h1>'
     +scoreCard(c,{h,a,s,p})
     +(prize?card('','<div class="podiumCard">'+trophyArt(prize)+'<div><b>'+trophyName(c,prize)+'</b><span>'+TROPHY_NOTE[prize]+'</span></div></div><button class="primary full" id="liftIt">트로피 들어 올리기</button>','prize'):'')
     +deskTodoCard(c,eveningTodo(c))+(l.pre?preNote(c):'')+rankCard(c)+(abroad?worldAfter(c):l.cup?'<section class="cardbox deskNews"><a href="#cup"><i class="ic2">'+icon('cup')+'</i><p><b>'+CUP+'</b><span>'+(!l.cup.won?'이번 시즌 도전은 여기까지입니다':l.cup.stage===4?'이번 시즌 우승팀입니다':'다음은 '+CUP_ROUNDS[l.cup.stage+1]+'입니다')+'</span></p>'+chevron+'</a></section>':'')+chatTaste(c)+reportFolds(c)
-    +'<div class="foot dock low"><button class="primary" id="onward">'+(abroad?worldNext(c):c.po||lastDay?'시즌 결과 보기':l.pre?l.pre<PRE.n?'다음 연습경기로':'리그 개막전으로':c.cupDay?'리그로 돌아가기':cupNext?CUP+' '+CUP_ROUNDS[q.at]+'으로':'다음 라운드로')+'</button></div>'
+    +'<div class="foot dock low"><button class="primary" id="onward">'+(abroad?worldNext(c):c.po?'시즌 결과 보기':lastDay?(playoffFor(c)?'승강 플레이오프로':'시즌 결과 보기'):l.pre?l.pre<PRE.n?'다음 연습경기로':'리그 개막전으로':c.cupDay?'리그로 돌아가기':cupNext?CUP+' '+CUP_ROUNDS[q.at]+'으로':'다음 라운드로')+'</button></div>'
   foeJust=false
   box.querySelectorAll('[data-fold]').forEach(d=>d.addEventListener('toggle',()=>opened[d.open?'add':'delete'](d.dataset.fold)))
   box.querySelectorAll('[data-supper]').forEach(b=>b.onclick=()=>{if(partyGo(c,b.dataset.supper)){saveCareer(c);swapTo('party')}})

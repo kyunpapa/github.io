@@ -1,6 +1,6 @@
 /* Leagues and clubs of the career. Local clubs are kitchen puns; FK clubs keep the real region with a made-up name. */
 const LEAGUES=['동네풋살','FK리그2','FK리그1']
-const RULES=[['1위 바로 승격','2위 승격 플레이오프'],['1위 바로 승격, 2위 승강 플레이오프','8위 동네풋살로 강등'],['1위 하면 1부 우승','6위 FK리그2로 강등']]
+const RULES=[['1위 자동 승격','2위 승격 플레이오프'],['1위 자동 승격','2위 승격 플레이오프','7위 잔류 플레이오프','8위 동네풋살로 강등'],['1위 우승','5위 잔류 플레이오프','6위 FK리그2로 강등']]
 /* short: name in the commentary. kit: shirt colour. play: 0 균형, 1 압박, 2 역습, 3 점유. level: average ability on the 1-20 scale.
    edge: what the squad is good or bad at. Clubs stand strongest first.
    할라피뇨 are the underdogs: a middling side among the locals, and every rung above is a class higher. */

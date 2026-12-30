@@ -157,7 +157,7 @@ function holidayPage(box){
 }
 function clubsPage(box){
   const c=career
-  box.innerHTML=inner('구단 찾기')+(c.world?.n?card(WFCC,'<ul class="clubs find">'+WORLD_CLUBS.map(x=>'<li><a href="#club-'+x.id+'">'+crest(x.id)+'<div><b>'+x.name+'</b><span>'+x.land+' '+x.town+', '+STYLES[x.play][0]+' 전술</span></div></a></li>').join('')+'</ul>'):'')+[2,1,0].map(i=>card(LEAGUES[i],'<ul class="clubs find">'+CLUBS[i].map(x=>'<li><a href="#club-'+x.id+'">'+crest(x.id)+'<div><b>'+x.name+'</b><span>'+STYLES[x.play][0]+' 전술'+(c.roster.includes(x.id)&&c.results.length?', 현재 '+(1+table(c).findIndex(r=>r.id===x.id))+'위':'')+', 매너 '+mannerOf(c,x.id).toFixed(1)+(isDerby(c,x.id)?', 앙숙':'')+'</span></div></a></li>').join('')+'</ul>')).join('')+tabbar('menu')
+  box.innerHTML=inner('구단 찾기')+(c.world?.n?card(WFCC,'<ul class="clubs find">'+WORLD_CLUBS.map(x=>'<li><a href="#club-'+x.id+'">'+crest(x.id)+'<div><b>'+x.name+'</b><span>'+x.land+' '+x.town+', '+STYLES[x.play][0]+' 전술</span></div></a></li>').join('')+'</ul>'):'')+[2,1,0].map(i=>card(LEAGUES[i],'<ul class="clubs find">'+domesticClubs(c,i).map(x=>'<li><a href="#club-'+x.id+'">'+crest(x.id)+'<div><b>'+x.name+'</b><span>'+STYLES[x.play][0]+' 전술'+(c.roster.includes(x.id)&&c.results.length?', 현재 '+(1+table(c).findIndex(r=>r.id===x.id))+'위':'')+', 매너 '+mannerOf(c,x.id).toFixed(1)+(isDerby(c,x.id)?', 앙숙':'')+'</span></div></a></li>').join('')+'</ul>')).join('')+tabbar('menu')
 }
 function clubPage(box,id){
   const c=career,club=clubOf(id);if(!club||isWorld(id)&&!c.world?.n){swapTo('clubs');return}

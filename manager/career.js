@@ -162,12 +162,12 @@ const meter=(v,t='')=>'<i class="meter '+t+'" style="--v:'+Math.round(v)+'%"></i
 const sign1=v=>(v>0?'+':v<0?'−':'')+Math.abs(v)
 const dayState=(c,n)=>c.hurt[n]?['부상','bad']:c.ban[n]?['출전 정지','bad']:c.phase==='result'||c.phase==='end'?['','']:tipsyNames(c).includes(n)?[c.day.tipsy.eased?'해장함':'숙취','warn']:c.day.come.includes(n)?onWorld(c)?['원정','good']:['참석','good']:onWorld(c)?['한국','']:['불참','']
 // near: only the places round our own.
-function standings(c,upto,near=false){
-  const t=table(c,upto),last=t.length,up=c.league<2,begun=t.some(r=>r.n),at=Math.max(0,Math.min(t.findIndex(r=>r.id===US)-1,last-3)),seen=i=>!near||i>=at&&i<at+3
+function standings(c,upto,near=false,tier=c.league){
+  const t=tier===c.league?table(c,upto):divisionTable(c,tier),last=t.length,up=tier<2,begun=t.some(r=>r.n),at=Math.max(0,Math.min(t.findIndex(r=>r.id===US)-1,last-3)),seen=i=>!near||i>=at&&i<at+3
   return '<table class="standing"><thead><tr><th>순위</th><th>팀</th><th>경기</th><th>득실</th><th>승점</th></tr></thead><tbody>'+t.map((r,i)=>{if(!seen(i))return ''
-    const d=r.gf-r.ga,zone=!begun?'':i===0?'up':i===1&&up?'po':i===last-1&&c.league?'down':''
+    const d=r.gf-r.ga,zone=!begun?'':i===0?'up':(i===1&&up||i===last-2&&tier>0)?'po':i===last-1&&tier>0?'down':''
     return '<tr class="'+(r.id===US?'us ':'')+zone+'"><td>'+(begun?i+1:'–')+'</td><td>'+crest(r.id)+'<span>'+clubName(r.id)+'</span></td><td>'+r.n+'</td><td>'+sign1(d)+'</td><td><b>'+r.pts+'</b></td></tr>'
-  }).join('')+'</tbody></table>'+(near?'':'<p class="zones">'+RULES[c.league].join(', ')+'</p>')
+  }).join('')+'</tbody></table>'+(near?'':'<p class="zones">'+RULES[tier].join(', ')+'</p>')
 }
 /* ---------- office ---------- */
 function officePage(box){
@@ -290,13 +290,21 @@ function trainingPage(box){
   if($('goTrain'))$('goTrain').onclick=()=>{train(c,plan1.id,load);plan1.load=null;saveCareer(c);location.hash='office'}
 }
 /* ---------- league ---------- */
+const leagueLinks=(c,own=c.league)=>'<ul class="works plain">'+[2,1,0].filter(i=>i!==own).map(i=>'<li><a class="more" href="#league-'+i+'">'+LEAGUES[i]+' 순위표</a><small>'+TIERS[i].size+'팀</small></li>').join('')+'</ul>'
+function movementCard(outcome,title){
+  if(!outcome?.moves?.length)return ''
+  const rows=outcome.moves.map(m=>'<li><b>'+clubName(m.id)+' · '+(m.to>m.from?'승격':'강등')+(m.how==='playoff'?' (PO)':'')+'</b><small class="'+(m.to>m.from?'good':'bad')+'">'+LEAGUES[m.from]+' → '+LEAGUES[m.to]+'</small></li>').join('')
+  const po=(outcome.playoffs||[]).filter(m=>m.played).map(m=>'<li><b>'+clubName(m.low)+' · '+clubName(m.high)+'</b><small>'+((m.score||[]).length?m.score.join(':')+(m.pens?' (PK '+m.pens.join(':')+')':'')+' · ':'')+clubName(m.winner)+' 승리</small></li>').join('')
+  return card(title,'<ul class="works plain">'+rows+'</ul>'+(po?'<h3>승강 플레이오프</h3><ul class="works plain">'+po+'</ul>':''))
+}
+
 function tablePage(box,at){
   if(worldNow(career)&&at!=='league')return worldPage(box)
   const c=career,line=(d,i)=>{const m=d.find(x=>x.includes(US)),o=m.find(x=>x!==US),r=c.results[i]?.find(x=>x[0]===US||x[1]===US),us=r&&(r[0]===US?[r[2],r[3]]:[r[3],r[2]]),w=us&&(us[0]>us[1]?['승','good']:us[0]<us[1]?['패','bad']:['무',''])
     return '<li'+(i===c.round&&!r?' class="cur"':'')+'><small>'+(i+1)+'R</small>'+crest(o)+'<b>'+clubName(o)+'</b><small>'+(m[0]===US?'홈':'원정')+'</small><strong class="'+(w?w[1]:'')+'">'+(r?w[0]+' '+us.join(':'):'')+'</strong></li>'}
   const top=Object.entries(c.stats).filter(([,s])=>s.g).sort((a,b)=>b[1].g-a[1].g).slice(0,5)
   box.innerHTML=pageTop('리그')+'<p class="under">'+LEAGUES[c.league]+' '+seasonName(c.season)+'</p>'+cupSwitch(c,'table')+card('순위표',standings(c),'','<a class="more" href="#league-'+c.league+'">구단 소개</a>')
-    +card('우리 일정','<ul class="days">'+c.days.map(line).join('')+'</ul>')+raceCard(c)+tabbar('table')
+    +card('다른 리그',leagueLinks(c))+movementCard(c.phase==='end'?recordDomestic(c):c.domesticOutcome?.season===c.season?c.domesticOutcome:c.lastMovement,c.phase==='end'||c.domesticOutcome?.season===c.season?'이번 시즌 승강 결과':'지난 시즌 승강 결과')+card('우리 일정','<ul class="days">'+c.days.map(line).join('')+'</ul>')+raceCard(c)+tabbar('table')
 }
 // The evening after: what the chat says, and where everyone goes.
 const ENDINGS={
@@ -314,9 +322,9 @@ function endPage(box,c){
   const cell=(a,b)=>'<div><dt>'+a+'</dt><dd>'+b+'</dd></div>'
   box.innerHTML=(c.world?.cur?.s===c.season&&c.world.cur.over?worldBack(c):'')+'<section class="ending '+v.kind+'">'+crest(US)+'<h1>'+title+'</h1><p>'+text.replace('{next}',LEAGUES[to]).replace('{now}',LEAGUES[c.league])+'</p></section>'+leapCard(c)
     +card('시즌 정리','<dl class="season">'+cell('최종 순위',v.place+'위')+cell('전적',r.w+'승 '+r.d+'무 '+r.l+'패')+cell('득점 : 실점',r.gf+' : '+r.ga)+(v.top?cell('팀 내 득점왕',v.top.name+' '+v.top.n+'골'):'')+(v.po?cell('플레이오프',v.po.won?'승리':'패배'):'')+(cupReach(c.cup)?cell(CUP,cupReach(c.cup)):'')+(v.goal?cell('운영진 목표',v.goal+(v.met?' 달성':' 실패')):'')+(v.prize?cell('상금',won(v.prize)):'')+(c.titles.length?cell('통산 리그 우승',c.titles.length+'회'):'')+'</dl>')+galaCard(c)+(galaOf(c)?'':prizeCard(c))
-    +card('최종 순위표',standings(c))+(galaOpen(c)?'<div class="foot dock low two">'+SEASONEND(c)+'</div>':worldOwed(c)?'<div class="foot dock low"><a class="primary" id="onward" href="#worldletter">시즌 마무리하기</a></div>':'<div class="foot dock low"><p class="dockNote">'+(c.term?.votes?'투표는 끝났습니다.':'다음 시즌에도 맡을지는 선수들이 투표로 정합니다.')+'</p><a class="primary" id="onward" href="#term">'+(c.term?.votes?'투표 결과 보기':'연임 투표 준비하기')+'</a></div>')
+    +card('최종 순위표',standings(c))+movementCard(recordDomestic(c),'이번 시즌 전체 리그 승강 결과')+(galaOpen(c)?'<div class="foot dock low two">'+SEASONEND(c)+'</div>':worldOwed(c)?'<div class="foot dock low"><a class="primary" id="onward" href="#worldletter">시즌 마무리하기</a></div>':'<div class="foot dock low"><p class="dockNote">'+(c.term?.votes?'투표는 끝났습니다.':'다음 시즌에도 맡을지는 선수들이 투표로 정합니다.')+'</p><a class="primary" id="onward" href="#term">'+(c.term?.votes?'투표 결과 보기':'연임 투표 준비하기')+'</a></div>')
 }
 function leaguePage(box,i){
-  const clubs=[...(i===(career?career.league:0)?[{id:US,name:'할라피뇨 FC',note:'우리 팀. 작아도 맵다'}]:[]),...CLUBS[i]]
-  box.innerHTML='<div class="topline">'+back('career','뒤로')+'</div><h1 class="large">'+LEAGUES[i]+'</h1><p class="under">'+RULES[i].join('. ')+'</p>'+card('','<ul class="clubs">'+clubs.map(c=>'<li>'+crest(c.id)+'<div><b>'+c.name+'</b><span>'+c.note+'</span></div></li>').join('')+'</ul>')
+  const c=career,clubs=domesticIds(c,i).map(id=>id===US?{id,name:'할라피뇨 FC',note:'우리 팀. 작아도 맵다'}:clubOf(id))
+  box.innerHTML='<div class="topline">'+back('career','뒤로')+'</div><h1 class="large">'+LEAGUES[i]+'</h1><p class="under">'+(c?seasonName(c.season)+' · ':'')+RULES[i].join('. ')+'</p>'+(c?card('순위표',standings(c,undefined,false,i)):'')+card('참가 구단','<ul class="clubs">'+clubs.map(x=>'<li>'+crest(x.id)+'<div><b>'+x.name+'</b><span>'+x.note+'</span></div></li>').join('')+'</ul>')+(c?card('다른 리그',leagueLinks(c,i))+tabbar('table'):'')
 }

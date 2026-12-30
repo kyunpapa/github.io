@@ -5,8 +5,8 @@ const PRE_HUSH=/승점|순위|리그|라운드|승격|강등|꼴찌|선두/
 const onPre=c=>!!c?.cupDay?.pre
 // First somebody we should beat, then somebody like us, last somebody from higher up.
 function preFoes(c,r=Math.random){
-  const own=[...CLUBS[c.league]].sort((a,b)=>a.level-b.level).filter(x=>x.id!==US),up=CLUBS[c.league+1],weak=c.league?CLUBS[c.league-1].at(-1):own[0]
-  const strong=up?[...up].sort((a,b)=>a.level-b.level)[(up.length>>1)+Math.floor(r()*2)]:own.at(-1),rest=own.filter(x=>x!==weak&&x!==strong&&x.level<=strong.level),like=rest[Math.max(0,Math.floor(rest.length/2)-(r()<.5?1:0))]
+  const own=domesticClubs(c,c.league).sort((a,b)=>a.level-b.level),up=c.league<2?domesticClubs(c,c.league+1):null,weak=c.league?domesticClubs(c,c.league-1).sort((a,b)=>a.level-b.level)[0]:own[0]
+  const strong=up?[...up].sort((a,b)=>a.level-b.level)[(up.length>>1)+Math.floor(r()*2)]:own.at(-1),candidates=own.filter(x=>x!==weak&&x!==strong),suitable=candidates.filter(x=>x.level<=strong.level),rest=suitable.length?suitable:candidates,like=rest[Math.max(0,Math.floor(rest.length/2)-(r()<.5?1:0))]
   const home=r()<.5;return [weak,like,strong].map((x,i)=>({id:x.id,home:i%2?!home:home}))
 }
 function preDay(c,n){const f=c.pre.foes[n];return {pre:true,n,stage:n-PRE.n,id:f.id,home:f.home,grade:c.league}}
