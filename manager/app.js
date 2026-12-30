@@ -132,7 +132,7 @@ function snapshot(){
   const all=sim.all.map(({x,z,vx,vz,ax,az,kick,dive,name,back,lean,sweep,move,heading,foot,prep,power,leap,info,out,hands,thrown,d,slideT,fallT,gone})=>({d,slideT,fallT,gone,card:info.card,leap,out,hands,thrown,x,z,vx,vz,ax,az,kick,dive,name,back,lean,sweep,move,heading,foot,prep,power,no:info.no,cond:info.cond}))
   return {all,ball:{...sim.ball},result:sim.result,elapsed:sim.elapsed,attack:sim.attack,flight:sim.flight?{kind:sim.flight.kind,wind:!!sim.flight.wind}:null,owner:all[sim.all.indexOf(sim.owner)],play:null}
 }
-const place=()=>({all:sim.all.map(p=>({x:p.x,z:p.z})),ball:{...sim.ball}})
+const place=()=>({all:sim.all.map(p=>({x:p.x,z:p.z,heading:p.heading,vx:p.vx,vz:p.vz,name:p.name})),ball:{...sim.ball}})
 // In a career every club has its own goalkeeper. Elsewhere the two are alike.
 const tieHands=()=>tie?handsOf(tie.c,tie.club.id):undefined
 const newSim=()=>vs?vsSim():matchEngine(teams,slots,styleOf,comment,Math.random,patternOf,fatigue(),pickStyle,SHORT,defenceOf,s=>powers[s],ordersOn,()=>slick,undefined,tieHands())
@@ -358,7 +358,7 @@ function scoreboard(){
   const [a,b]=sim.stats,done=k===TOTAL,share=k?a.pos/(a.pos+b.pos||1):.5
   drawScore(a.goals,b.goals);if(half||done||replay!==null||!k)closeGoal(true)
   $('time').textContent=done?'경기 종료':so?soFace():half?clock2.part===1?'연장전 준비':clock2.part?'연장 하프타임':'하프타임':!k?'경기 전':clock2.face(k);for(const el of [$('time'),$('hudTime')])el.classList.toggle('over',!!k&&!done&&!half&&clock2.min>=0)
-  $('hudTime').innerHTML=(vs&&vsHud()||$('time').textContent).replace(' 남음','<i> 남음</i>')+(k&&k<TOTAL?[0,1].map(s=>sim.short(s)?' <em class="t'+s+'">'+(6-sim.short(s))+'명</em>':'').join(''):'');fitHud()
+  const hudHTML=(vs&&vsHud()||$('time').textContent).replace(' 남음','<i> 남음</i>')+(k&&k<TOTAL?[0,1].map(s=>sim.short(s)?' <em class="t'+s+'">'+(6-sim.short(s))+'명</em>':'').join(''):'');if($('hudTime')._html!==hudHTML){$('hudTime').innerHTML=hudHTML;$('hudTime')._html=hudHTML}fitHud()
   refLine();{const w=sim.whistle;if(w&&w.foul!=='fk'&&w.told===1&&w.card&&sim.elapsed-w.at>2.1)announce(w,true)}
   renderNext()
   $('shareBar').style.width=share*100+'%'
@@ -370,9 +370,17 @@ function scoreboard(){
   $('skip').hidden=so?!!so.now||!running:show?.kind==='half'?show.over:!(sim.party||sim.hurry||sim.subbing||sim.whistle&&!sim.whistle.ready)||!running
   $('scorers').hidden=!goals.length
   $('scorers').querySelectorAll('ul').forEach((ul,s)=>ul.innerHTML=goals.filter(g=>g.side===s).map(g=>'<li>'+g.name+' <small>'+g.at+'</small></li>').join(''))
-  if(!k){$('stats').innerHTML='<p class="empty">킥오프하면 두 팀의 기록을 비교해서 보여줍니다.</p>';return}
+  if(!running||done||(!document.documentElement.classList.contains('full')&&(!phone.matches||$('match').dataset.tab==='stats')))drawMatchStats()
+}
+function drawMatchStats(){
+  if(!sim)return
+  const [a,b]=sim.stats,share=k?a.pos/(a.pos+b.pos||1):.5
+  if(!k){$('stats')._lastRows=null;$('stats').innerHTML='<p class="empty">킥오프하면 두 팀의 기록을 비교해서 보여줍니다.</p>';return}
   const rows=[['점유율',share,1-share,pct],['슈팅',a.shots,b.shots],['기대 득점',a.xg,b.xg,v=>v.toFixed(1)],['1대1 찬스',a.oneOnOnes,b.oneOnOnes],['패스 성공률',a.hits/(a.passes||1),b.hits/(b.passes||1),pct],['공 탈취',a.steals,b.steals],['슬라이딩 태클',a.tackles,b.tackles],['반칙',a.fouls,b.fouls],['경고',a.yellows,b.yellows],...(a.reds+b.reds?[['퇴장',a.reds,b.reds]]:[]),['슈팅 차단',a.blocks||0,b.blocks||0],['선방',a.saves,b.saves],['캐칭',a.catches,b.catches],['쳐내기',a.parries,b.parries],['돌파',a.beaten,b.beaten],['원투패스 성공',a.oneTwos,b.oneTwos],['발바닥 교차 성공',a.swaps,b.swaps],['피보 볼 수신',a.pivotReceptions,b.pivotReceptions],['피보 리턴 성공',a.pivotLinks,b.pivotLinks],['파라 연결',a.paraReceptions,b.paraReceptions],['컷백 연결',a.cutLinks,b.cutLinks],['파포스트 패스',a.posts,b.posts],['파포스트 마무리',a.taps,b.taps]]
-  $('stats').innerHTML=rows.map(([name,x,y,f=v=>v])=>{const m=Math.max(x,y)||1;return '<div class="versus" data-kind="'+statKind(name)+'"><b>'+f(k?x:0)+'</b><span>'+name+'</span><b>'+f(k?y:0)+'</b><div><i style="--w:'+(k?x/m*100:0)+'%"></i><i style="--w:'+(k?y/m*100:0)+'%"></i></div></div>'}).join('')
+  const html=rows.map(([name,x,y,f=v=>v])=>{const m=Math.max(x,y)||1;return '<div class="versus" data-kind="'+statKind(name)+'"><b>'+f(k?x:0)+'</b><span>'+name+'</span><b>'+f(k?y:0)+'</b><div><i style="--w:'+(k?x/m*100:0)+'%"></i><i style="--w:'+(k?y/m*100:0)+'%"></i></div></div>'}).join('')
+  const el=$('stats')
+  if(el._lastRows!==html){el.innerHTML=html;el._lastRows=html}
+
 }
 
 // Who changes next. With nobody waiting, point at the most tired player of the team on the desk.
@@ -418,7 +426,9 @@ function renderAdvice(){
 }
 /* ---------- phone layout: tabs, thumb buttons, shout sheet ---------- */
 const phone=matchMedia('(max-width:679px)')
+phone.addEventListener('change',drawMatchStats)
 function setTab(name,focus){
+  if(name==='stats')drawMatchStats()
   $('match').dataset.tab=name;$('tabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===name))
   if(picked!==null&&name!=='subs'){picked=null;render()}
   $('tabs').style.setProperty('--i',['game','plan','subs','stats'].indexOf(name))
@@ -957,6 +967,7 @@ function nativeSideways(){
 // `turned` lays the match on its side while the phone stays upright, for phones with rotation locked and browsers that cannot rotate.
 let turned=false,tabBefore=''
 function setFull(on){
+  if(!on)drawMatchStats()
   const native=nativeSideways();on=on&&(native||turned)&&view==='match';if(!on||native)turned=false
   const root=document.documentElement;root.classList.toggle('full',on);root.classList.toggle('turned',turned);root.classList.toggle('lying',turned||native);if(!on){closeYell();closeQuick()}pocket();openMore(false);hudKey='';fitHud()
   // Full screen is the match itself, whichever tab was open when the phone was turned. Turned back, that tab is there again.

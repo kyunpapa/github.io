@@ -47,6 +47,11 @@ function touchTarget(p,owned,x,y,z,r,speed){
  const w=.84*pulse*clamp((.70-z)/.22,0,1)*clamp(speed/1.25,0,1)
  return w<.01?null:{x:clamp(x+.025*p.foot,-.23,.23),y:clamp(y-.045,.095,.17),z:clamp(z-r-.17,.025,.32),open:.09,w}
 }
+// Match position interpolation, including turns across the ±pi boundary.
+function displayHeading(previous,current,alpha){
+ const delta=current-previous
+ return previous+Math.atan2(Math.sin(delta),Math.cos(delta))*alpha
+}
 function arena(field){
  const enhanced=new URLSearchParams(location.search).get('motion')!=='0'
  const detail=enhanced&&new URLSearchParams(location.search).get('motion')!=='1'
@@ -75,7 +80,7 @@ function arena(field){
  // Six more bodies, three a side, wait off the pitch for substitutions.
  for(let j=0;j<18;j++){
  const extra=j>=12,side=extra?+(j>=15):+(j>=6),i=extra?j%3:j%6-1,f=figure(scene)
- const label=document.createElement('span');field.append(label);label.className='tag t'+side
+ const label=document.createElement('span');field.append(label);label.style.left=label.style.top='0px';label.className='tag t'+side
  if(enhanced){
    f.contact=new T.Mesh(groundGeo,new T.MeshBasicMaterial({map:groundMap,transparent:true,depthWrite:false}))
    f.contact.rotation.x=-Math.PI/2;f.contact.position.y=.009;f.root.add(f.contact)
@@ -196,7 +201,7 @@ function arena(field){
  v.set(bx,by,bz)
  for(let j=0;j<18;j++){
  const player=players[j],{root,body,torso,head,limbs,side,i,label}=player,change=j<12?live.subs?.find(v=>v.p===live.all[j]):live.subs?.find(v=>v.s===side&&v.n===i),p=j<12?live.all[j]:change?.ghost
- player.idle=!p||!!p.gone;if(player.idle){root.visible=false;label.hidden=true;player.fly=null;player.lastHeading=undefined;player.exitWeight=0;continue}label.hidden=false;if(p.off){player.fly=null;player.lie=0}
+ player.idle=!p||!!p.gone;if(player.idle){root.visible=false;label.hidden=true;player.fly=null;player.lastHeading=undefined;player.exitWeight=0;continue}if(p.off){player.fly=null;player.lie=0}
  label.classList.toggle('on',carrier===p);const number=i<0?1:p.no??p.info?.no??''
  const worn=p.name+'/'+number+'/'+kits[side].shirt+kits[side].word+(kits[side].back||'')+(p.info?.tipsy??p.tipsy??0);if(player.worn!==worn){player.worn=worn;player.dress({kit:kits[side],gk:i<0,number,name:i<0?'골키퍼':p.name,flush:!!(p.info?.tipsy??p.tipsy)})}
  const cond=i<0?undefined:p.cond??p.info?.cond,shown=cond===undefined||cond===2?'':String(cond);if(label.dataset.cond!==shown)label.dataset.cond=shown
@@ -204,9 +209,13 @@ function arena(field){
  const heard=!live.show&&p.info?.react&&heardNow(p.info),text=heard?'"'+heard+'"':i<0&&p.hands&&!live.show?'GK · 확보':i<0&&p.out&&!live.show?'GK · 파워플레이':p.move?p.name+' · '+p.move:p.name;player.plain=p.name;if(label.textContent!==text)label.textContent=text
  const spot=at(p,j),step=Math.hypot(spot.x-player.px,spot.z-player.pz);player.px=spot.x;player.pz=spot.z
  root.position.set(spot.x,0,spot.z)
- const speed=Math.hypot(p.vx,p.vz),run=Math.min(1,speed/5.4),sin=Math.sin(p.heading),cos=Math.cos(p.heading)
+ const prior=before?.all[j]
+ const blend=prior&&prior.name===p.name&&Number.isFinite(prior.heading)&&Number.isFinite(prior.vx)&&Number.isFinite(prior.vz)&&Math.hypot(p.x-prior.x,p.z-prior.z)<1&&!live.show
+ const heading=blend?displayHeading(prior.heading,p.heading,alpha):p.heading
+ const vx=blend?mix(prior.vx,p.vx,alpha):p.vx,vz=blend?mix(prior.vz,p.vz,alpha):p.vz
+ const speed=Math.hypot(vx,vz),run=Math.min(1,speed/5.4),sin=Math.sin(heading),cos=Math.cos(heading)
  // Split the velocity and acceleration into the body's own directions.
- const ahead=(p.vx*sin+p.vz*cos)/(speed||1),aside=(p.vx*cos-p.vz*sin)/(speed||1)
+ const ahead=(vx*sin+vz*cos)/(speed||1),aside=(vx*cos-vz*sin)/(speed||1)
  const settle=1-Math.exp(-9*dt),push=(p.ax||0)*sin+(p.az||0)*cos,bank=(p.ax||0)*cos-(p.az||0)*sin
  player.leanX+=(T.MathUtils.clamp(push*.036,-.22,.24)-player.leanX)*settle
  player.leanZ+=(T.MathUtils.clamp(-bank*.05,-.3,.3)-player.leanZ)*settle
@@ -217,7 +226,7 @@ function arena(field){
  const followThrough=!throwing&&p.kick>0?1-p.kick/.28:0
  const plant=p.prep?Math.min(1,p.prep*3):!throwing&&p.kick>0?Math.min(1,p.kick/.13):0
  const kick=plant*p.power
- root.rotation.y=p.heading
+ root.rotation.y=heading
  const guarding=i>=0&&live.attack!==undefined&&live.attack!==side&&speed<3.4&&Math.hypot(p.x-live.ball.x,p.z-live.ball.z)<5
  // Mirror the keeper's short set steps. Fade out as a dive or throw begins.
  const setTarget=modern&&i<0&&!holding&&!throwing&&!p.out&&!player.fly&&!live.show&&live.attack===1-side?
@@ -231,9 +240,9 @@ function arena(field){
  const under=p.sole||(p.move==='발바닥 끌기'&&carrier===p?{kind:'drag'}:null);player.tread=T.MathUtils.lerp(player.tread||0,under&&!(p.prep&&under.kind!=='lay')?1:0,1-Math.exp(-(under?13:9)*time))
  if(under){const a=(v.x-spot.x)/root.scale.x,b=(v.z-spot.z)/root.scale.x,sg=p.foot||1,on=player.foot0??={};on.n=limbs.findIndex(l=>l.sign===sg);on.x=T.MathUtils.clamp(a*cos-b*sin,-.22,.22);on.z=T.MathUtils.clamp(a*sin+b*cos,-.12,.52);on.y=Math.min(.4,(v.y+(2*big-1)*BALL_R)/root.scale.x)}
  const tread=player.tread>.02&&player.foot0?{...player.foot0,w:player.tread}:null
- if(enhanced)balancePose(player,p.heading,speed,time,step>.9||player.actor!==p.name||!!live.show)
+ if(enhanced)balancePose(player,heading,speed,time,step>.9||player.actor!==p.name||!!live.show)
  const weight=detail&&i>=0&&!p.leap&&!live.show?(1-plant):0
- futsalPose(player,guarding,p.vx*cos-p.vz*sin,brace,p.foot,weight,time,step>.9||player.actor!==p.name)
+ futsalPose(player,guarding,vx*cos-vz*sin,brace,p.foot,weight,time,step>.9||player.actor!==p.name)
  const {shield,slide,mark}=player
  player.actor=p.name
  const freedom=enhanced&&i>=0&&!p.leap&&!live.show?(1-plant)*(1-brace)*(1-player.tread):0
@@ -244,8 +253,8 @@ function arena(field){
  let fly=0,way=0,hop=0;if(player.fly){const f=player.fly;f.t+=time*(holding&&f.t>.5?1.5:1);way=f.way;const up=T.MathUtils.smoothstep(f.t,.02,.24),down=1-T.MathUtils.smoothstep(f.t,.68,1.2);fly=up*down;hop=f.t<.5?.24*Math.sin(Math.PI*Math.min(1,f.t/.5)):0;if(f.t>1.2)player.fly=null}
  player.lie=fly
  // He goes along his line, square to the pitch, whichever way he was looking.
- const off=ends*Math.PI/2-p.heading,face=p.heading+Math.atan2(Math.sin(off),Math.cos(off))*fly;root.rotation.y=face
- const gaitNow=stride(player,{speed,ahead,aside,step:Math.min(step,1),dt:time,run,hold:plant>.2?+(p.foot>0):-1,crouch,wide:(crouch>.05?.19:.1)+.018*mark+.025*Math.abs(shield)+.056*readyGK,bank:player.leanZ,lean:player.leanX,heading:face,dx:p.vx/(speed||1),dz:p.vz/(speed||1),time:live.elapsed,sole:tread})
+ const off=ends*Math.PI/2-heading,face=heading+Math.atan2(Math.sin(off),Math.cos(off))*fly;root.rotation.y=face
+ const gaitNow=stride(player,{speed,ahead,aside,step:Math.min(step,1),dt:time,run,hold:plant>.2?+(p.foot>0):-1,crouch,wide:(crouch>.05?.19:.1)+.018*mark+.025*Math.abs(shield)+.056*readyGK,bank:player.leanZ,lean:player.leanX,heading:face,dx:vx/(speed||1),dz:vz/(speed||1),time:live.elapsed,sole:tread})
  body.rotation.x-=.12*brace
  const {twist,load,turn}=gaitNow,breath=Math.sin(live.elapsed*2.2+j)
  if(fly){const roll=1.3*fly;body.rotation.x*=1-fly;body.rotation.z+=(way*roll-body.rotation.z)*fly;body.position.y+=(Math.max(.25,.95*Math.cos(roll))+hop-body.position.y)*fly}
@@ -475,14 +484,21 @@ function arena(field){
  {const away=camera.position.distanceTo(v),px=BALL_R*field.clientHeight/(2*Math.tan(camera.fov*Math.PI/360)*away),want=live.show||live.whistle?1:Math.max(1,Math.min(1.7,2.7/px));big+=(want-big)*(1-Math.exp(-8*dt));ball.scale.setScalar(BALL_R*big);v.y+=(big-1)*BALL_R;shadow.scale.x*=big;shadow.scale.z*=big;rim.visible=big>1.04}
  venue.haze(camera.position.distanceTo(ball.position),ball.position);renderer.render(scene,camera)
  // Names: the men round the ball in full. The rest are faint, without a plate, and give way to any man they would cover.
+ if(document.documentElement.classList.contains("noTags"))return
  const width=field.clientWidth,height=field.clientHeight,placed=[],spots=players.filter(q=>q.root.visible).map(q=>{const a=q.root.position.clone();a.y=.95;a.project(camera);return {q,x:(a.x+1)*width/2,y:(1-a.y)*height/2,h:height/(2*Math.tan(camera.fov*Math.PI/360)*camera.position.distanceTo(q.root.position))}});let rank=0;for(let one of [...players].sort((a,b)=>a.root.position.distanceToSquared(v)-b.root.position.distanceToSquared(v))){
  const {root,label,i}=one
  if(!root.visible||live.show?.bare||live.show?.prize&&(live.show.prize.up>.3||players[live.show.prize.man].label===label)){label.hidden=true;continue}
  const pt=root.position.clone();pt.y=2.02;pt.project(camera)
- label.style.left=(pt.x+1)*50+'%';let ly=(1-pt.y)*height/2,lx=(pt.x+1)*width/2;const overlaps=()=>placed.some(([x,y])=>Math.abs(x-lx)<(width<510?45:50)&&Math.abs(y-ly)<14);if(overlaps())ly-=14;label.style.top=ly+"px"
+ let ly=(1-pt.y)*height/2,lx=(pt.x+1)*width/2;const overlaps=()=>placed.some(([x,y])=>Math.abs(x-lx)<(width<510?45:50)&&Math.abs(y-ly)<14);if(overlaps())ly-=14
  const talks=label.textContent!==one.plain,close=started&&!live.show?talks||label.classList.contains('on')||rank<(one.close?5:3):true;if(root.visible&&i>=0)rank++;one.close=close;label.classList.toggle('far',!close)
  const covers=!close&&spots.some(o=>o.q!==one&&Math.abs(o.x-lx)<20&&ly-6>o.y-o.h*.95&&ly-14<o.y+o.h*.8)
- label.hidden=pt.z>1||covers||overlaps()||ly<16||Math.abs(pt.x)>.95||Math.abs(pt.y)>.93||(width<510&&i<0&&!label.textContent.startsWith('GK ·'));if(!label.hidden)placed.push([lx,ly])
+ const hide=pt.z>1||covers||overlaps()||ly<16||Math.abs(pt.x)>.95||Math.abs(pt.y)>.93||(width<510&&i<0&&!label.textContent.startsWith('GK ·'));if(label.hidden!==hide)label.hidden=hide;if(!hide){
+   placed.push([lx,ly])
+   if(one.lx!==lx||one.ly!==ly){
+     label.style.transform='translate3d('+lx+'px,'+ly+'px,0) translate(-50%,-100%)'
+     one.lx=lx;one.ly=ly
+   }
+ }
  }
  }
  resize()
