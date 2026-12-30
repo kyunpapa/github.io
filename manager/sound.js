@@ -12,13 +12,14 @@ function wakeSound(){
 const audible=()=>soundOn&&court&&soundCtx.state==='running'&&view==='match'
 /* Match events play only the approved sample pack. Events without a new clip stay silent. */
 function hear(event,side){
-  if(!audible()||speed>=5&&!['goal','full','half','start'].includes(event))return;
+  if(!audible()||speed>=5&&!['goal','full','half','start','wood','inoff'].includes(event))return;
   const x=sim.ball.x,z=sim.ball.z,p=soundPlace();court.place(p);
   if(event==='start'||event==='half'||event==='full')court.whistle(event);
   else if(event==='goal'){court.net(x);court.cheer(p.people,tie&&side===1?.35:1)}
   else if(event==='foul')court.whistle('foul');
   else if(event==='catch'||event==='parry'){court.glove(x,event==='catch');if(event==='parry')court.ooh(p.people,x)}
-  else if(event==='wood'||event==='miss')court.ooh(p.people,x);
+  else if(event==='wood'||event==='inoff'){court.post(x,z);if(event==='wood'&&!so)court.ooh(p.people,x)}
+  else if(event==='miss')court.ooh(p.people,x);
   else if(event==='slide')court.kick('tap',x,z,.8);
   else if(event==='block')court.kick('drive',x,z,.7);
 }
