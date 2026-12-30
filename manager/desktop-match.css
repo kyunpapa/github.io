@@ -161,3 +161,40 @@
   html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .below .extra {margin:0;flex:0 1 auto;}
   html:not(.full,.ceremony,.finale,.turned,.pkMode) #match .below :is(.prep,#preview,#party) {flex:1 0 100%;}
 }
+
+/* Persistent desktop shortcuts: same existing shout and advice actions,
+   separate from the tab-specific panel, without reducing the pitch width. */
+#pcQuickActions {display:none;}
+@media (min-width:1000px) and (pointer:fine) {
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match:not([hidden]):has(>#pcQuickActions:not([hidden])) {
+    grid-template-rows:auto auto auto minmax(0,1fr);
+    row-gap:10px;
+  }
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match:has(>#pcQuickActions:not([hidden])) .play {grid-row:2/5;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match:has(>#pcQuickActions:not([hidden])) #tabs {grid-row:3;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match:has(>#pcQuickActions:not([hidden])) :is(.desk,.info) {grid-row:4;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match #pcQuickActions:not([hidden]) {
+    grid-column:2;grid-row:2;display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);
+    gap:8px;align-items:stretch;min-width:0;
+  }
+  #pcQuickActions button {
+    display:flex;flex-direction:column;justify-content:center;align-items:flex-start;
+    text-align:left;gap:3px;min-height:60px;padding:8px 11px;
+    white-space:normal;overflow:hidden;border:1px solid #ffffff16;
+    border-radius:10px;background:#25302a;color:var(--ink);
+    line-height:1.2;
+  }
+  #pcQuickActions button small {font-size:12px;font-weight:600;color:var(--ink2);}
+  #pcQuickActions button b {display:flex;align-items:center;gap:2px;font-size:14px;font-weight:700;flex-wrap:wrap;}
+  #pcQuickActions button.ready {background:#24523f;border-color:#4da67b;color:#c8f5db;}
+  #pcQuickActions button.ready small {color:#b4ddc5;}
+  #pcQuickActions button.recommended {border-color:#2ea877;background:#1c3027;}
+  #pcQuickActions button.recommended small {color:#86d8ae;}
+  #pcQuickActions button.recommended .ic.to {margin:0 3px;flex:none;width:12px;}
+  #pcQuickActions button:disabled {opacity:.5;cursor:not-allowed;}
+  html:not(.full,.ceremony,.finale,.turned,.pkMode) #match:has(>#pcQuickActions:not([hidden])) #advice {display:none!important;}
+}
+@media (min-width:1000px) and (pointer:fine) {
+  #pcQuickActions button.pending {border-color:#aa8a49;background:#302c20;}
+  #pcQuickActions button.pending small {color:#e0bc72;}
+}
