@@ -15,7 +15,7 @@ function hear(event,side,msg=''){
   if(!audible()||speed>=5&&!['goal','full','half','start','wood','inoff','restart'].includes(event))return;
   const x=sim.ball.x,z=sim.ball.z,p=soundPlace();court.place(p);
   if(event==='start'||event==='half'||event==='full')court.whistle(event);
-  else if(event==='goal'){court.net(x,z);court.teamCheer(x,z,tie&&side===1?.72:1);court.cheer(p.people,tie&&side===1?.35:1)}
+  else if(event==='goal'){court.net(x,z);court.cheer(p.people,tie&&side===1?.35:1)}
   else if(event==='foul')court.whistle('foul');
   else if(event==='restart'&&/(?: · )(?:코너킥|킥인|골키퍼 재개)$/.test(msg))court.whistle('out');
   else if(event==='catch'||event==='parry'){court.glove(x,event==='catch');if(event==='parry')court.ooh(p.people,x)}
@@ -24,8 +24,26 @@ function hear(event,side,msg=''){
   else if(event==='slide')court.kick('tap',x,z,.8);
   else if(event==='block')court.kick('drive',x,z,.7);
 }
-let lastFlight=null;
+let lastFlight=null,celebrationEngine=null,celebrationAt=null,celebrationActive=false;
+// party.t is negative during the run-up. The actual pose starts at t=0.
+// Call every simulation step so the reaction follows the animation, not the goal event.
+function hearCelebration(){
+  const party=sim.party;
+  if(!party||party.t<0){
+    if(celebrationActive){court?.stopTeamCheer();celebrationActive=false}
+    return;
+  }
+  if(celebrationEngine!==sim||celebrationAt!==sim.result?.at){
+    court?.stopTeamCheer();celebrationEngine=sim;celebrationAt=sim.result?.at;celebrationActive=false;
+  }
+  if(celebrationActive||party.t<.38)return;
+  celebrationActive=true;
+  if(audible()&&party.t<1.3){
+    const {x,z,s}=party.p;court.place(soundPlace());court.teamCheer(x,z,tie&&s===1?.72:1);
+  }
+}
 function hearBall(){
+  hearCelebration();
   const f=sim.flight,b=sim.ball,keeper=f?.delivery||f?.by?.i<0,ok=audible()&&(speed<5||keeper);
   if(f&&f!==lastFlight&&!f.wind){
     lastFlight=f;

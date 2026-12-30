@@ -17,7 +17,7 @@ function fieldAudio(ctx){
     let s=ctx.createBufferSource(),g=ctx.createGain(),st=ctx.createStereoPanner?.(),t=now()+.005+at,dt=Math.min(len,b.duration-o)/sp;
     s.buffer=b;s.playbackRate.value=sp;g.gain.setValueAtTime(v,t);g.gain.setValueAtTime(v,t+Math.max(0,dt-.035));g.gain.linearRampToValueAtTime(0,t+dt);
     s.connect(g);if(st){st.pan.value=pan??Math.max(-.8,Math.min(.8,(x-ear.x)/22));g.connect(st);st.connect(bus);if(room&&p.inside)st.connect(send)}else{g.connect(bus);if(room&&p.inside)g.connect(send)}
-    s.spectator=crowdClips.has(i);sources.add(s);s.onended=()=>{sources.delete(s);s.disconnect();g.disconnect();st?.disconnect()};s.start(t,o,Math.min(len,b.duration-o));return true;
+    s.spectator=crowdClips.has(i);s.teamReaction=i===20;sources.add(s);s.onended=()=>{sources.delete(s);s.disconnect();g.disconnect();st?.disconnect()};s.start(t,o,Math.min(len,b.duration-o));return true;
   }
   // Local league has no spectator stands, in either venue.
   const crowdClips=new Set([1,3,5,6,9,10,14]),hasCrowd=()=>!!p.world||p.league>0;
@@ -53,14 +53,15 @@ function fieldAudio(ctx){
     post(x=0,z=0){play(22,{len:1.57,v:.87,x,z,sp:.985+Math.random()*.03})},
     net(x=0,z=0){play(2,{o:.07,len:.27,v:.41,x,z});play(19,{len:1.4,v:.73,x,z,at:.10})},
     delivery(kind,x=0,z=0){play(18,{len:1.05,v:kind==='roll'?.53:.83,x,z,sp:kind==='roll'?.91:1})},
-    teamCheer(x=0,z=0,joy=1){play(20,{len:2.3,v:.49*joy,x,z,at:.19})},
+    teamCheer(x=0,z=0,joy=1){play(20,{len:1.15,v:.76*joy,x,z})},
+    stopTeamCheer(){for(const s of sources)if(s.teamReaction)try{s.stop()}catch{}},
     glove(x=0,held=true){play(13,{o:.09,len:1.1,v:.69,x})},
     cheer(people,joy=1){let i=arena()?6:people<=20?3:9;play(i,{o:i===3?.36:i===9?.2:0,len:i===3?4:5.5,v:(i===3?.46:i===9?.65:.88)*joy,at:.18,pan:i===3?-.26:0,room:false});hold=now()+4;bed()},
     ooh(people,x=0){if(people>20)play(14,{v:arena()?.56:.24,pan:0,room:false})},
     lean(v){attack=v;bed()},
     shoe(x,z){if(!p.inside||now()-lastShoe<.75)return;lastShoe=now();play(7,{o:[0,.55,1.32][Math.floor(Math.random()*3)],len:.43,v:.29,x,z})},
     penaltyPrepare(){duck=true;attack=0;bed()},
-    penaltyResult(k,x,side){duck=false;hold=now()+2.6;bed();if(k==='goal'){api.net(x);api.teamCheer(x,0,side===0?1:.72);api.cheer(p.people,side===0?1:.55)}else{if(k==='save'||k==='block')api.glove(x);play(14,{v:arena()?.84:p.people>20?.34:.12,room:false,pan:0,at:.15})}},
+    penaltyResult(k,x,side){duck=false;hold=now()+2.6;bed();if(k==='goal'){api.net(x);api.cheer(p.people,side===0?1:.55)}else{if(k==='save'||k==='block')api.glove(x);play(14,{v:arena()?.84:p.people>20?.34:.12,room:false,pan:0,at:.15})}},
     podiumFeint(kind){if(kind==='kettle')play(8,{o:.56,len:.56,v:1.2,room:false});else play(12,{o:.1,len:.68,v:.46,pan:-.45,room:false})},
     podiumLift(kind){if(kind==='kettle'){play(8,{o:1.34,len:.58,v:1.0,room:false});return}let i={league1:9,league2:10,cup:10,world:6}[kind];play(i,{o:i===3?.36:i===9?.2:i===10?.55:0,v:kind==='world'?.88:.79,room:false,pan:0});
       if(kind==='league2'||kind==='world')play(11,{o:.78,len:3,v:.44,pan:-.5,room:false});
