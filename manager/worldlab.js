@@ -1,4 +1,4 @@
-/* 관리자 시험: straight to any point of the world championship, with a career made up on the spot.
+/* 관리자 시험: start a domestic league or go straight to any point of the world championship, with a career made up on the spot.
    Fetched only when the manager of the real club taps for it. Such a career carries c.lab, and saveCareer() never writes one down, so no real save can be touched. */
 // A result on paper. Goals, assists and marks go to men who were there, so the books add up.
 function labScore(c,us,them,r=Math.random){
@@ -25,8 +25,15 @@ function labCareer(step){
   ready2();if(step==='level')return c
   labScore(c,3,2);return c
 }
+// Start the actual league calendar at round one, without replaying previous seasons.
+function labLeague(league){
+  const c=ready({v:3,id:'lab'+Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36),name:'임시',look:cleanLook({who:1}),league,season:league+1,at:Date.now(),lab:true,meet:null})
+  career=c;drawPotentials(c);openSeason(c);leap(c,league);c.meet=null
+  if(onPre(c))preSkip(c)
+  return c
+}
 async function startLab(step){
-  leaveTie();await loadWorld();const c=labCareer(step);career=c;$('labTag')?.remove();document.body.insertAdjacentHTML('beforeend','<button class="labTag" id="labTag">시험 끝내기</button>');$('labTag').onclick=endLab
+  leaveTie();const league=({fk2:1,fk1:2})[step];if(!league)await loadWorld();const c=league?labLeague(league):labCareer(step);career=c;$('labTag')?.remove();document.body.insertAdjacentHTML('beforeend','<button class="labTag" id="labTag">시험 끝내기</button>');$('labTag').onclick=endLab
   if(step==='level'){beginTie(c);sim.stats.forEach(s=>s.goals=2);labJump();return}
   if(step==='pick')letter={id:c.id,step:'pick',pick:'go',open:true};location.hash={letter:'worldletter',pick:'worldletter',ending:'worldend'}[step]||'office';if(location.hash==='#office'&&view==='career')careerPage('office')
 }

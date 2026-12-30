@@ -246,8 +246,8 @@ function wfccSkin(){
   const c=typeof career!=='undefined'?career:null,page=document.documentElement.dataset.page||'',on=!!c&&(view==='career'&&!/^(career|load|manager)$/.test(page)&&!!worldNow(c)||view==='match'&&!!tie&&onWorld(tie.c));document.documentElement.classList.toggle('wfcc',on)
   document.querySelector('meta[name=theme-color]')?.setAttribute('content',on?'#0b111c':'#151a18')
 }
-// For the manager of the real club: any point of the tournament, without playing three seasons for it. Nothing of it is ever saved.
-const labCard=()=>insider?card('관리자 시험','<p>세계대회를 바로 확인할 수 있습니다. 시험용 커리어를 새로 만들어 쓰고, 저장된 커리어는 건드리지 않습니다. 이 칸은 관리자에게만 보입니다.</p><div class="answers" id="labList">'+[['letter','1부 우승 직후, 초청장부터'],['pick','선수 발탁부터'],['g1','조별리그 1차전'],['g3','조별리그 3차전'],['semi','준결승'],['final','결승'],['champ','결승 승리 직후'],['ending','트루 엔딩'],['second','두 번째 출전']].map(([k,t])=>'<button data-lab="'+k+'">'+t+'</button>').join('')+'</div>'):''
-const wireLab=box=>box.querySelectorAll('[data-lab]').forEach(b=>b.onclick=async()=>{b.disabled=true;if(typeof startLab==='undefined')await fetchScript('worldlab.js');startLab(b.dataset.lab)})
+// For the manager of the real club: a test league or any point of the world tournament. Nothing is ever saved.
+const labCard=()=>insider?card('관리자 시험','<p>국내 리그와 세계대회를 바로 시험할 수 있습니다. 시험용 커리어는 기존 저장에 영향을 주지 않습니다.</p><div class="answers" id="labList">'+[['fk2','FK리그2 · 1라운드'],['fk1','FK리그1 · 1라운드'],['letter','1부 우승 직후, 초청장부터'],['pick','선수 발탁부터'],['g1','조별리그 1차전'],['g3','조별리그 3차전'],['semi','준결승'],['final','결승'],['champ','결승 승리 직후'],['ending','트루 엔딩'],['second','두 번째 출전']].map(([k,t])=>'<button data-lab="'+k+'">'+t+'</button>').join('')+'</div>'):''
+const wireLab=box=>box.querySelectorAll('[data-lab]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{if(typeof startLab==='undefined')await fetchScript('worldlab.js');await startLab(b.dataset.lab)}catch(e){console.warn('lab',e);b.disabled=false;b.textContent='다시 시도'}})
 /* ---------- a word before the vote ---------- */
 const worldFeel=c=>{const p=c.world?.past[0];return p&&p.s===c.season?{group:.25,semi:.45,runner:.55,champion:.9}[p.reach]:0}
