@@ -9,7 +9,7 @@ function fieldAudio(ctx){
   for(let c=0;c<2;c++){let d=ir.getChannelData(c);for(let i=0;i<d.length;i++){let t=i/ctx.sampleRate;if(t>.037)d[i]=(Math.random()*2-1)*Math.exp(-3.25*t)}}
   send.buffer=ir;
   function load(i){return requests[i]??=fetch('field-audio/'+i+'.wav').then(r=>{if(!r.ok)throw Error('audio');return r.arrayBuffer()}).then(b=>ctx.decodeAudioData(b)).then(b=>samples[i]=b).catch(()=>null)}
-  const preload=async()=>{for(const group of [[0,2,4,15,18,19,20,21,17],[1,3,5,6,7,13,14],[8,9,10,11,12]])await Promise.all(group.map(load))};
+  const preload=async()=>{for(const group of [[0,2,4,22,18,19,20,21,17],[1,3,5,6,7,13,14],[8,9,10,11,12]])await Promise.all(group.map(load))};
   let p={people:0,league:0},ear={x:0,z:24},crowdLoop={source:null,id:-1},envLoop={source:null,id:-1},live=false,duck=false,attack=0,hold=0,lastShoe=0,passIndex=0;
   function ramp(param,v,tc=.12){param.cancelScheduledValues(now());param.setTargetAtTime(v,now(),tc)}
   function play(i,{o=0,len=10,v=1,x=0,z=0,at=0,pan=null,room=true,sp=1}={}){
@@ -50,7 +50,7 @@ function fieldAudio(ctx){
     open(on){if(live&&!on){for(let s of sources)try{s.stop()}catch{}duck=false;attack=0;hold=0}live=on;bed()},
     whistle(kind='start'){let a=kind==='full'?[0,.34,.68]:kind==='half'?[0,.34]:[0];a.forEach((at,k)=>play(4,{o:.08,len:kind==='out'?.32:k===a.length-1?.85:.31,v:kind==='out'?.22:.24,at,x:ear.x-5}))},
     kick(kind='pass',x=0,z=0,v=1){let shot=kind==='shot',offset=shot?4.35:[.17,2.97,5.35][passIndex++%3];play(0,{o:offset,len:shot?.8:.55,v:v*(shot?1:kind==='tap'?.39:kind==='drive'?.68:.54),x,z,sp:.95+Math.random()*.10})},
-    post(x=0,z=0){play(15,{len:1.6,v:.72,x,z,sp:.97+Math.random()*.06})},
+    post(x=0,z=0){play(22,{len:1.57,v:.87,x,z,sp:.985+Math.random()*.03})},
     net(x=0,z=0){play(2,{o:.07,len:.27,v:.41,x,z});play(19,{len:1.4,v:.73,x,z,at:.10})},
     delivery(kind,x=0,z=0){play(18,{len:1.05,v:kind==='roll'?.53:.83,x,z,sp:kind==='roll'?.91:1})},
     teamCheer(x=0,z=0,joy=1){play(20,{len:2.3,v:.49*joy,x,z,at:.19})},
