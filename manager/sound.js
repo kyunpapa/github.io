@@ -153,18 +153,18 @@ function courtSound(ctx,out=ctx.destination){
       // Have the stand ready before the first goal, so it does not hold up the picture.
       crowd.size=sizeOf(p.people);if(crowd.size){if(ctx.resume&&!big.hands)setTimeout(hands,1800);askCrowd()}seatCrowd()
       if(p.wet==='rain'&&!p.inside){const k={drizzle:.42,storm:1.5}[p.look]||1;layer(pink,'lowpass',1500,.3,.075*k,.12,.09);layer(pink,'bandpass',900,.4,.05*k,.1,.13)}else if(p.wet==='rain')layer(pink,'lowpass',700,.3,.03,.15,.1)},
-    open(on){bed.gain.cancelScheduledValues(ctx.currentTime);bed.gain.setTargetAtTime(on?1:0,ctx.currentTime,on?.5:.15)}}
+    open(on){bed.gain.cancelScheduledValues(ctx.currentTime);bed.gain.setTargetAtTime(typeof on==='number'?on:on?1:0,ctx.currentTime,on?.5:.15)}}
   return api
 }
 
 let soundOn=true,voicesOn=true,court=null,soundCtx=null,noteTimer=0
 try{soundOn=localStorage.getItem('jfc-sound')!=='off';voicesOn=localStorage.getItem('jfc-voices')!=='off'}catch{}
-const soundPlace=()=>{const m=tie?moodOf(tie.c):casualMood();return {inside:venue==='in'||(tie?gradeNow(tie.c):0)>1,league:Math.min(2,tie?gradeNow(tie.c):0),wet:m.wet||'',night:!!m.night,part:m.part,look:m.look,cold:tie?isCold(tie.c):/snow|blizzard/.test(m.look)||[10,11,0,1,2].includes(new Date().getMonth()),people:tie?crowdOf(tie.c):3}}
+const soundPlace=()=>{const m=tie?moodOf(tie.c):casualMood();return {world:!!tie&&onWorld(tie.c),inside:!!tie&&onWorld(tie.c)||venue==='in'||(tie?gradeNow(tie.c):0)>1,league:Math.min(2,tie?gradeNow(tie.c):0),wet:m.wet||'',night:!!m.night,part:m.part,look:m.look,cold:tie?isCold(tie.c):/snow|blizzard/.test(m.look)||[10,11,0,1,2].includes(new Date().getMonth()),people:tie?crowdOf(tie.c):3}}
 // Phones only allow sound from a tap, so the first tap anywhere wakes it up.
 function wakeSound(){
   if(!soundOn)return
   try{
-    if(!soundCtx){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;try{soundCtx=new A({latencyHint:'balanced'})}catch{soundCtx=new A()};if(navigator.audioSession)try{navigator.audioSession.type='ambient'}catch{}court=courtSound(soundCtx)}
+    if(!soundCtx){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;try{soundCtx=new A({latencyHint:'balanced'})}catch{soundCtx=new A()};if(navigator.audioSession)try{navigator.audioSession.type='ambient'}catch{}court=fieldAudio(soundCtx,courtSound(soundCtx))}
     if(soundCtx.state!=='running')soundCtx.resume()?.catch?.(()=>{})
   }catch{court=null}
 }
@@ -195,7 +195,7 @@ let lastFlight=null,lastOwner=null,ballWas=[0,0]
 function hearBall(){
   const f=sim.flight,b=sim.ball,ok=audible()&&speed<5,t=performance.now()
   if(f&&f!==lastFlight&&!f.wind){
-    lastFlight=f;ballWas=[b.y,b.y];if(ok&&f.kind!=='loose'){const v=Math.hypot(f.vx,f.vz);if(f.delivery)court.trap(b.x,b.z,.3);else court.kick(f.kind==='shot'?'shot':v>15?'drive':v>9?'pass':'tap',b.x,b.z)
+    lastFlight=f;ballWas=[b.y,b.y];if(ok&&f.kind!=='loose'){const v=Math.hypot(f.vx,f.vz);if(f.delivery)court.trap(b.x,b.z,.3);else{court.kick(f.kind==='shot'?'shot':v>15?'drive':v>9?'pass':'tap',b.x,b.z);if(v>9&&Math.random()<.65)court.shoe(b.x,b.z)}
       if(f.kind==='pass'&&!f.delivery&&Math.random()<.2)call(['yeogi','pas','mai','ya','eoi'],f.to||f.by,.4,1700)}
   }
   if(ok&&sim.owner&&sim.owner!==lastOwner&&lastFlight)court.trap(b.x,b.z,sim.owner.hands?.2:.34);lastOwner=sim.owner
@@ -220,10 +220,10 @@ function setVoices(on){voicesOn=on;try{localStorage.setItem('jfc-voices',on?'on'
 let soundBeat=0
 setInterval(()=>{
   if(!court||soundCtx.state!=='running')return
-  const live=audible()&&(running||!!show),p=soundPlace();if(live)court.place(p);court.open(live);if(!live)return
+  const live=audible()&&(running||!!show),p=soundPlace();if(live)court.place(p);court.open(live);if(!live)return;if(so?.now&&!sim.flight&&!sim.shoot?.end)court.penaltyPrepare()
   if(stage&&!flat){const c=stage.parts.camera.position;court.listen(c.x*.8,Math.max(12,c.z))}else court.listen(0,24)
   soundBeat++;if(!p.inside&&p.league<2&&Math.random()<(p.wet?.05:.13))court.life(p)
-  if(running&&p.people>20)court.lean(Math.max(0,Math.min(1,(Math.abs(sim.ball.x)-6)/11)))
+  if(running&&!so&&p.people>20)court.lean(Math.max(0,Math.min(1,(Math.abs(sim.ball.x)-6)/11)))
   // The keeper runs his mouth when the ball comes near.
-  if(running&&!sim.party&&Math.random()<.05){const b=sim.ball,k=sim.all[b.x*sim.ends>0?6:0];if(Math.abs(b.x)>7)call(['ya','dwie','eoi','mai'],{x:k.x,z:k.z,s:k.s,i:5},.5,2600)}
+  if(running&&!so&&!sim.party&&Math.random()<.05){const b=sim.ball,k=sim.all[b.x*sim.ends>0?6:0];if(Math.abs(b.x)>7)call(['ya','dwie','eoi','mai'],{x:k.x,z:k.z,s:k.s,i:5},.5,2600)}
 },500)

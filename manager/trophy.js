@@ -135,7 +135,7 @@ function podiumState(){
 }
 function stepPodium(){
   const S=show;if(!S.lift&&S.t>3.4&&(S.men.concat(S.sub).every(m=>m.s||m.left<.3)||S.t>8))S.lift=S.t
-  const t=S.lift?S.t-S.lift:0;if(t>3.2&&!S.cheered){S.cheered=true;podiumCard();if(typeof audible==='function'&&audible())court.cheer(Math.max(60,soundPlace().people),1)}
+  const t=S.lift?S.t-S.lift:0;for(const [at,key] of [[1.36,'feint1'],[2.32,'feint2']])if(t>=at&&!S[key]){S[key]=true;if(audible())court.podiumFeint(S.trophy)}if(t>3.2&&!S.cheered){S.cheered=true;podiumCard();if(audible())court.podiumLift(S.trophy)}
 }
 function podiumPose(m,j){
   const S=show,t=S.t+m.r*3,a=S.lift?S.t-S.lift:0,w=(hz,o=0)=>Math.sin((t*hz+o)*Math.PI*2),slow=Math.hypot(m.vx,m.vz)<.5

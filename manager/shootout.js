@@ -34,13 +34,13 @@ const STAKES={win:[['{n} 선수, 넣으면 이깁니다.','{n} 선수 앞에 승
 const STAKE_WORD={win:['넣으면 승리','막아야 산다'],stay:['넣어야 산다','막으면 승리']}
 // The next man comes forward. When it all hangs on him he takes his time, and the place goes quiet.
 function soCall(){
-  so.next();so.why=so.stake();before=place();const {s,p}=so.now
+  so.next();if(audible())court.penaltyPrepare();so.why=so.stake();before=place();const {s,p}=so.now
   if(so.why){log(pickOne(STAKES[so.why][s]).replace('{n}',p.name),'ruled',s);flash(STAKE_WORD[so.why][s],110);$('flash').className='plus'}
   if(!so.sudden&&so.taken(0)>=KICKS&&so.taken(1)>=KICKS&&so.score[0]===so.score[1]){so.sudden=true;log('다섯 명씩 다 찼는데도 '+so.score.join(' : ')+'. 이제 한 명씩, 먼저 갈리면 끝입니다.','ruled')}
   soBoard();scoreboard()
 }
-// A heart that beats faster the more there is to lose, until the ball is struck.
-function soPulse(){if(!so?.now||sim.shoot?.end||sim.flight||so.beat>steps)return;so.beat=steps+(so.why?26:40);if(typeof audible==='function'&&audible())court.heart?.(so.why?.5:.28)}
+// Keep the crowd quiet until the ball is struck.
+function soPulse(){if(!so?.now||sim.shoot?.end||sim.flight||so.beat>steps)return;so.beat=steps+(so.why?26:40);if(typeof audible==='function'&&audible())court.penaltyPrepare()}
 const EXTRA_COACH=['다리 무거운 건 저쪽도 똑같습니다. 물 마시고 나가시죠.','여기까지 와서 비기고 끝낼 수는 없습니다. 연장입니다.','연장입니다. 동네에서는 다음 팀이 와서 못 해 본 겁니다.'],SPOT_COACH=['저는 안 봅니다. 결과만 알려 주십시오.','순서는 제가 정했습니다. 마지막은 접니다.','키퍼 믿습니다. 가위바위보로 정한 키퍼지만 믿습니다.']
 // The ninety are over and it is level: two short halves more.
 function goExtra(){
@@ -55,9 +55,9 @@ function goShoot(){
 function soTick(){
   before=place();sim.step();steps++;hearBall();soPulse()
   if(so.now&&sim.shoot?.end){
-    const k=so.note(),good=k.k==='goal',us=!k.s;soWait=so.over?150:good?96:112
+    const k=so.note(),good=k.k==='goal';soWait=so.over?150:good?96:112
     log(SHORT[k.s]+' · '+k.n+', '+({goal:'성공합니다!',save:'골키퍼에게 막힙니다!',block:'골키퍼에게 막힙니다!',wide:'골대를 벗어납니다!',high:'크로스바 위로 날립니다!',post:'골대를 맞힙니다!',bar:'크로스바를 맞힙니다!'})[k.k]+' 승부차기 '+so.score.join(' : '),good?'goal':'',k.s)
-    flash(good?'성공!':k.k==='save'||k.k==='block'?'선방!':'실축!',52);hear(good?'goal':'miss',k.s);const people=typeof soundPlace==='function'?soundPlace().people:0;if(typeof audible==='function'&&audible()&&good)court.cheer(people,us?.7:.45);soBoard();scoreboard();return
+    flash(good?'성공!':k.k==='save'||k.k==='block'?'선방!':'실축!',52);if(audible())court.penaltyResult(k.k,sim.ball.x,k.s);soBoard();scoreboard();return
   }
   if(so.now)return
   if(--soWait>0)return

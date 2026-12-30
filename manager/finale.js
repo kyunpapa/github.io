@@ -173,7 +173,7 @@ function endOfHalf(){
   if(half)return
   const prize=tie?trophyOf(tie.c):'';if(prize){if(flat&&stage){finaleBack='flat';setCamera(0)}beginPodium(prize)}
   const [a,b]=winnerNow()===1?[0,1]:[1,0],people=typeof soundPlace==='function'?soundPlace().people:0
-  setTimeout(()=>{if(typeof audible==='function'&&audible())court.cheer(people,tie&&b>a?.35:1)},2600)
+  setTimeout(()=>{if(!prize&&show?.kind==='full'&&typeof audible==='function'&&audible())court.cheer(people,tie&&b>a?.35:1)},2600)
   setTimeout(()=>{if(show?.kind==='full'&&k===TOTAL&&view==='match'&&!show.trophy&&!document.querySelector('dialog[open]'))openFinale()},1900)
 }
 $('finale').onclick=e=>{
