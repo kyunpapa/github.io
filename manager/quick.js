@@ -23,11 +23,11 @@ function quickHtml(){
   if(quickTab!=='subs'){
     return head+'<div class="quickRows">'+QUICK.find(q=>q[0]===quickTab)[2].map(key=>{const o=ORDERS.find(x=>x.key===key),now=orderValue(plan,o),l=o.options();return '<div class="qrow'+(l.length>4?' tall':'')+'"><b>'+(QUICK_NAME[key]||o.name)+'</b><div class="seg n'+l.length+'" role="group" aria-label="'+o.name+'">'+l.map(([v,t])=>'<button data-qorder="'+key+'" data-v="'+v+'" aria-pressed="'+same(v,now)+'"'+(can?'':' disabled')+'>'+(QUICK_WORD[t]||t)+'</button>').join('')+'</div></div>'}).join('')+'</div>'
   }
-  // Out on the left, in on the right. Nothing moves between the two taps; whoever suits the place lights up.
+  // Show the same projected swap as the main board. The actual match lineup changes only at a stoppage.
   const mine=waiting.filter(w=>w.s===desk),tip=!mine.length&&picked===null?suggest(desk):null,need=picked!==null&&picked<5?roles[picked]:null,order=['공격','미드','수비']
-  const strip=picked!==null?'<p><b>'+a[picked].name+'</b> 대신 들어갈 선수를 고르세요.</p>':mine.length?'<p><small>교체 대기</small><b>'+mine.map(w=>w.out.name+' → '+w.inn.name).join(', ')+'</b></p><button data-qrecall>취소</button>':tip?'<p><small>추천 교체</small><b>'+tip.out.name+' → '+tip.inn.name+'</b></p><button data-qtake>'+(k&&!resting()?'교체 예약':'바로 교체')+'</button>':'<p>나갈 선수를 먼저 고르세요.</p>'
-  const man=(p,i,cls)=>{const out=i<5&&waiting.some(w=>w.out===p)||i>4&&waiting.some(w=>w.inn===p);return '<button class="qman'+cls+(out?' due':'')+(need&&p.pos===need&&i>4?' fit':'')+'" data-qman="'+i+'" aria-pressed="'+(picked===i)+'"'+(can&&p.card!==2&&!(i<5&&k&&sim.benched(desk,i)?.left===Infinity)?'':' disabled')+'><span><b>'+p.name+'</b>'+arrow(p)+'</span><span>'+posTag(i<5?roles[i]:p.pos)+keenTag(p)+'<small>'+sheetLevel(p.ca)+'</small></span>'+quickLeg(p)+'</button>'}
-  return head+'<div class="quickStrip'+(picked!==null?' choosing':'')+'">'+strip+'</div><div class="quickMen"><div class="on" role="group" aria-label="뛰는 선수">'+a.slice(0,5).map((p,i)=>man(p,i,'')).join('')+'</div><div class="off" role="group" aria-label="벤치">'+a.slice(5).map((p,n)=>[p,n+5]).sort(([p],[q])=>order.indexOf(p.pos)-order.indexOf(q.pos)||q.ca-p.ca).map(([p,i])=>man(p,i,'')).join('')+'</div></div>'
+  const strip=picked!==null?'<p><b>'+previewPlayer(desk,picked).name+'</b> '+(picked<5?'대신 들어갈 선수를 고르세요.':'투입할 자리를 고르세요.')+'</p>':mine.length?'<p><small>교체 대기</small><b>'+mine.map(w=>w.out.name+' → '+w.inn.name).join(', ')+'</b></p><button data-qrecall>취소</button>':tip?'<p><small>추천 교체</small><b>'+tip.out.name+' → '+tip.inn.name+'</b></p><button data-qtake>'+(k&&!resting()?'교체 예약':'바로 교체')+'</button>':'<p>나갈 선수를 먼저 고르세요.</p>'
+  const man=(p,i,cls)=>{const due=i<5?queuedAt(desk,i):queuedBenchAt(desk,i),out=i>=5&&due;return '<button class="qman'+cls+(due?' due':'')+(!out&&need&&p.pos===need&&i>4?' fit':'')+'" data-qman="'+i+'" aria-pressed="'+(picked===i&&!out)+'"'+(out?' aria-disabled="true" title="교체 완료 후 다시 투입할 수 있습니다."':'')+(can&&p.card!==2&&!(i<5&&k&&sim.benched(desk,i)?.left===Infinity)?'':' disabled')+'><span><b>'+p.name+'</b>'+arrow(p)+'</span><span>'+(due?(out?'아웃 대기':'투입 대기'):posTag(i<5?roles[i]:p.pos))+keenTag(p)+'<small>'+sheetLevel(p.ca)+'</small></span>'+quickLeg(p)+'</button>'}
+  return head+'<div class="quickStrip'+(picked!==null?' choosing':'')+'">'+strip+'</div><div class="quickMen"><div class="on" role="group" aria-label="포메이션">'+a.slice(0,5).map((_,i)=>man(boardPlayer(desk,i),i,'')).join('')+'</div><div class="off" role="group" aria-label="벤치">'+a.slice(5).map((_,n)=>[benchPlayer(desk,n+5),n+5]).sort(([p],[q])=>order.indexOf(p.pos)-order.indexOf(q.pos)||q.ca-p.ca).map(([p,i])=>man(p,i,'')).join('')+'</div></div>'
 }
 // Rebuilt only when something other than tired legs has changed, so a tap never lands on a button that has just been replaced.
 function drawQuick(){
@@ -40,7 +40,7 @@ function drawQuick(){
 }
 $('sidePanel').onclick=e=>{
   // The button may be gone by the time the tap reaches the pitch underneath.
-  e.stopPropagation();const b=e.target.closest('button');if(!b)return;const d=b.dataset
+  e.stopPropagation();const b=e.target.closest('button');if(!b||b.getAttribute('aria-disabled')==='true')return;const d=b.dataset
   if(d.qtab)openQuick(d.qtab)
   else if('qclose' in d)closeQuick()
   else if('qplay' in d)toggle()

@@ -211,13 +211,16 @@ function drawRest(){
   const html='<p><b>'+(clock2.part?'연장 휴식':'하프타임')+'</b><span>전원 체력 +'+breath.n+'</span></p><ul>'+teams[desk].slice(0,5).map(p=>{const was=Math.round(breath.from.get(p)??p.energy);return '<li><b>'+p.name+'</b><i></i><small>'+(was<Math.round(p.energy)?was+'<em class="ic up"></em>':'')+Math.round(p.energy)+'</small></li>'}).join('')+'</ul>'
   if(el.dataset.now!==html){el.dataset.now=html;el.innerHTML=html}
 }
-// A queued player is a display-only projection of the next five, never a mutation of the live roster.
+// Project both sides of every queued swap; the live roster stays intact until the engine commits it.
 const queuedAt=(s,i)=>waiting.find(w=>w.s===s&&w.out===teams[s][i])
 const boardPlayer=(s,i)=>queuedAt(s,i)?.inn||teams[s][i]
+const queuedBenchAt=(s,i)=>waiting.find(w=>w.s===s&&w.inn===teams[s][i])
+const benchPlayer=(s,i)=>queuedBenchAt(s,i)?.out||teams[s][i]
+const previewPlayer=(s,i)=>i<5?boardPlayer(s,i):benchPlayer(s,i)
 function drawLegs(){
   const a=teams[desk],put=(el,p,color)=>{const e=legs(p);if(el.closest('#board,#bench')){const n=Math.round(e)+'%';if(el.dataset.fit!==n)el.dataset.fit=n}el.style.setProperty('--e',e+'%');el.style.setProperty('--c',color(e))}
   $('board').querySelectorAll('button i').forEach((el,i)=>put(el,boardPlayer(desk,i),tokenColor))
-  $('bench').querySelectorAll('u').forEach(el=>{const p=a[+el.parentElement.dataset.i];if(p)put(el,p,energyColor)})
+  $('bench').querySelectorAll('u').forEach(el=>{const p=benchPlayer(desk,+el.parentElement.dataset.i);if(p)put(el,p,energyColor)})
   if(half)$('restCard').querySelectorAll('li i').forEach((el,i)=>put(el,a[i],energyColor))
   if(quickTab==='subs')for(const p of a){const el=$('sidePanel').querySelector('[data-leg="'+p.id+'"]');if(el)put(el,p,energyColor)}
 }
@@ -540,7 +543,9 @@ function swap(i,j,silent){
   if(!silent){lastSwap={side:desk,i,j,text:Math.max(i,j)<5?a[i].name+'와 '+a[j].name+'의 자리를 바꿨습니다.':a[Math.max(i,j)].name+' 대신 '+a[Math.min(i,j)].name+' 투입'};if(k)log(TEAM[desk]+(Math.max(i,j)<5?' 자리 변경, ':' 교체, ')+a[j].name+' → '+a[i].name)}
 }
 function choose(i){
-  if(!editable()||teams[desk][i]?.card===2)return
+  // The projected outgoing player is still on the pitch until the stoppage. Do not silently pick the hidden incoming player.
+  if(!editable()||teams[desk][i]?.card===2||i>=5&&queuedBenchAt(desk,i))return
+  if(picked!==null&&picked>=5&&queuedBenchAt(desk,picked))picked=null
   if(picked===i)picked=null
   else if(picked===null||picked>4&&i>4){picked=i;lastSwap=null}
   else{
@@ -660,16 +665,19 @@ function renderDesk(){
   const need=picked!==null&&picked<5?f.roles[picked]:null
   // With a starter chosen, the men who fit his place come first. Otherwise the bench reads front to back.
   const line=['공격','미드','수비'],good=p=>p.ca+9.5*(CONDITIONS[p.cond].lift+(p.keen||0))-Math.max(0,70-p.energy)*.65
-  const benchHtml=a.slice(5).map((p,n)=>[p,n]).sort(([p],[q])=>(need?(q.pos===need)-(p.pos===need):0)||line.indexOf(p.pos)-line.indexOf(q.pos)||good(q)-good(p)).map(([p,n])=>'<button class="sub'+(waiting.some(w=>w.inn===p)?' ready':p.pos===need?' fit':'')+'" data-i="'+(n+5)+'" aria-pressed="'+(picked===n+5)+'"'+(can&&p.card!==2?'':' disabled')+(p.card?' data-card="'+p.card+'"':'')+' aria-label="'+p.name+', '+p.pos+', 능력 '+(insider||draftPage?p.ca:'별 '+rating(p.ca)+'개')+', 컨디션 '+CONDITIONS[p.cond].name+keenSay(p)+'"><i>'+p.no+'</i><b>'+p.name+arrow(p)+'</b><em>'+sheetLevel(p.ca)+'</em><small>'+(p.card===2?'퇴장':waiting.some(w=>w.inn===p)?'투입 대기':posTag(p.pos))+'</small><u></u>'+keenTag(p)+'</button>').join('')
+  const benchHtml=a.slice(5).map((_,n)=>[benchPlayer(desk,n+5),n+5]).sort(([p],[q])=>(need?(q.pos===need)-(p.pos===need):0)||line.indexOf(p.pos)-line.indexOf(q.pos)||good(q)-good(p)).map(([p,i])=>{
+    const queued=queuedBenchAt(desk,i),status=queued?'교체 아웃 대기':p.card===2?'퇴장':posTag(p.pos)
+    return '<button class="sub'+(queued?' ready':p.pos===need?' fit':'')+'" data-i="'+i+'" aria-pressed="'+(picked===i&&!queued)+'"'+(queued?' aria-disabled="true" title="교체 완료 후 다시 투입할 수 있습니다."':'')+(can&&p.card!==2?'':' disabled')+(p.card?' data-card="'+p.card+'"':'')+' aria-label="'+p.name+', '+(queued?queued.inn.name+' 투입 시 벤치 이동, 교체 아웃 대기, ':'')+p.pos+', 능력 '+(insider||draftPage?p.ca:'별 '+rating(p.ca)+'개')+', 컨디션 '+CONDITIONS[p.cond].name+keenSay(p)+'"><i>'+p.no+'</i><b>'+p.name+arrow(p)+'</b><em>'+sheetLevel(p.ca)+'</em><small>'+status+'</small><u></u>'+keenTag(p)+'</button>'
+  }).join('')
   if($('bench').dataset.now!==benchHtml){$('bench').dataset.now=benchHtml;$('bench').innerHTML=benchHtml}
   $('aiRow').hidden=desk===0;$('ai').checked=aiCoral
   renderPick();renderShout();energy();bondBoard();fitSubs()
 }
 function renderPick(){
-  const box=$('pick'),queued=picked!==null&&picked<5?queuedAt(desk,picked):null,p=picked===null?null:picked<5?boardPlayer(desk,picked):teams[desk][picked]
+  const box=$('pick'),queued=picked!==null&&picked<5?queuedAt(desk,picked):null,outgoing=picked!==null&&picked>=5?queuedBenchAt(desk,picked):null,p=picked===null?null:previewPlayer(desk,picked)
   if(p){
     const best=ATTRIBUTES.filter(([key])=>key in p.at).sort((x,y)=>p.at[y[0]]-p.at[x[0]]).slice(0,3).map(x=>x[1]).join(', ')
-    box.innerHTML='<div><b>'+p.name+'</b> <small style="display:inline">'+(insider?'CA '+p.ca:stars(p.ca))+(k&&picked<5&&!queued&&hasMark(p)?', 평점 '+matchMark(p).toFixed(1):'')+'</small><small class="state">'+arrow(p)+'컨디션 '+CONDITIONS[p.cond].name+(queued?', '+queued.out.name+' 대신 투입 대기':k&&picked<5?', 사기 '+moodName(p.mood):'')+keenTag(p)+'</small><small>'+best+'</small></div>'+(editable()?'<button data-card="'+p.name+'">지침</button>':'')+(editable()&&phone.matches?'':'<button class="quiet" data-profile="'+p.id+'">프로필</button>')+'<button data-cancel>취소</button>'
+    box.innerHTML='<div><b>'+p.name+'</b> <small style="display:inline">'+(insider?'CA '+p.ca:stars(p.ca))+(k&&picked<5&&!queued&&hasMark(p)?', 평점 '+matchMark(p).toFixed(1):'')+'</small><small class="state">'+arrow(p)+'컨디션 '+CONDITIONS[p.cond].name+(queued?', '+queued.out.name+' 대신 투입 대기':outgoing?', 교체 아웃 대기':k&&picked<5?', 사기 '+moodName(p.mood):'')+keenTag(p)+'</small><small>'+best+'</small></div>'+(editable()?'<button data-card="'+p.name+'">지침</button>':'')+(editable()&&phone.matches?'':'<button class="quiet" data-profile="'+p.id+'">프로필</button>')+'<button data-cancel>취소</button>'
   }else if(waiting.some(w=>w.s===desk)){
     box.innerHTML='<div><b>교체 대기</b><small>'+waiting.filter(w=>w.s===desk).map(w=>w.out.name+' → '+w.inn.name).join(', ')+'</small><small>킥인·코너킥·골아웃 때 교체합니다.</small></div>'+(desk&&aiCoral?'':'<button data-recall>취소</button>')
   }else if(lastSwap&&lastSwap.side===desk)box.innerHTML='<p style="color:var(--ink)">'+lastSwap.text+'</p><button data-undo>되돌리기</button>'
