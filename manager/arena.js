@@ -96,10 +96,9 @@ function arena(field){
    roughnessMap=new T.CanvasTexture(pad);roughnessMap.flipY=false
    return roughnessMap
  }
- let lastShadow=-Infinity,lastDraw=-Infinity,windowStart=0,samples=0,slowWindows=0
  function quality(low){
    economy=low
-   sharp=Math.min(devicePixelRatio,low?1.15:mode==='high'?2:crisp?2:1.5)
+   sharp=Math.min(devicePixelRatio,low?1.15:mode==='high'?2:crisp?2:1.75)
    renderer.setPixelRatio(sharp)
    renderer.shadowMap.enabled=!low
    if(low)scene.remove(fillLight);else scene.add(fillLight)
@@ -110,7 +109,7 @@ function arena(field){
    }
    venue.surfaceQuality(!low)
    note.textContent=low?'가벼운 효과':'입체 조명 · 표면 질감'
-   slow=0;windowStart=samples=slowWindows=0;lastShadow=lastDraw=-Infinity;resize()
+   slow=0;resize()
  }
  if(modern){
    document.getElementById('renderOptions').hidden=false
@@ -160,36 +159,13 @@ function arena(field){
  function resize(){if(!field.clientWidth)return;renderer.setSize(field.clientWidth,field.clientHeight,false);camera.aspect=field.clientWidth/field.clientHeight;camera.updateProjectionMatrix()}
  const watcher=new ResizeObserver(resize);watcher.observe(field)
  const mix=(a,b,t)=>a+(b-a)*t,mixTo=(a,b,t)=>a+(b-a)*Math.min(1,t)
- // Use sustained frame intervals, ignoring pauses and background tabs.
- function adapt(now,active){
-   if(!active||now-lastDraw>180){windowStart=now;samples=slowWindows=0;return}
-   samples++
-   const span=now-windowStart
-   if(span<1200)return
-   const fps=samples*1000/span
-   windowStart=now;samples=0
-   slowWindows=fps<42?slowWindows+1:0
-   if(slowWindows<2)return
-   slowWindows=0
-   if(sharp>1.25){sharp=1.25;renderer.setPixelRatio(sharp)}
-   else if(fps<35&&!economy)quality(true)
- }
- function draw(now,{live,before,alpha,started,scale,quiet,demo,paused}){
+ function draw(now,{live,before,alpha,started,scale,quiet,demo}){
  if(!enabled||!field.clientWidth)return
- const mobileAuto=modern&&!crisp&&mode==='auto'
- if(paused&&!crisp&&now-lastDraw<65)return
- if(mobileAuto)adapt(now,!paused&&!quiet&&started&&!demo&&!live.show)
- lastDraw=now
  const dt=Math.min(.06,(now-previous)/1000);previous=now
  const time=dt*scale
- if(!mobileAuto&&!paused){
-   slow=dt>.037?slow+1:Math.max(0,slow-.5);if(modern&&mode==='auto'&&!economy&&slow>75)quality(true)
-   if((!modern||mode==='auto')&&slow>45&&sharp>1.25){sharp=Math.max(1.25,sharp-.25);slow=-60;renderer.setPixelRatio(sharp);resize()}
- }
- // Refresh shadows at roughly 30 Hz in wide shots. Keep close-ups full rate.
- const limitShadow=mobileAuto&&cam===0&&!live.show&&!live.party&&!live.whistle&&!live.shoot&&!live.subs&&!(live.result&&live.elapsed-live.result.at<1.5)
- renderer.shadowMap.autoUpdate=!limitShadow
- if(!limitShadow||now-lastShadow>=31){renderer.shadowMap.needsUpdate=true;lastShadow=now}
+ // A phone that cannot keep up gets a slightly softer picture instead of a stutter.
+ slow=dt>.037?slow+1:Math.max(0,slow-.5);if(modern&&mode==='auto'&&!economy&&slow>75)quality(true)
+ if((!modern||mode==='auto')&&slow>45&&sharp>1.25){sharp=Math.max(1.25,sharp-.25);slow=-60;renderer.setPixelRatio(sharp);resize()}
  arrows.forEach(a=>a.visible=false)
  const c=live.play
  if(c&&routes&&started&&live.owner!==undefined&&!quiet){
@@ -220,7 +196,7 @@ function arena(field){
  v.set(bx,by,bz)
  for(let j=0;j<18;j++){
  const player=players[j],{root,body,torso,head,limbs,side,i,label}=player,change=j<12?live.subs?.find(v=>v.p===live.all[j]):live.subs?.find(v=>v.s===side&&v.n===i),p=j<12?live.all[j]:change?.ghost
- player.idle=!p||!!p.gone;if(player.idle){root.visible=false;label.hidden=true;player.fly=null;player.lastHeading=undefined;player.exitWeight=0;continue}if(p.off){player.fly=null;player.lie=0}
+ player.idle=!p||!!p.gone;if(player.idle){root.visible=false;label.hidden=true;player.fly=null;player.lastHeading=undefined;player.exitWeight=0;continue}label.hidden=false;if(p.off){player.fly=null;player.lie=0}
  label.classList.toggle('on',carrier===p);const number=i<0?1:p.no??p.info?.no??''
  const worn=p.name+'/'+number+'/'+kits[side].shirt+kits[side].word+(kits[side].back||'')+(p.info?.tipsy??p.tipsy??0);if(player.worn!==worn){player.worn=worn;player.dress({kit:kits[side],gk:i<0,number,name:i<0?'골키퍼':p.name,flush:!!(p.info?.tipsy??p.tipsy)})}
  const cond=i<0?undefined:p.cond??p.info?.cond,shown=cond===undefined||cond===2?'':String(cond);if(label.dataset.cond!==shown)label.dataset.cond=shown
@@ -499,20 +475,14 @@ function arena(field){
  {const away=camera.position.distanceTo(v),px=BALL_R*field.clientHeight/(2*Math.tan(camera.fov*Math.PI/360)*away),want=live.show||live.whistle?1:Math.max(1,Math.min(1.7,2.7/px));big+=(want-big)*(1-Math.exp(-8*dt));ball.scale.setScalar(BALL_R*big);v.y+=(big-1)*BALL_R;shadow.scale.x*=big;shadow.scale.z*=big;rim.visible=big>1.04}
  venue.haze(camera.position.distanceTo(ball.position),ball.position);renderer.render(scene,camera)
  // Names: the men round the ball in full. The rest are faint, without a plate, and give way to any man they would cover.
- if(document.documentElement.classList.contains("noTags"))return
  const width=field.clientWidth,height=field.clientHeight,placed=[],spots=players.filter(q=>q.root.visible).map(q=>{const a=q.root.position.clone();a.y=.95;a.project(camera);return {q,x:(a.x+1)*width/2,y:(1-a.y)*height/2,h:height/(2*Math.tan(camera.fov*Math.PI/360)*camera.position.distanceTo(q.root.position))}});let rank=0;for(let one of [...players].sort((a,b)=>a.root.position.distanceToSquared(v)-b.root.position.distanceToSquared(v))){
  const {root,label,i}=one
  if(!root.visible||live.show?.bare||live.show?.prize&&(live.show.prize.up>.3||players[live.show.prize.man].label===label)){label.hidden=true;continue}
  const pt=root.position.clone();pt.y=2.02;pt.project(camera)
- let ly=(1-pt.y)*height/2,lx=(pt.x+1)*width/2;const overlaps=()=>placed.some(([x,y])=>Math.abs(x-lx)<(width<510?45:50)&&Math.abs(y-ly)<14);if(overlaps())ly-=14
+ label.style.left=(pt.x+1)*50+'%';let ly=(1-pt.y)*height/2,lx=(pt.x+1)*width/2;const overlaps=()=>placed.some(([x,y])=>Math.abs(x-lx)<(width<510?45:50)&&Math.abs(y-ly)<14);if(overlaps())ly-=14;label.style.top=ly+"px"
  const talks=label.textContent!==one.plain,close=started&&!live.show?talks||label.classList.contains('on')||rank<(one.close?5:3):true;if(root.visible&&i>=0)rank++;one.close=close;label.classList.toggle('far',!close)
  const covers=!close&&spots.some(o=>o.q!==one&&Math.abs(o.x-lx)<20&&ly-6>o.y-o.h*.95&&ly-14<o.y+o.h*.8)
- label.hidden=pt.z>1||covers||overlaps()||ly<16||Math.abs(pt.x)>.95||Math.abs(pt.y)>.93||(width<510&&i<0&&!label.textContent.startsWith('GK ·'));if(!label.hidden){
-   placed.push([lx,ly])
-   const tx=Math.round(lx*2)/2,ty=Math.round(ly*2)/2
-   if(one.tx!==tx){label.style.left=tx+'px';one.tx=tx}
-   if(one.ty!==ty){label.style.top=ty+'px';one.ty=ty}
- }
+ label.hidden=pt.z>1||covers||overlaps()||ly<16||Math.abs(pt.x)>.95||Math.abs(pt.y)>.93||(width<510&&i<0&&!label.textContent.startsWith('GK ·'));if(!label.hidden)placed.push([lx,ly])
  }
  }
  resize()

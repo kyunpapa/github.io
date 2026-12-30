@@ -331,7 +331,7 @@ function loop(now){
     if(demo&&(now-demo.at)/1000>4.3)demo=null
     shot=demo?demoShot(now):show?showShot(dt):!k&&!running&&!flat&&stage?warmShot(dt):{live:sim,before,alpha:running?Math.min(1,carry/.025):1,started:k>0,scale:paceNow(),quiet:k===TOTAL||half}
   }
-  if(flat)drawFlat(shot);else{shot.paused=!running&&k>0&&!show&&!demo&&replay===null&&!half&&k<TOTAL;stage?.draw(now,shot)}
+  flat?drawFlat(shot):stage?.draw(now,shot)
 }
 
 /* ---------- scoreboard ---------- */
