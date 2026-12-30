@@ -11,12 +11,13 @@ function wakeSound(){
 }
 const audible=()=>soundOn&&court&&soundCtx.state==='running'&&view==='match'
 /* Match events play only the approved sample pack. Events without a new clip stay silent. */
-function hear(event,side){
-  if(!audible()||speed>=5&&!['goal','full','half','start','wood','inoff'].includes(event))return;
+function hear(event,side,msg=''){
+  if(!audible()||speed>=5&&!['goal','full','half','start','wood','inoff','restart'].includes(event))return;
   const x=sim.ball.x,z=sim.ball.z,p=soundPlace();court.place(p);
   if(event==='start'||event==='half'||event==='full')court.whistle(event);
-  else if(event==='goal'){court.net(x);court.cheer(p.people,tie&&side===1?.35:1)}
+  else if(event==='goal'){court.net(x,z);court.teamCheer(x,z,tie&&side===1?.72:1);court.cheer(p.people,tie&&side===1?.35:1)}
   else if(event==='foul')court.whistle('foul');
+  else if(event==='restart'&&/(?: · )(?:코너킥|킥인|골키퍼 재개)$/.test(msg))court.whistle('out');
   else if(event==='catch'||event==='parry'){court.glove(x,event==='catch');if(event==='parry')court.ooh(p.people,x)}
   else if(event==='wood'||event==='inoff'){court.post(x,z);if(event==='wood'&&!so)court.ooh(p.people,x)}
   else if(event==='miss')court.ooh(p.people,x);
@@ -25,13 +26,15 @@ function hear(event,side){
 }
 let lastFlight=null;
 function hearBall(){
-  const f=sim.flight,b=sim.ball,ok=audible()&&speed<5;
+  const f=sim.flight,b=sim.ball,keeper=f?.delivery||f?.by?.i<0,ok=audible()&&(speed<5||keeper);
   if(f&&f!==lastFlight&&!f.wind){
     lastFlight=f;
-    if(ok&&f.kind!=='loose'&&!f.delivery){
-      const v=Math.hypot(f.vx,f.vz);
-      court.kick(f.kind==='shot'?'shot':v>15?'drive':v>9?'pass':'tap',b.x,b.z);
-      if(v>9&&Math.random()<.65)court.shoe(b.x,b.z);
+    if(ok&&f.kind!=='loose'){
+      if(f.delivery){court.delivery(f.delivery,b.x,b.z)}else{
+        const v=Math.hypot(f.vx,f.vz);
+        court.kick(f.kind==='shot'?'shot':v>15?'drive':v>9?'pass':'tap',b.x,b.z,keeper?1.12:1);
+        if(v>9&&Math.random()<.65)court.shoe(b.x,b.z);
+      }
     }
   }
 }

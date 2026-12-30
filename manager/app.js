@@ -54,7 +54,7 @@ function showResult(r){
 }
 const HURRY=['{p} 선수, 세레머니는 없습니다. 공부터 챙깁니다.','{p} 선수가 골망에서 공을 꺼내 들고 뜁니다. 웃음기가 없습니다.','{p} 선수가 공을 안고 전력 질주합니다. 상대 팀은 일부러 천천히 걷습니다.','좋아할 점수가 아닙니다. {p} 선수가 공을 들고 하프라인으로 뜁니다.']
 function comment(msg,event,side){
-  if(typeof hear==='function')hear(event,side)
+  if(typeof hear==='function')hear(event,side,msg)
   if(event==='inoff')return
   if(['goal','miss','wood','catch','parry','block'].includes(event)&&sim.result?.at===sim.elapsed)showResult(sim.result)
   if(event==='goal'){

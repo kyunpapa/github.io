@@ -9,7 +9,7 @@ function fieldAudio(ctx){
   for(let c=0;c<2;c++){let d=ir.getChannelData(c);for(let i=0;i<d.length;i++){let t=i/ctx.sampleRate;if(t>.037)d[i]=(Math.random()*2-1)*Math.exp(-3.25*t)}}
   send.buffer=ir;
   function load(i){return requests[i]??=fetch('field-audio/'+i+'.wav').then(r=>{if(!r.ok)throw Error('audio');return r.arrayBuffer()}).then(b=>ctx.decodeAudioData(b)).then(b=>samples[i]=b).catch(()=>null)}
-  const preload=async()=>{for(const group of [[0,2,4,15,16,17],[1,3,5,6,7,13,14],[8,9,10,11,12]])await Promise.all(group.map(load))};
+  const preload=async()=>{for(const group of [[0,2,4,15,18,19,20],[16,17,1,3,5,6,7,13,14],[8,9,10,11,12]])await Promise.all(group.map(load))};
   let p={people:0,league:0},ear={x:0,z:24},loop=null,loopId=-1,live=false,duck=false,attack=0,hold=0,lastShoe=0,passIndex=0;
   function ramp(param,v,tc=.12){param.cancelScheduledValues(now());param.setTargetAtTime(v,now(),tc)}
   function play(i,{o=0,len=10,v=1,x=0,z=0,at=0,pan=null,room=true,sp=1}={}){
@@ -34,17 +34,19 @@ function fieldAudio(ctx){
     place(place){const was=hasCrowd();p=place;if(was&&!hasCrowd())for(const s of sources)if(s.spectator)try{s.stop()}catch{}wet.gain.value=p.inside?.41:0;bed()},
     listen(x,z){ear={x,z}},
     open(on){if(live&&!on){for(let s of sources)try{s.stop()}catch{}duck=false;attack=0;hold=0}live=on;bed()},
-    whistle(kind='start'){let a=kind==='full'?[0,.34,.68]:kind==='half'?[0,.34]:[0];a.forEach((at,k)=>play(4,{o:.08,len:k===a.length-1?.85:.31,v:.24,at,x:ear.x-5}))},
+    whistle(kind='start'){let a=kind==='full'?[0,.34,.68]:kind==='half'?[0,.34]:[0];a.forEach((at,k)=>play(4,{o:.08,len:kind==='out'?.32:k===a.length-1?.85:.31,v:kind==='out'?.22:.24,at,x:ear.x-5}))},
     kick(kind='pass',x=0,z=0,v=1){let shot=kind==='shot',offset=shot?4.35:[.17,2.97,5.35][passIndex++%3];play(0,{o:offset,len:shot?.8:.55,v:v*(shot?1:kind==='tap'?.39:kind==='drive'?.68:.54),x,z,sp:.95+Math.random()*.10})},
     post(x=0,z=0){play(15,{len:1.6,v:.72,x,z,sp:.97+Math.random()*.06})},
-    net(x=0){play(2,{o:.07,len:1.25,v:.54,x})},
+    net(x=0,z=0){play(2,{o:.07,len:.27,v:.41,x,z});play(19,{len:1.4,v:.73,x,z,at:.10})},
+    delivery(kind,x=0,z=0){play(18,{len:1.05,v:kind==='roll'?.53:.83,x,z,sp:kind==='roll'?.91:1})},
+    teamCheer(x=0,z=0,joy=1){play(20,{len:2.3,v:.49*joy,x,z,at:.19})},
     glove(x=0,held=true){play(13,{o:.09,len:1.1,v:.69,x})},
     cheer(people,joy=1){let i=arena()?6:people<=20?3:9;play(i,{o:i===3?.36:i===9?.2:0,len:i===3?4:5.5,v:(i===3?.46:i===9?.65:.88)*joy,at:.18,pan:i===3?-.26:0,room:false});hold=now()+4;bed()},
     ooh(people,x=0){if(people>20)play(14,{v:arena()?.56:.24,pan:0,room:false})},
     lean(v){attack=v;bed()},
     shoe(x,z){if(!p.inside||now()-lastShoe<.75)return;lastShoe=now();play(7,{o:[0,.55,1.32][Math.floor(Math.random()*3)],len:.43,v:.29,x,z})},
     penaltyPrepare(){duck=true;attack=0;bed()},
-    penaltyResult(k,x,side){duck=false;hold=now()+2.6;bed();if(k==='goal'){api.net(x);api.cheer(p.people,side===0?1:.55)}else{if(k==='save'||k==='block')api.glove(x);play(14,{v:arena()?.84:p.people>20?.34:.12,room:false,pan:0,at:.15})}},
+    penaltyResult(k,x,side){duck=false;hold=now()+2.6;bed();if(k==='goal'){api.net(x);api.teamCheer(x,0,side===0?1:.72);api.cheer(p.people,side===0?1:.55)}else{if(k==='save'||k==='block')api.glove(x);play(14,{v:arena()?.84:p.people>20?.34:.12,room:false,pan:0,at:.15})}},
     podiumFeint(kind){if(kind==='kettle')play(8,{o:.56,len:.56,v:1.2,room:false});else play(12,{o:.1,len:.68,v:.46,pan:-.45,room:false})},
     podiumLift(kind){if(kind==='kettle'){play(8,{o:1.34,len:.58,v:1.0,room:false});return}let i={league1:9,league2:10,cup:10,world:6}[kind];play(i,{o:i===3?.36:i===9?.2:i===10?.55:0,v:kind==='world'?.88:.79,room:false,pan:0});
       if(kind==='league2'||kind==='world')play(11,{o:.78,len:3,v:.44,pan:-.5,room:false});
