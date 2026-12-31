@@ -42,14 +42,14 @@ function fixtures(ids,legs,r=Math.random){
   const out=[];for(let l=0;l<legs;l++)half.forEach(day=>out.push(day.map(([a,b])=>l%2?[b,a]:[a,b])))
   return out
 }
-function tableOf(ids,results){
+function domesticStandingsOf(ids,results){
   const rows=Object.fromEntries(ids.map(id=>[id,{id,n:0,w:0,d:0,l:0,gf:0,ga:0,pts:0}]))
   results.flat().forEach(([h,a,x,y])=>{
     for(const [id,f,g] of [[h,x,y],[a,y,x]]){const r=rows[id];r.n++;r.gf+=f;r.ga+=g;if(f>g){r.w++;r.pts+=3}else if(f===g){r.d++;r.pts++}else r.l++}
   })
   return Object.values(rows).sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf||clubName(a.id).localeCompare(clubName(b.id)))
 }
-function table(c,upto=c.results.length){return tableOf([US,...c.roster],c.results.slice(0,upto))}
+function table(c,upto=c.results.length){return domesticStandingsOf([US,...c.roster],c.results.slice(0,upto))}
 const placeOf=(c,upto)=>1+table(c,upto).findIndex(r=>r.id===US)
 const poisson=(m,r=Math.random)=>{let k=0,p=r();const e=Math.exp(-m);while(p>e&&k<9){k++;p*=r()}return k}
 const levelOf=id=>clubOf(id).level
@@ -92,7 +92,7 @@ const domesticClubs=(c,i)=>domesticIds(c,i).filter(id=>id!==US).map(clubOf)
 function aiDivision(c,i,full=false,variant=0){
   const t=TIERS[i],r=seeded(c.id+'-pyramid-'+c.season+'-'+i+'-'+variant),ids=domesticIds(c,i),days=fixtures(ids,t.legs,r)
   const n=full?days.length:Math.floor(days.length*Math.min(1,(c.results?.length||0)/(c.days?.length||1)))
-  return tableOf(ids,days.slice(0,n).map(day=>day.map(([h,a])=>[h,a,...otherScore(h,a,r,0,15)])))
+  return domesticStandingsOf(ids,days.slice(0,n).map(day=>day.map(([h,a])=>[h,a,...otherScore(h,a,r,0,15)])))
 }
 function divisionTable(c,i,full=false){
   if(i===c.league)return table(c)

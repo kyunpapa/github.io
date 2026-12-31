@@ -1,6 +1,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
 const read=f=>fs.readFileSync(__dirname+'/../'+f,'utf8')
 const season=read('season.js'),rivals=read('rivals.js'),cup=read('cup.js'),pre=read('preseason.js')
+new vm.Script(season+"\n;\n"+read("afterparty.js"))
 const cut=(str,a,b)=>str.slice(str.indexOf(a),str.indexOf(b,str.indexOf(a)+a.length))
 const code=[rivals.split('/* Crests')[0],season.split('/* ---------- squads')[0],
 cut(season,'function fixtures(','/* ---------- a new career'),
@@ -8,7 +9,7 @@ cut(season,'function openSeason(','// Every new game'),
 cut(season,'function moveOn(','// The strongest five'),
 cup.split('\n').find(l=>l.startsWith('const leagueOf=')),
 cup.split('\n').find(l=>l.startsWith('function shootOut(')),cut(pre,'function preFoes(','function preDay('),
-`({US,TIERS,CLUBS,initialDivisions,validDivisions,domesticReady,domesticIds,domesticClubs,fixtures,table,tableOf,divisionTable,recordDomestic,playoffFor,leagueOf,openSeason,nextSeason,moveOn,endSeason,preFoes,seeded})`].join('\n')
+`({US,TIERS,CLUBS,initialDivisions,validDivisions,domesticReady,domesticIds,domesticClubs,fixtures,table,domesticStandingsOf,divisionTable,recordDomestic,playoffFor,leagueOf,openSeason,nextSeason,moveOn,endSeason,preFoes,seeded})`].join('\n')
 const env={PLAYERS:[],ready:c=>{api.domesticReady(c);return c},freshSeason(){},halfYear(){},markYear(){},openCup(){},openPre(){},openDay(c){c.phase='event'},onWorld:()=>false,closeYear(){},closeSeason(){},cupNight(){},dateOf:()=>new Date(),tell(){},console}
 const api=vm.runInNewContext(code,env),{US,TIERS,CLUBS,initialDivisions,validDivisions,domesticReady,fixtures,table,divisionTable,recordDomestic,playoffFor,leagueOf,openSeason,nextSeason,moveOn,seeded,preFoes}=api
 const plain=o=>JSON.parse(JSON.stringify(o))
